@@ -1,27 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import {
-  PATH_END_Z,
-  PATH_TORII_Z,
-  createCherryBarkTexture,
-  createCloudTexture,
-  createFallingPetals,
-  createFlyingBirds,
-  createGoldenSunsetSky,
-  createHillsideTexture,
-  createMountFuji,
-  createSakuraGrove,
-  createSignboardTexture,
-  createStoneLanterns,
-  createStoneTexture,
-  createSunsetClouds,
-  createTerrainAndStairs,
-  createToriiGate,
-  createToriiPlaqueTexture,
-  createWoodenSignboard,
-  pathHeightAt,
-} from './torii3d/sceneAssets';
+import toriiApproachFarImg from '../assets/images/torii_approach_far_1796894223197.jpg';
+import toriiCloseupGateImg from '../assets/images/torii_closeup_gate_1796894212927.jpg';
 import { PixelBitmapText } from './PixelBitmapText';
 import {
   loadSavedSoundLevel,
@@ -37,19 +16,125 @@ interface ToriiGateIntro3DProps {
 
 type PortalPhase = 'walking' | 'entering' | 'welcome' | 'fadeout';
 
-const WALK_START_Z = 27.6;
-const GATE_TRIGGER_Z = PATH_TORII_Z + 2.4; // z = -15.6 triggers smooth glide through the Torii arch
+interface AnimePetal {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  rot: number;
+  vRot: number;
+  swayPhase: number;
+  swayAmp: number;
+  swayFreq: number;
+  depth: number; // 0 = far, 1 = mid, 2 = close lens bokeh
+  color: string;
+  alpha: number;
+  flipPhase: number;
+  flipSpeed: number;
+}
+
+interface SkyBird {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  scale: number;
+  flapPhase: number;
+  flapSpeed: number;
+  glideOffset: number;
+}
+
+interface SunMote {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  phase: number;
+  alpha: number;
+}
+
+const PETAL_COLORS = [
+  '#fff4f7',
+  '#ffd8e6',
+  '#ffb8d2',
+  '#ff9cc2',
+  '#ffe5de',
+  '#f788ae',
+];
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Draw a smooth curved, heart-notched theatrical anime cherry blossom petal on Canvas2D.
+ */
+function drawAnimeSakuraPetal(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  flipScale: number,
+  color: string,
+  alpha: number,
+  isBokeh: boolean
+) {
+  ctx.save();
+  ctx.scale(1, Math.max(0.26, Math.abs(flipScale)));
+  ctx.globalAlpha = alpha;
+
+  if (isBokeh) {
+    const grad = ctx.createRadialGradient(0, 0, size * 0.1, 0, 0, size * 1.15);
+    grad.addColorStop(0, color);
+    grad.addColorStop(0.65, color);
+    grad.addColorStop(1, 'rgba(255, 210, 226, 0)');
+    ctx.fillStyle = grad;
+  } else {
+    const grad = ctx.createLinearGradient(0, -size, 0, size);
+    grad.addColorStop(0, '#fff9fb');
+    grad.addColorStop(0.55, color);
+    grad.addColorStop(1, '#e8789e');
+    ctx.fillStyle = grad;
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.92);
+  ctx.bezierCurveTo(size * 0.82, size * 0.48, size * 0.92, -size * 0.45, size * 0.34, -size * 0.95);
+  // Iconic cherry blossom cleft notch
+  ctx.lineTo(0, -size * 0.66);
+  ctx.lineTo(-size * 0.34, -size * 0.95);
+  ctx.bezierCurveTo(-size * 0.92, -size * 0.45, -size * 0.82, size * 0.48, 0, size * 0.92);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
 
 export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, onComplete }) => {
-  const mountRef = useRef<HTMLDivElement | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
+  // Direct DOM refs for zero-React-rerender 60 FPS GPU camera transforms
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const farLayerRef = useRef<HTMLDivElement | null>(null);
+  const closeLayerRef = useRef<HTMLDivElement | null>(null);
+  const signboardRef = useRef<HTMLDivElement | null>(null);
+  const vfxCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
   const [phase, setPhase] = useState<PortalPhase>('walking');
+  const [focusPulled, setFocusPulled] = useState<boolean>(false);
+  const [focusCleared, setFocusCleared] = useState<boolean>(false);
   const [progressPct, setProgressPct] = useState<number>(0);
-  const [nearSignboard, setNearSignboard] = useState<boolean>(false);
   const [autoWalk, setAutoWalk] = useState<boolean>(false);
-  const [webglUnavailable, setWebglUnavailable] = useState<boolean>(false);
+  const [imagesReady, setImagesReady] = useState<boolean>(false);
 
   const phaseRef = useRef<PortalPhase>('walking');
   const autoWalkRef = useRef<boolean>(false);
@@ -59,7 +144,53 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
     autoWalkRef.current = autoWalk;
   }, [autoWalk]);
 
-  // Lock background page scroll while the 3D Torii Gate approach is open
+  // Preload both theatrical keyframes so cross-dissolve is 100% seamless with zero flicker
+  useEffect(() => {
+    let alive = true;
+    let loaded = 0;
+    const mark = () => {
+      loaded += 1;
+      if (alive && loaded >= 2) {
+        setImagesReady(true);
+      }
+    };
+    const img1 = new Image();
+    const img2 = new Image();
+    img1.onload = mark;
+    img1.onerror = mark;
+    img2.onload = mark;
+    img2.onerror = mark;
+    img1.src = toriiApproachFarImg;
+    img2.src = toriiCloseupGateImg;
+
+    // Fallback safety so intro reveals immediately even on slow cache decode
+    const fallback = window.setTimeout(() => {
+      if (alive) setImagesReady(true);
+    }, 350);
+
+    return () => {
+      alive = false;
+      window.clearTimeout(fallback);
+    };
+  }, []);
+
+  // Brief cinematic bokeh-to-sharp opening focus pull inspired by the reference Short
+  useEffect(() => {
+    if (!motionOn) {
+      setFocusPulled(true);
+      setFocusCleared(true);
+      return;
+    }
+    if (!imagesReady) return;
+    const tStart = window.setTimeout(() => setFocusPulled(true), 60);
+    const tClear = window.setTimeout(() => setFocusCleared(true), 1000);
+    return () => {
+      window.clearTimeout(tStart);
+      window.clearTimeout(tClear);
+    };
+  }, [motionOn, imagesReady]);
+
+  // Lock background page scroll while intro is active
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -107,177 +238,109 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
     portalTimersRef.current.push(t1, t2, t3);
   }, []);
 
-  // ESC shortcut to skip cleanly anytime
   useEffect(() => {
     const onKeyEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleSkip();
-      }
+      if (e.key === 'Escape') handleSkip();
     };
     window.addEventListener('keydown', onKeyEsc);
     return () => window.removeEventListener('keydown', onKeyEsc);
   }, [handleSkip]);
 
-  // Cleanup portal timers on unmount
   useEffect(() => clearPortalTimers, [clearPortalTimers]);
 
-  // Main Three.js Golden-Hour Japanese Sakura Torii Gate 3D Engine
+  // Locked 60 FPS GPU 2.5D After Effects Camera Rig + Live Anime Canvas2D VFX Engine
   useEffect(() => {
     if (!motionOn) return;
-    const container = mountRef.current;
-    if (!container) return;
+    const canvas = vfxCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    // 1. Detect software WebGL vs GPU safely before creating final renderer
-    let isSoftwareGl = false;
-    try {
-      const probeCanvas = document.createElement('canvas');
-      const glProbe =
-        probeCanvas.getContext('webgl2') ||
-        probeCanvas.getContext('webgl') ||
-        probeCanvas.getContext('experimental-webgl');
-      if (!glProbe) {
-        setWebglUnavailable(true);
-        return;
-      }
-      const glCtx = glProbe as WebGLRenderingContext;
-      const dbg = glCtx.getExtension('WEBGL_debug_renderer_info');
-      const rendererStr = dbg ? String(glCtx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
-      isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(rendererStr);
-    } catch {
-      setWebglUnavailable(true);
-      return;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    // Populate lush multi-depth falling sakura petals (same graceful speed as main site, noticeably richer!)
+    const petalCount = width < 768 ? 78 : 128;
+    const petals: AnimePetal[] = [];
+    const spawnPetal = (randomY: boolean): AnimePetal => {
+      const roll = Math.random();
+      const depth = roll < 0.34 ? 0 : roll < 0.88 ? 1 : 2;
+      const size =
+        depth === 0
+          ? 3.2 + Math.random() * 2.6
+          : depth === 1
+            ? 5.8 + Math.random() * 4.4
+            : 12.5 + Math.random() * 7.5;
+      return {
+        x: Math.random() * (width + 160) - 80,
+        y: randomY ? Math.random() * height : -20 - Math.random() * 80,
+        vx: (depth === 0 ? 12 : depth === 1 ? 24 : 42) + Math.random() * 20,
+        vy: (depth === 0 ? 22 : depth === 1 ? 36 : 56) + Math.random() * 24,
+        size,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 1.4,
+        swayPhase: Math.random() * Math.PI * 2,
+        swayAmp: (depth === 0 ? 14 : depth === 1 ? 26 : 38) + Math.random() * 14,
+        swayFreq: 0.75 + Math.random() * 0.7,
+        depth,
+        color: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)],
+        alpha: depth === 0 ? 0.62 : depth === 1 ? 0.88 : 0.42,
+        flipPhase: Math.random() * Math.PI * 2,
+        flipSpeed: 1.4 + Math.random() * 1.6,
+      };
+    };
+    for (let i = 0; i < petalCount; i += 1) {
+      petals.push(spawnPetal(true));
     }
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
-        powerPreference: 'high-performance',
-        alpha: false,
-      });
-    } catch {
-      setWebglUnavailable(true);
-      return;
-    }
+    // Graceful soaring birds high in the bright V-shaped golden sky canyon
+    const birds: SkyBird[] = Array.from({ length: 8 }, (_, i) => ({
+      x: width * (0.25 + (i / 8) * 0.52),
+      y: height * (0.06 + (i % 4) * 0.055),
+      vx: (i % 2 === 0 ? 1 : -1) * (16 + (i % 3) * 8),
+      vy: (Math.random() - 0.5) * 3,
+      scale: 0.55 + (i % 3) * 0.22,
+      flapPhase: i * 1.3,
+      flapSpeed: 4.8 + (i % 3) * 0.9,
+      glideOffset: i * 0.9,
+    }));
 
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = !isSoftwareGl;
-    if (!isSoftwareGl) {
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    }
-    renderer.domElement.style.display = 'block';
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    container.appendChild(renderer.domElement);
+    // Floating Makoto Shinkai golden sunlight dust motes
+    const motes: SunMote[] = Array.from({ length: 42 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 9,
+      vy: -(6 + Math.random() * 14),
+      radius: 1.2 + Math.random() * 2.6,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.25 + Math.random() * 0.45,
+    }));
 
-    // 2. Scene, Horizon-Matched Sunset Fog, Studio IBL Environment
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#f4b4c0');
-    scene.fog = new THREE.FogExp2('#f4b4c0', 0.0112);
-
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envRT = pmrem.fromScene(roomEnv, 0.04);
-    scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.42;
-
-    const camera = new THREE.PerspectiveCamera(
-      54,
-      (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight),
-      0.1,
-      360
-    );
-
-    // 3. Golden-Hour Sky Dome, Mount Fuji & Warm Sunset Lighting Rig
-    const { mesh: skyDome, sunDirection } = createGoldenSunsetSky();
-    scene.add(skyDome);
-
-    const fuji = createMountFuji();
-    scene.add(fuji);
-
-    const hemiLight = new THREE.HemisphereLight('#ffd2e3', '#52443a', 0.98);
-    scene.add(hemiLight);
-
-    const sunLight = new THREE.DirectionalLight('#ffd096', 2.75);
-    sunLight.position.copy(sunDirection).multiplyScalar(75);
-    if (!isSoftwareGl) {
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.set(2048, 2048);
-      sunLight.shadow.camera.near = 10;
-      sunLight.shadow.camera.far = 160;
-      sunLight.shadow.camera.left = -36;
-      sunLight.shadow.camera.right = 36;
-      sunLight.shadow.camera.top = 34;
-      sunLight.shadow.camera.bottom = -22;
-      sunLight.shadow.bias = -0.0005;
-      sunLight.shadow.normalBias = 0.03;
-    }
-    scene.add(sunLight);
-
-    // Subtle sakura-pink back rim light to bathe the cherry petals & vermilion lacquer
-    const sakuraRim = new THREE.DirectionalLight('#ffa8cc', 0.72);
-    sakuraRim.position.set(-28, 18, 26);
-    scene.add(sakuraRim);
-
-    // Warm golden shrine lantern glow illuminating the wooden signboard and Torii front face
-    const toriiWarmLight = new THREE.PointLight('#ffcf8a', 6.5, 22, 1.5);
-    toriiWarmLight.position.set(3.2, pathHeightAt(-13.0) + 3.4, -9.8);
-    scene.add(toriiWarmLight);
-
-    // 4. Procedural PBR Textures & Architectural Japanese Shrine Scene
-    const maxAniso = renderer.capabilities.getMaxAnisotropy();
-    const stoneTex = createStoneTexture(maxAniso, 2, 2);
-    const hillsideTex = createHillsideTexture(maxAniso);
-    const barkTex = createCherryBarkTexture(maxAniso);
-    const signTex = createSignboardTexture(maxAniso);
-    const plaqueTex = createToriiPlaqueTexture(maxAniso);
-    const cloudTex = createCloudTexture();
-
-    const terrainAndStairs = createTerrainAndStairs(hillsideTex, stoneTex);
-    scene.add(terrainAndStairs);
-
-    const toriiGate = createToriiGate(stoneTex, plaqueTex);
-    scene.add(toriiGate);
-
-    const woodenSignboard = createWoodenSignboard(signTex, stoneTex);
-    scene.add(woodenSignboard);
-
-    const stoneLanterns = createStoneLanterns(stoneTex);
-    scene.add(stoneLanterns);
-
-    const sakuraGrove = createSakuraGrove(barkTex);
-    scene.add(sakuraGrove.group);
-
-    const clouds = createSunsetClouds(cloudTex);
-    scene.add(clouds.group);
-
-    const birdFlock = createFlyingBirds();
-    scene.add(birdFlock.group);
-
-    // Dense smooth high-resolution 3D falling sakura petals across entire viewport
-    const fallingPetals = createFallingPetals(540);
-    scene.add(fallingPetals.mesh);
-
-    if (!isSoftwareGl) {
-      renderer.compile(scene, camera);
-    }
-
-    // 5. Smooth Uphill Navigation State (Scroll, WASD, Arrows, Subtle Mouse Look, Touch)
-    let targetZ = WALK_START_Z;
-    let currentZ = WALK_START_Z;
-    let targetX = 0;
-    let currentX = 0;
-    let lookTargetYaw = 0;
-    let lookTargetPitch = 0;
-    let lookYaw = 0;
-    let lookPitch = 0;
+    // Smooth camera state (all lerped in rAF for buttery 60 FPS inertia)
+    let targetProgress = 0;
+    let currentProgress = 0;
+    let targetPanX = 0;
+    let currentPanX = 0;
+    let mouseTargetX = 0;
+    let mouseTargetY = 0;
+    let mouseX = 0;
+    let mouseY = 0;
     let walkBobPhase = 0;
+    let portalZoomBoost = 0;
     let lastReportedPct = -1;
-    let lastNearSign = false;
 
     const keys = {
       forward: false,
@@ -290,9 +353,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
       if (phaseRef.current !== 'walking') return;
       e.preventDefault();
       unlockAudioOnGesture();
-      // Natural scroll down (deltaY > 0) walks smoothly uphill toward the Torii Gate
-      const step = THREE.MathUtils.clamp(e.deltaY, -140, 140) * 0.022;
-      targetZ = THREE.MathUtils.clamp(targetZ - step, GATE_TRIGGER_Z - 0.5, WALK_START_Z);
+      const delta = clamp(e.deltaY, -140, 140) * 0.00072;
+      targetProgress = clamp(targetProgress + delta, 0, 1);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -323,10 +385,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-      const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
-      lookTargetYaw = -nx * 0.2;
-      lookTargetPitch = -ny * 0.1;
+      mouseTargetX = (e.clientX / Math.max(1, width)) * 2 - 1;
+      mouseTargetY = (e.clientY / Math.max(1, height)) * 2 - 1;
     };
 
     let touchStartY: number | null = null;
@@ -340,28 +400,10 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
       if (phaseRef.current !== 'walking' || touchStartY === null || e.touches.length === 0) return;
       const dy = touchStartY - e.touches[0].clientY;
       touchStartY = e.touches[0].clientY;
-      targetZ = THREE.MathUtils.clamp(targetZ - dy * 0.045, GATE_TRIGGER_Z - 0.5, WALK_START_Z);
+      targetProgress = clamp(targetProgress + dy * 0.0014, 0, 1);
     };
     const onTouchEnd = () => {
       touchStartY = null;
-    };
-
-    const onResize = () => {
-      if (!container) return;
-      const w = container.clientWidth || window.innerWidth;
-      const h = container.clientHeight || window.innerHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    };
-
-    let contextLost = false;
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-      contextLost = true;
-    };
-    const onContextRestored = () => {
-      contextLost = false;
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
@@ -371,242 +413,255 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
-    window.addEventListener('resize', onResize);
-    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
-    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+    window.addEventListener('resize', resize);
 
-    // 6. Zero-GC Pre-Allocated Math Objects for Render Loop
-    const dummy = new THREE.Object3D();
-    const tmpMat = new THREE.Matrix4();
-    const swayMat = new THREE.Matrix4();
-    const lookTargetVec = new THREE.Vector3();
-    const clock = new THREE.Clock();
-
-    // Software WebGL pacing helper (strictly avoids setTimeout(tick, n) immediately after render)
-    const gl2 = renderer.getContext() as WebGL2RenderingContext;
     let rafId = 0;
-    let pauseTimerId = 0;
-    let disposed = false;
+    let lastTime = performance.now();
+    let elapsed = 0;
 
-    const afterDraw = (fn: () => void) => {
-      if (disposed) return;
-      if (!isSoftwareGl) {
-        rafId = window.requestAnimationFrame(fn);
-        return;
-      }
-      if (typeof gl2.fenceSync === 'function') {
-        const fence = gl2.fenceSync(gl2.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        if (fence) {
-          gl2.flush();
-          const poll = () => {
-            if (disposed) {
-              gl2.deleteSync(fence);
-              return;
-            }
-            const status = gl2.clientWaitSync(fence, 0, 0);
-            if (status === gl2.TIMEOUT_EXPIRED) {
-              pauseTimerId = window.setTimeout(poll, 16);
-              return;
-            }
-            gl2.deleteSync(fence);
-            pauseTimerId = window.setTimeout(() => {
-              if (!disposed) rafId = window.requestAnimationFrame(fn);
-            }, 64);
-          };
-          pauseTimerId = window.setTimeout(poll, 16);
-          return;
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      elapsed += dt;
+
+      // 1. Uphill Dolly Camera Kinematics
+      if (phaseRef.current === 'walking') {
+        const walkRate = 0.22; // ~4.5s smooth cinematic stroll uphill
+        if (keys.forward || autoWalkRef.current) {
+          targetProgress = clamp(targetProgress + walkRate * dt, 0, 1);
         }
-      }
-      pauseTimerId = window.setTimeout(() => {
-        if (!disposed) rafId = window.requestAnimationFrame(fn);
-      }, 64);
-    };
-
-    const tick = () => {
-      if (disposed) return;
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.elapsedTime;
-
-      if (!contextLost) {
-        // --- A. Uphill Walking & Portal Glide Kinematics ---
-        if (phaseRef.current === 'walking') {
-          const walkSpeed = 8.4;
-          if (keys.forward || autoWalkRef.current) {
-            targetZ = Math.max(GATE_TRIGGER_Z - 0.5, targetZ - walkSpeed * dt);
-          }
-          if (keys.backward) {
-            targetZ = Math.min(WALK_START_Z, targetZ + walkSpeed * dt);
-          }
-          if (keys.left) {
-            targetX = Math.max(-1.75, targetX - 3.6 * dt);
-          }
-          if (keys.right) {
-            targetX = Math.min(1.75, targetX + 3.6 * dt);
-          }
-
-          const prevZ = currentZ;
-          const damp = 1 - Math.exp(-6.2 * dt);
-          currentZ = THREE.MathUtils.lerp(currentZ, targetZ, damp);
-          currentX = THREE.MathUtils.lerp(currentX, targetX, damp);
-
-          const moveVelocity = Math.abs(currentZ - prevZ) / Math.max(dt, 0.001);
-          if (moveVelocity > 0.12) {
-            walkBobPhase += dt * Math.min(9.5, 4.5 + moveVelocity * 0.65);
-          }
-
-          const rawPct = Math.round(
-            THREE.MathUtils.clamp(
-              ((WALK_START_Z - currentZ) / (WALK_START_Z - GATE_TRIGGER_Z)) * 100,
-              0,
-              100
-            )
-          );
-          if (rawPct !== lastReportedPct) {
-            lastReportedPct = rawPct;
-            setProgressPct(rawPct);
-          }
-
-          const isNearSign = currentZ < -4.5 && currentZ > -14.8;
-          if (isNearSign !== lastNearSign) {
-            lastNearSign = isNearSign;
-            setNearSignboard(isNearSign);
-          }
-
-          if (currentZ <= GATE_TRIGGER_Z + 0.15) {
-            startGatePortalSequence();
-          }
-        } else {
-          // Smooth cinematic glide right through the towering vermilion Torii Gate archway
-          const portalDamp = 1 - Math.exp(-2.6 * dt);
-          currentZ = THREE.MathUtils.lerp(currentZ, PATH_END_Z - 2.2, portalDamp);
-          currentX = THREE.MathUtils.lerp(currentX, 0, portalDamp);
-          camera.fov = THREE.MathUtils.lerp(camera.fov, 64, 1 - Math.exp(-2.4 * dt));
-          camera.updateProjectionMatrix();
+        if (keys.backward) {
+          targetProgress = clamp(targetProgress - walkRate * dt, 0, 1);
+        }
+        if (keys.left) {
+          targetPanX = clamp(targetPanX + 95 * dt, -46, 46);
+        }
+        if (keys.right) {
+          targetPanX = clamp(targetPanX - 95 * dt, -46, 46);
         }
 
-        // Smooth mouse-look damping
-        const lookDamp = 1 - Math.exp(-5.5 * dt);
-        lookYaw = THREE.MathUtils.lerp(lookYaw, phaseRef.current === 'walking' ? lookTargetYaw : 0, lookDamp);
-        lookPitch = THREE.MathUtils.lerp(
-          lookPitch,
-          phaseRef.current === 'walking' ? lookTargetPitch : 0.03,
-          lookDamp
+        const prevProg = currentProgress;
+        const damp = 1 - Math.exp(-6.5 * dt);
+        currentProgress = lerp(currentProgress, targetProgress, damp);
+        currentPanX = lerp(currentPanX, targetPanX, damp);
+
+        const speed = Math.abs(currentProgress - prevProg) / Math.max(dt, 0.001);
+        if (speed > 0.004) {
+          walkBobPhase += dt * Math.min(9.2, 4.4 + speed * 20);
+        }
+
+        const pct = Math.round(clamp(currentProgress * 100, 0, 100));
+        if (pct !== lastReportedPct) {
+          lastReportedPct = pct;
+          setProgressPct(pct);
+        }
+
+        if (currentProgress >= 0.965) {
+          startGatePortalSequence();
+        }
+      } else {
+        // Glide straight through the sunlit Torii Gate archway!
+        const portalDamp = 1 - Math.exp(-3.2 * dt);
+        currentProgress = lerp(currentProgress, 1.0, portalDamp);
+        portalZoomBoost = lerp(portalZoomBoost, 0.42, 1 - Math.exp(-2.6 * dt));
+        currentPanX = lerp(currentPanX, 0, portalDamp);
+      }
+
+      // Smooth subtle mouse look inertia
+      const lookDamp = 1 - Math.exp(-5.0 * dt);
+      mouseX = lerp(mouseX, phaseRef.current === 'walking' ? mouseTargetX : 0, lookDamp);
+      mouseY = lerp(mouseY, phaseRef.current === 'walking' ? mouseTargetY : 0, lookDamp);
+
+      const walkBobY =
+        phaseRef.current === 'walking'
+          ? Math.sin(walkBobPhase) * 3.8 * clamp(Math.abs(targetProgress - currentProgress) * 14, 0, 1)
+          : 0;
+      const idleBreath = Math.sin(elapsed * 0.75) * 0.008;
+
+      // 2. Apply GPU-Accelerated 2.5D After Effects Camera Transforms to Keyframes
+      // Cross-dissolve smoothly from uphill far approach -> towering close-up Torii Gate between 44% and 68%
+      const blend = smoothstep(0.42, 0.68, currentProgress);
+
+      const farScale = 1.05 + currentProgress * 0.88 + idleBreath;
+      const farTx = -mouseX * 16 + currentPanX * 0.7;
+      const farTy = -mouseY * 10 + walkBobY + currentProgress * 22;
+
+      const closeLocal = clamp((currentProgress - 0.36) / 0.64, 0, 1);
+      const closeScale = 1.03 + closeLocal * 0.48 + portalZoomBoost + idleBreath;
+      const closeTx = -mouseX * 22 + currentPanX;
+      const closeTy = -mouseY * 13 + walkBobY + closeLocal * 16;
+
+      if (stageRef.current) {
+        stageRef.current.style.transform = `perspective(1200px) rotateY(${(-mouseX * 1.9).toFixed(
+          3
+        )}deg) rotateX(${(mouseY * 1.25).toFixed(3)}deg)`;
+      }
+
+      if (farLayerRef.current) {
+        farLayerRef.current.style.opacity = `${(1 - blend).toFixed(4)}`;
+        farLayerRef.current.style.transform = `translate3d(${farTx.toFixed(2)}px, ${farTy.toFixed(
+          2
+        )}px, 0) scale(${farScale.toFixed(4)})`;
+      }
+
+      if (closeLayerRef.current) {
+        closeLayerRef.current.style.opacity = `${blend.toFixed(4)}`;
+        closeLayerRef.current.style.transform = `translate3d(${closeTx.toFixed(2)}px, ${closeTy.toFixed(
+          2
+        )}px, 0) scale(${closeScale.toFixed(4)})`;
+      }
+
+      // 3. Perspective-Tracked Wooden Shrine Signboard ("Tarun's Portfolio" / "タルンのポートフォリオ")
+      // Anchored naturally beside the right side of the Torii Gate approach, scaling smoothly as you walk past!
+      if (signboardRef.current) {
+        const signScale = 0.62 + currentProgress * 0.68;
+        const signX = currentProgress * 88 - mouseX * 32 + currentPanX * 1.35;
+        const signY = currentProgress * 36 - mouseY * 18 + walkBobY * 1.4;
+        const signFade = 1 - smoothstep(0.76, 0.94, currentProgress);
+        signboardRef.current.style.opacity = `${signFade.toFixed(4)}`;
+        signboardRef.current.style.transform = `translate3d(${signX.toFixed(2)}px, ${signY.toFixed(
+          2
+        )}px, 0) scale(${signScale.toFixed(4)}) perspective(700px) rotateY(-12deg)`;
+      }
+
+      // 4. Render 60 FPS Live Anime Movie Canvas2D VFX (Sunbeams + Soaring Birds + Dust Motes + Petals)
+      ctx.clearRect(0, 0, width, height);
+
+      // A. Breathing Volumetric Golden Sunbeams streaming down from the upper sky canyon
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const sunOriginX = width * 0.51 - mouseX * 26;
+      const sunOriginY = height * 0.14 - mouseY * 14;
+      const rayPulse = 0.85 + Math.sin(elapsed * 0.85) * 0.15;
+
+      const rays = [
+        { angle: 0.42, spread: 0.14, len: height * 1.05, alpha: 0.12 * rayPulse },
+        { angle: 0.24, spread: 0.11, len: height * 0.95, alpha: 0.1 * rayPulse },
+        { angle: -0.18, spread: 0.13, len: height * 0.92, alpha: 0.08 * rayPulse },
+      ];
+      for (let i = 0; i < rays.length; i += 1) {
+        const r = rays[i];
+        const driftAngle = r.angle + Math.sin(elapsed * 0.35 + i * 2) * 0.03;
+        const x1 = sunOriginX + Math.sin(driftAngle - r.spread) * r.len;
+        const y1 = sunOriginY + Math.cos(driftAngle - r.spread) * r.len;
+        const x2 = sunOriginX + Math.sin(driftAngle + r.spread) * r.len;
+        const y2 = sunOriginY + Math.cos(driftAngle + r.spread) * r.len;
+
+        const grad = ctx.createLinearGradient(sunOriginX, sunOriginY, (x1 + x2) * 0.5, (y1 + y2) * 0.5);
+        grad.addColorStop(0, `rgba(255, 240, 204, ${r.alpha * 1.45})`);
+        grad.addColorStop(0.45, `rgba(255, 212, 188, ${r.alpha * 0.72})`);
+        grad.addColorStop(1, 'rgba(255, 190, 200, 0)');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(sunOriginX, sunOriginY);
+        ctx.lineTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // B. Graceful Soaring Birds Gliding Across the Glowing Sky Canyon
+      ctx.save();
+      for (let i = 0; i < birds.length; i += 1) {
+        const b = birds[i];
+        b.x += b.vx * dt;
+        b.y += (b.vy + Math.sin(elapsed * 0.9 + b.glideOffset) * 4.5) * dt;
+        if (b.x > width * 0.85 && b.vx > 0) b.x = width * 0.15;
+        if (b.x < width * 0.15 && b.vx < 0) b.x = width * 0.85;
+        if (b.y < height * 0.03) b.y = height * 0.24;
+        if (b.y > height * 0.28) b.y = height * 0.05;
+
+        const wingAmp = Math.sin(elapsed * b.flapSpeed + b.flapPhase) * 6.5 * b.scale;
+        const bx = b.x - mouseX * 14;
+        const by = b.y - mouseY * 8;
+        const span = 11.5 * b.scale;
+
+        ctx.strokeStyle = 'rgba(58, 28, 38, 0.52)';
+        ctx.lineWidth = Math.max(1.2, 1.8 * b.scale);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx - span, by - wingAmp);
+        ctx.quadraticCurveTo(bx - span * 0.45, by - Math.abs(wingAmp) * 0.45 - 2.2 * b.scale, bx, by);
+        ctx.quadraticCurveTo(bx + span * 0.45, by - Math.abs(wingAmp) * 0.45 - 2.2 * b.scale, bx + span, by - wingAmp);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // C. Floating Golden Sunlight Motes (Makoto Shinkai atmosphere)
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < motes.length; i += 1) {
+        const m = motes[i];
+        m.x += (m.vx + Math.sin(elapsed * 0.7 + m.phase) * 5) * dt;
+        m.y += m.vy * dt;
+        if (m.y < -12) {
+          m.y = height + 12;
+          m.x = Math.random() * width;
+        }
+        if (m.x < -12) m.x = width + 12;
+        if (m.x > width + 12) m.x = -12;
+
+        const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 2.2 + m.phase);
+        const mx = m.x - mouseX * 18;
+        const my = m.y - mouseY * 12;
+        const grad = ctx.createRadialGradient(mx, my, 0, mx, my, m.radius * 3.2);
+        grad.addColorStop(0, `rgba(255, 246, 214, ${(m.alpha * shimmer).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(255, 218, 178, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(mx, my, m.radius * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // D. 3-Depth-Plane High-Resolution Smooth Falling Sakura Petals
+      // Slight gentle wind acceleration when walking uphill so petals stream naturally past you!
+      const walkWind = 1 + clamp(Math.abs(targetProgress - currentProgress) * 10, 0, 1.4);
+      for (let i = 0; i < petals.length; i += 1) {
+        const p = petals[i];
+        const sway = Math.sin(elapsed * p.swayFreq + p.swayPhase) * p.swayAmp;
+        p.x += (p.vx + sway * 0.45) * dt * walkWind;
+        p.y += p.vy * dt * walkWind;
+        p.rot += p.vRot * dt;
+        p.flipPhase += p.flipSpeed * dt;
+
+        if (p.y > height + 36 || p.x > width + 80) {
+          const fresh = spawnPetal(false);
+          p.x = fresh.x;
+          p.y = fresh.y;
+          p.depth = fresh.depth;
+          p.size = fresh.size;
+          p.color = fresh.color;
+          p.alpha = fresh.alpha;
+        }
+
+        const parallaxMul = p.depth === 0 ? 8 : p.depth === 1 ? 18 : 34;
+        const px = p.x - mouseX * parallaxMul;
+        const py = p.y - mouseY * (parallaxMul * 0.65);
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(p.rot);
+        drawAnimeSakuraPetal(
+          ctx,
+          p.size,
+          Math.cos(p.flipPhase),
+          p.color,
+          p.alpha,
+          p.depth === 2
         );
-
-        // Anchor camera naturally above the uphill stone steps + subtle walking head-bob
-        const floorY = pathHeightAt(currentZ);
-        const bobY = phaseRef.current === 'walking' ? Math.sin(walkBobPhase) * 0.045 : 0;
-        camera.position.set(currentX, floorY + 1.92 + bobY, currentZ);
-
-        // Look gracefully uphill along the staircase toward the towering Torii Gate crest
-        const aheadZ = currentZ - 14.0;
-        const aheadY = pathHeightAt(Math.max(PATH_TORII_Z, aheadZ)) + 3.05;
-        lookTargetVec.set(
-          currentX * 0.35 + Math.sin(lookYaw) * 14.0,
-          aheadY + Math.sin(lookPitch) * 9.0,
-          aheadZ
-        );
-        camera.lookAt(lookTargetVec);
-
-        // Keep sky dome centered on camera so horizon stays infinite
-        skyDome.position.copy(camera.position);
-
-        // --- B. Gentle Spring Breeze in Sakura Canopy ---
-        for (let i = 0; i < sakuraGrove.count; i += 1) {
-          tmpMat.fromArray(sakuraGrove.baseMatrices, i * 16);
-          const ph = sakuraGrove.phases[i];
-          const sx = Math.sin(elapsed * 1.15 + ph) * 0.085;
-          const sy = Math.cos(elapsed * 0.92 + ph * 1.3) * 0.045;
-          swayMat.makeTranslation(sx, sy, 0);
-          tmpMat.premultiply(swayMat);
-          sakuraGrove.blossomMesh.setMatrixAt(i, tmpMat);
-        }
-        sakuraGrove.blossomMesh.instanceMatrix.needsUpdate = true;
-
-        // --- C. Drifting Golden-Hour Clouds ---
-        for (let i = 0; i < clouds.sprites.length; i += 1) {
-          const c = clouds.sprites[i];
-          c.sprite.position.x += c.speed * dt;
-          if (c.sprite.position.x > 130) {
-            c.sprite.position.x = -130;
-          }
-          c.sprite.position.y = c.baseY + Math.sin(elapsed * 0.25 + i) * 0.35;
-        }
-
-        // --- D. Soaring Articulated 3D Birds With Flapping Wings ---
-        for (let i = 0; i < birdFlock.birds.length; i += 1) {
-          const b = birdFlock.birds[i];
-          const angle = elapsed * b.speed + b.phase;
-          const nextAngle = angle + 0.04;
-          const bx = b.centerX + Math.cos(angle) * b.radiusX;
-          const bz = b.centerZ + Math.sin(angle) * b.radiusZ;
-          const by = b.baseY + Math.sin(angle * 2.0 + b.phase) * 1.15;
-
-          const nx = b.centerX + Math.cos(nextAngle) * b.radiusX;
-          const nz = b.centerZ + Math.sin(nextAngle) * b.radiusZ;
-          const ny = b.baseY + Math.sin(nextAngle * 2.0 + b.phase) * 1.15;
-
-          b.root.position.set(bx, by, bz);
-          b.root.lookAt(nx, ny, nz);
-
-          // Natural alternating wingbeat + brief soaring glide
-          const glideWindow = Math.sin(elapsed * 0.7 + b.phase) > -0.35 ? 1.0 : 0.22;
-          const flap = Math.sin(elapsed * b.flapSpeed + b.phase * 3.0) * 0.62 * glideWindow;
-          b.leftWing.rotation.z = -flap;
-          b.rightWing.rotation.z = flap;
-        }
-
-        // --- E. High-Resolution Smooth 3D Falling Sakura Petals ---
-        const { mesh: pMesh, count: pCount, positions, velocities, rotations, spins, scales, phases } =
-          fallingPetals;
-        const minY = floorY - 1.5;
-        const maxY = floorY + 13.5;
-
-        for (let i = 0; i < pCount; i += 1) {
-          const i3 = i * 3;
-          const ph = phases[i];
-
-          positions[i3] += (velocities[i3] + Math.sin(elapsed * 1.15 + ph) * 0.38) * dt;
-          positions[i3 + 1] += velocities[i3 + 1] * dt;
-          positions[i3 + 2] += (velocities[i3 + 2] + Math.cos(elapsed * 0.9 + ph) * 0.22) * dt;
-
-          // Keep dense sakura snowfall gracefully wrapped around the ascending viewer
-          if (positions[i3 + 1] < minY) {
-            positions[i3 + 1] = maxY + Math.random() * 2.5;
-            positions[i3] = currentX + (Math.random() - 0.5) * 26;
-            positions[i3 + 2] = currentZ - 26 + Math.random() * 32;
-          }
-          if (positions[i3] > currentX + 16) positions[i3] -= 32;
-          if (positions[i3] < currentX - 16) positions[i3] += 32;
-          if (positions[i3 + 2] > currentZ + 8) positions[i3 + 2] -= 36;
-          if (positions[i3 + 2] < currentZ - 30) positions[i3 + 2] += 36;
-
-          rotations[i3] += spins[i3] * dt;
-          rotations[i3 + 1] += spins[i3 + 1] * dt;
-          rotations[i3 + 2] += spins[i3 + 2] * dt;
-
-          dummy.position.set(positions[i3], positions[i3 + 1], positions[i3 + 2]);
-          dummy.rotation.set(rotations[i3], rotations[i3 + 1], rotations[i3 + 2]);
-          const sc = scales[i];
-          dummy.scale.set(sc, sc, sc);
-          dummy.updateMatrix();
-          pMesh.setMatrixAt(i, dummy.matrix);
-        }
-        pMesh.instanceMatrix.needsUpdate = true;
-
-        renderer.render(scene, camera);
+        ctx.restore();
       }
 
-      afterDraw(tick);
+      rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
-      disposed = true;
       window.cancelAnimationFrame(rafId);
-      window.clearTimeout(pauseTimerId);
-
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
@@ -614,68 +669,32 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('resize', onResize);
-      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
-      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
-
-      // Thorough GPU resource disposal
-      scene.traverse((obj) => {
-        if ((obj as THREE.Mesh).geometry) {
-          (obj as THREE.Mesh).geometry.dispose();
-        }
-        const mat = (obj as THREE.Mesh).material;
-        if (Array.isArray(mat)) {
-          mat.forEach((m) => m.dispose());
-        } else if (mat) {
-          mat.dispose();
-        }
-      });
-
-      stoneTex.dispose();
-      hillsideTex.dispose();
-      barkTex.dispose();
-      signTex.dispose();
-      plaqueTex.dispose();
-      cloudTex.dispose();
-      envRT.dispose();
-      roomEnv.dispose();
-      pmrem.dispose();
-      renderer.dispose();
-
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
+      window.removeEventListener('resize', resize);
     };
   }, [motionOn, startGatePortalSequence]);
 
-  // Clean reduced-motion or WebGL-unavailable fallback
-  if (!motionOn || webglUnavailable) {
+  // Clean reduced-motion fallback using the same theatrical artwork
+  if (!motionOn) {
     return (
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Sakura Torii Gate Entrance"
-        className="fixed inset-0 z-[150] flex items-center justify-center p-6"
-        style={{
-          background:
-            'linear-gradient(180deg, #4b3b72 0%, #c87ea6 38%, #ffb2c6 72%, #ffd79e 100%)',
-        }}
+        className="fixed inset-0 z-[150] flex items-center justify-center bg-[#180d12] p-6"
       >
-        <div className="w-full max-w-lg rounded-2xl border border-white/25 bg-[#161019]/88 p-8 text-center text-white shadow-2xl">
-          <p className="text-xs font-semibold tracking-[0.22em] text-[#ffb8d4] uppercase">
+        <img
+          src={toriiApproachFarImg}
+          alt="Golden-hour Japanese Sakura Torii Gate"
+          className="absolute inset-0 h-full w-full object-cover opacity-55"
+        />
+        <div className="relative z-10 w-full max-w-lg rounded-2xl border border-[#ffd8e2]/30 bg-[#160b11]/88 p-8 text-center text-white shadow-2xl">
+          <p className="text-xs font-semibold tracking-[0.22em] text-[#ffb8cb] uppercase">
             Sakura Shrine Approach · 桜参道
           </p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-white">
             Tarun&apos;s Portfolio
           </h1>
-          <p className="mt-1 text-base font-medium text-[#ffd6e6]">
-            タルンのポートフォリオ
-          </p>
-          <p className="mt-4 text-sm text-white/75">
-            {webglUnavailable
-              ? '3D hardware acceleration is unavailable on this browser. Enter directly below.'
-              : 'Reduced motion is active. Step directly into Tarun’s AI & Data Science portfolio.'}
-          </p>
+          <p className="mt-1 text-base font-medium text-[#ffd6e2]">タルンのポートフォリオ</p>
           <button
             type="button"
             onClick={handleSkip}
@@ -695,126 +714,225 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="3D Golden-Hour Japanese Sakura Torii Gate Entrance"
-      className={`fixed inset-0 z-[150] select-none overflow-hidden bg-[#1b1220] transition-opacity duration-500 ${
+      aria-label="Cinematic Japanese Sakura Torii Gate Entrance"
+      className={`fixed inset-0 z-[150] select-none overflow-hidden bg-[#170c11] transition-opacity duration-500 ${
         phase === 'fadeout' ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      {/* Isolated Three.js WebGL Mount Container */}
-      <div ref={mountRef} className="absolute inset-0 h-full w-full" />
-
-      {/* Top Minimal Non-Pixelated Header Overlay (Zero backdrop-filter over WebGL!) */}
+      {/* 2.5D Hardware-Accelerated After Effects Camera Stage */}
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 py-4 sm:px-7 sm:py-5 transition-opacity duration-500 ${
+        ref={stageRef}
+        className="absolute inset-0 h-full w-full will-change-transform transition-[filter] duration-900 ease-out"
+        style={
+          focusCleared
+            ? undefined
+            : {
+                filter: focusPulled ? 'blur(0px) brightness(1)' : 'blur(10px) brightness(1.14)',
+              }
+        }
+      >
+        {/* Keyframe 1: Uphill Shrine Steps & Distant Ancient Vine-Draped Torii Gate */}
+        <div
+          ref={farLayerRef}
+          className="absolute -inset-6 will-change-transform"
+          style={{ transformOrigin: '50% 44%' }}
+        >
+          <img
+            src={toriiApproachFarImg}
+            alt="Uphill shrine staircase leading to an ancient cherry blossom Torii Gate"
+            draggable={false}
+            className="h-full w-full object-cover object-center"
+          />
+        </div>
+
+        {/* Keyframe 2: Towering Close-Up Torii Gate Archway With Sunbeams Pouring Through */}
+        <div
+          ref={closeLayerRef}
+          className="absolute -inset-6 opacity-0 will-change-transform"
+          style={{ transformOrigin: '50% 52%' }}
+        >
+          <img
+            src={toriiCloseupGateImg}
+            alt="Close-up view stepping through the sunlit cherry blossom Torii Gate"
+            draggable={false}
+            className="h-full w-full object-cover object-center"
+          />
+        </div>
+
+        {/* Authentic Perspective-Tracked Wooden Japanese Shrine Signboard (Koma-fuda) Beside the Torii Gate */}
+        <div
+          ref={signboardRef}
+          className="pointer-events-none absolute right-[5%] bottom-[22%] z-[4] hidden will-change-transform sm:block md:right-[8%] lg:right-[11%]"
+          style={{ transformOrigin: 'center bottom' }}
+        >
+          <div className="relative flex flex-col items-center drop-shadow-[0_18px_28px_rgba(12,4,8,0.68)]">
+            {/* Dark Sloped Japanese Shrine Roof Eaves */}
+            <div
+              className="h-4 w-[244px] rounded-t-sm border-b-2 border-[#16100d]"
+              style={{
+                background: 'linear-gradient(180deg, #2d2624 0%, #1d1715 100%)',
+                clipPath: 'polygon(6% 0%, 94% 0%, 100% 100%, 0% 100%)',
+              }}
+            />
+            {/* Aged Cedar Wooden Notice Board */}
+            <div
+              className="relative w-[224px] border-[5px] border-[#3a2618] px-4 py-3.5 text-center shadow-inner"
+              style={{
+                background:
+                  'repeating-linear-gradient(180deg, rgba(64,38,20,0.08) 0px, rgba(64,38,20,0.08) 2px, transparent 2px, transparent 7px), linear-gradient(180deg, #d2ae82 0%, #be9465 55%, #a87e52 100%)',
+              }}
+            >
+              {/* Subtle inner traditional crimson frame */}
+              <div className="pointer-events-none absolute inset-1.5 border border-[#8e2934]/45" />
+
+              {/* Small Sakura crest */}
+              <div className="mx-auto mb-1 flex items-center justify-center gap-1.5">
+                <span className="h-[1px] w-6 bg-[#8e2934]/50" />
+                <span className="text-[11px] leading-none text-[#a82c3a]">✿</span>
+                <span className="h-[1px] w-6 bg-[#8e2934]/50" />
+              </div>
+
+              <p
+                className="text-[19px] font-bold tracking-tight text-[#1e120b]"
+                style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+              >
+                Tarun&apos;s Portfolio
+              </p>
+
+              <div className="mx-auto my-1.5 h-[2px] w-28 bg-gradient-to-r from-transparent via-[#a62c38]/80 to-transparent" />
+
+              <p className="text-[13px] font-bold tracking-wider text-[#2d180f]">
+                タルンのポートフォリオ
+              </p>
+
+              {/* Miniature vermilion hanko stamp */}
+              <span className="absolute right-2.5 bottom-2 flex h-5 w-5 items-center justify-center border border-[#a82934] bg-[#a82934]/12 text-[10px] font-bold text-[#a82934]">
+                櫻
+              </span>
+            </div>
+
+            {/* Twin Aged Timber Support Posts */}
+            <div className="flex w-[176px] justify-between">
+              <div className="h-14 w-3.5 bg-gradient-to-r from-[#2c1c12] via-[#462f1f] to-[#24160e]" />
+              <div className="h-14 w-3.5 bg-gradient-to-r from-[#2c1c12] via-[#462f1f] to-[#24160e]" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Live 60 FPS Theatrical Anime Canvas2D VFX (Sunbeams + Soaring Birds + Dust Motes + Smooth Petals) */}
+      <canvas
+        ref={vfxCanvasRef}
+        className="pointer-events-none absolute inset-0 z-[6] h-full w-full"
+      />
+
+      {/* Subtle Cinema Vignette Grading */}
+      <div
+        className="pointer-events-none absolute inset-0 z-[7]"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 50%, rgba(18, 7, 12, 0.44) 100%)',
+        }}
+      />
+
+      {/* Minimal Top Bar (Clean Modern Smooth Typography — Not Pixelated) */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 py-4 sm:px-8 sm:py-5 transition-opacity duration-500 ${
           showPortalBloom ? 'opacity-0' : 'opacity-100'
         }`}
       >
         <div
-          className="rounded-xl border border-[#ffd8e8]/25 px-3.5 py-2 text-left shadow-lg"
-          style={{ backgroundColor: 'rgba(18, 12, 24, 0.72)' }}
+          className="rounded-2xl border border-[#ffd8e4]/25 px-4 py-2 text-left shadow-xl"
+          style={{ backgroundColor: 'rgba(18, 9, 14, 0.72)' }}
         >
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-[#ffbcd8] uppercase">
+          <p className="text-[10px] font-semibold tracking-[0.24em] text-[#ffb8ce] uppercase">
             Sakura Season · 桜の季節
           </p>
-          <p className="text-sm font-medium text-white/95">
-            Tarun&apos;s Portfolio <span className="ml-1.5 text-xs text-[#ffd7e7]/85">タルンのポートフォリオ</span>
+          <p className="mt-0.5 text-sm font-semibold text-white">
+            Tarun&apos;s Portfolio{' '}
+            <span className="ml-1.5 text-xs font-normal text-[#ffd9e6]/85">
+              タルンのポートフォリオ
+            </span>
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleSkip}
-          className="pointer-events-auto rounded-xl border border-[#ffd8e8]/30 px-4 py-2 text-xs font-semibold tracking-wide text-white transition-colors hover:border-[#ff9ad5] hover:bg-[#ff9ad5] hover:text-[#140e16]"
-          style={{ backgroundColor: 'rgba(18, 12, 24, 0.76)' }}
+          className="pointer-events-auto rounded-full border border-[#ffd8e4]/30 px-4 py-2 text-xs font-semibold tracking-wide text-white transition-all hover:border-[#ff9ad5] hover:bg-[#ff9ad5] hover:text-[#140c12]"
+          style={{ backgroundColor: 'rgba(18, 9, 14, 0.76)' }}
         >
           Skip to Portfolio →
         </button>
       </div>
 
-      {/* Subtle contextual signboard callout when approaching the cedar wooden board */}
-      {nearSignboard && phase === 'walking' && (
-        <div className="pointer-events-none absolute right-6 top-24 z-10 hidden sm:block">
-          <div
-            className="rounded-xl border border-[#ffd8a8]/35 px-4 py-2.5 text-right shadow-lg"
-            style={{ backgroundColor: 'rgba(22, 14, 18, 0.76)' }}
-          >
-            <p className="text-[11px] font-semibold tracking-[0.16em] text-[#ffd7a2] uppercase">
-              Shrine Signboard
-            </p>
-            <p className="text-sm font-semibold text-white">Tarun&apos;s Portfolio</p>
-            <p className="text-xs text-[#ffd5e4]">タルンのポートフォリオ</p>
-          </div>
-        </div>
-      )}
-
-      {/* Bottom Clean Modern Control Dock (Smooth typography, zero pixelation, zero backdrop-filter) */}
+      {/* Ultra-Clean Studio Bottom Navigation Bar (Smooth Modern Typography) */}
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-5 sm:pb-6 transition-all duration-500 ${
           showPortalBloom ? 'translate-y-6 opacity-0' : 'translate-y-0 opacity-100'
         }`}
       >
         <div
-          className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-[#ffd8e8]/25 px-4 py-3.5 text-white shadow-2xl sm:px-5"
-          style={{ backgroundColor: 'rgba(16, 11, 22, 0.8)' }}
+          className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-[#ffd8e4]/25 px-4 py-3.5 text-white shadow-2xl sm:px-6"
+          style={{ backgroundColor: 'rgba(16, 8, 13, 0.8)' }}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-white/90 sm:text-[13px]">
-              <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 font-semibold text-[#ffe0ec]">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-white/90 sm:text-[13px]">
+              <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 font-semibold text-[#ffe0eb]">
                 Scroll
               </span>
               <span className="text-white/45">or</span>
-              <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 font-semibold text-[#ffe0ec]">
+              <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 font-semibold text-[#ffe0eb]">
                 W A S D
               </span>
               <span className="text-white/45">/</span>
-              <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 font-semibold text-[#ffe0ec]">
+              <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 font-semibold text-[#ffe0eb]">
                 ↑ ↓ ← →
               </span>
-              <span className="text-white/85">to climb uphill to the Torii Gate · Move mouse to look</span>
+              <span className="ml-0.5 text-white/85">to climb uphill · Move mouse to look</span>
             </div>
 
             <button
               type="button"
               onClick={() => setAutoWalk((v) => !v)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                 autoWalk
-                  ? 'bg-[#ff9ad5] text-[#140e16]'
-                  : 'border border-[#ff9ad5]/60 bg-[#ff9ad5]/15 text-[#ffd9ec] hover:bg-[#ff9ad5] hover:text-[#140e16]'
+                  ? 'bg-[#ff9ad5] text-[#140c12] shadow-[0_0_16px_rgba(255,154,213,0.45)]'
+                  : 'border border-[#ff9ad5]/65 bg-[#ff9ad5]/15 text-[#ffdfee] hover:bg-[#ff9ad5] hover:text-[#140c12]'
               }`}
             >
               {autoWalk ? 'Walking Uphill…' : 'Walk Forward →'}
             </button>
           </div>
 
-          {/* Smooth Uphill Distance Meter */}
           <div className="mt-3 flex items-center gap-3">
-            <span className="text-[11px] font-medium tracking-wide text-[#ffd6e6]/90">
-              Shrine Steps
+            <span className="text-[11px] font-medium tracking-wide text-[#ffd6e4]/90">
+              Torii Gate Ascent
             </span>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
               <div
-                className="h-full rounded-full transition-all duration-150"
+                className="h-full rounded-full transition-all duration-100"
                 style={{
                   width: `${progressPct}%`,
-                  background: 'linear-gradient(90deg, #ffba86 0%, #ff9ad5 65%, #ffe6f2 100%)',
+                  background: 'linear-gradient(90deg, #ffbe88 0%, #f486ab 58%, #fff0f6 100%)',
                 }}
               />
             </div>
             <span className="w-20 text-right text-[11px] font-semibold text-white/90">
-              {progressPct < 98 ? `${progressPct}% to Gate` : 'Entering…'}
+              {progressPct < 98 ? `${progressPct}%` : 'Entering…'}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Torii Gate Entry Portal Overlay: Smooth Golden-Sakura Radiance + PIXELATED "WELCOME" Wording */}
+      {/* Torii Gate Entry Portal Overlay: Golden-Sakura Radiance + PIXELATED "WELCOME" Wording */}
       <div
         className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-6 text-center transition-opacity duration-500 ${
           showPortalBloom ? 'opacity-100' : 'opacity-0'
         }`}
         style={{
           background:
-            'radial-gradient(circle at 50% 48%, rgba(255, 245, 249, 0.96) 0%, rgba(255, 194, 222, 0.94) 46%, rgba(26, 14, 30, 0.96) 100%)',
+            'radial-gradient(circle at 50% 48%, rgba(255, 249, 244, 0.97) 0%, rgba(255, 198, 218, 0.94) 48%, rgba(26, 11, 18, 0.96) 100%)',
         }}
       >
         <div
@@ -822,7 +940,6 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
             showPixelWelcome ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
           }`}
         >
-          {/* Crisp Pixelated WELCOME Wordmark as explicitly requested on Torii Gate entry */}
           <div className="rounded-2xl border-2 border-[#0A0A0A] bg-[#0A0A0A] px-7 py-5 shadow-[6px_6px_0_#FF9AD5] sm:px-10 sm:py-7">
             <div className="flex justify-center">
               <PixelBitmapText
