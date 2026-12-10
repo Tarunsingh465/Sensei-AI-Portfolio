@@ -1,0 +1,644 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { TOKENS } from '../data/glyphs';
+import {
+  NEURON_WAVE_EVENT,
+  type NeuronWaveDetail,
+  type NeuronWaveVariant,
+} from '../utils/neuronWave';
+
+export type SakuraMode = 'hero-footer' | 'all-pages' | 'off';
+
+interface PixelOverlaysProps {
+  motionOn: boolean;
+  sakuraMode: SakuraMode;
+}
+
+interface TrailCell {
+  gx: number;
+  gy: number;
+  born: number;
+  color: string;
+}
+
+interface WaveNeuron {
+  x: number;
+  y: number;
+  dist: number;
+  size: number;
+  color: string;
+  secondary: string;
+  links: number[];
+}
+
+interface ActiveNeuronWave {
+  originX: number;
+  originY: number;
+  born: number;
+  duration: number;
+  maxRadius: number;
+  bandWidth: number;
+  variant: NeuronWaveVariant;
+  neurons: WaveNeuron[];
+}
+
+interface GlobalSakuraPetal {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  swayPhase: number;
+  swayAmp: number;
+  kind: 'petal' | 'flower' | 'leaf';
+  scale: number;
+  color: string;
+  alpha: number;
+}
+
+const TRAIL_COLORS = [
+  TOKENS.sakura,
+  TOKENS.sodium,
+  TOKENS.ink,
+  TOKENS.blue,
+  TOKENS.mint,
+];
+
+const WAVE_COLORS = [
+  TOKENS.sakura,
+  TOKENS.sodium,
+  TOKENS.rose,
+  TOKENS.blue,
+  TOKENS.mint,
+];
+
+const SAKURA_COLORS = ['#FF9AD5', '#F3ACF0', '#FFBDE6', '#FFE1F3'];
+
+const INTERACTIVE_SELECTOR =
+  'a, button, input, select, textarea, [role="button"], canvas, summary, label[for]';
+
+function drawSteppedPixelLine(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  stepSize: number,
+  color: string
+) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const dist = Math.hypot(dx, dy);
+  const steps = Math.max(2, Math.floor(dist / stepSize));
+  ctx.fillStyle = color;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const px = Math.floor((x0 + dx * t) / stepSize) * stepSize;
+    const py = Math.floor((y0 + dy * t) / stepSize) * stepSize;
+    ctx.fillRect(px, py, stepSize - 1, stepSize - 1);
+  }
+}
+
+function drawPixelSakuraSprite(
+  ctx: CanvasRenderingContext2D,
+  p: GlobalSakuraPetal,
+  now: number
+) {
+  const px = Math.round(p.x + Math.sin(now * 0.0018 + p.swayPhase) * p.swayAmp);
+  const py = Math.round(p.y);
+  const s = p.scale;
+
+  ctx.save();
+  ctx.globalAlpha = p.alpha;
+
+  if (p.kind === 'flower') {
+    // Crisp 5-pixel sakura blossom flower with bright center
+    ctx.fillStyle = p.color;
+    ctx.fillRect(px, py - s, s, s);
+    ctx.fillRect(px - s, py, s, s);
+    ctx.fillRect(px + s, py, s, s);
+    ctx.fillRect(px, py + s, s, s);
+    ctx.fillStyle = '#B82E96';
+    ctx.fillRect(px, py, s, s);
+  } else if (p.kind === 'leaf') {
+    // Crisp slanted pixel sakura leaf
+    ctx.fillStyle = '#22C98A';
+    ctx.fillRect(px, py, s, s);
+    ctx.fillRect(px + s, py - s, s, s);
+    ctx.fillStyle = '#149E6B';
+    ctx.fillRect(px + s, py, s, s);
+  } else {
+    // Slanted 2-block sakura petal with subtle highlight
+    ctx.fillStyle = p.color;
+    ctx.fillRect(px, py, s, s);
+    ctx.fillRect(px + s, py + Math.round(s * 0.6), s, s);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(px, py, Math.max(2, Math.round(s * 0.45)), Math.max(2, Math.round(s * 0.45)));
+  }
+
+  ctx.restore();
+}
+
+export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
+  motionOn,
+  sakuraMode,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cursorElRef = useRef<HTMLDivElement | null>(null);
+
+  const [cursorVisible, setCursorVisible] = useState(false);
+  const [cursorHovering, setCursorHovering] = useState(false);
+  const [cursorPressed, setCursorPressed] = useState(false);
+
+  // Sync custom box-free cursor active class cleanly for fine pointers only
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!motionOn) {
+      root.classList.remove('pixel-cursor-active');
+      setCursorVisible(false);
+      return;
+    }
+    const isFine =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(pointer: fine)').matches;
+
+    if (!isFine) {
+      root.classList.remove('pixel-cursor-active');
+      setCursorVisible(false);
+      return;
+    }
+
+    if (cursorVisible) {
+      root.classList.add('pixel-cursor-active');
+    } else {
+      root.classList.remove('pixel-cursor-active');
+    }
+
+    return () => {
+      root.classList.remove('pixel-cursor-active');
+    };
+  }, [motionOn, cursorVisible]);
+
+  // Unified 60fps Canvas Engine:
+  // 1) Pixelated Cursor Trails
+  // 2) Full-Page Pixelated AI Neuron Wave
+  // 3) Optional All-Pages Falling Pixel Sakura Petals, Flowers & Leaves (edge-balanced for readability)
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !motionOn) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const isFine =
+      window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+
+    let cells: TrailCell[] = [];
+    let waves: ActiveNeuronWave[] = [];
+    let petals: GlobalSakuraPetal[] = [];
+    let rafId = 0;
+    let colorIdx = 0;
+    let lastTrailKey = '';
+    let hoveringState = false;
+    let visibleState = false;
+    let lastFrameTime = performance.now();
+
+    const createPetal = (w: number, h: number, randomY: boolean): GlobalSakuraPetal => {
+      // Bias petals slightly toward left/right edges on all-pages mode so center text stays super clean
+      const rollX = Math.random();
+      let x = Math.random() * w;
+      if (rollX < 0.34) {
+        x = Math.random() * (w * 0.22);
+      } else if (rollX < 0.68) {
+        x = w * 0.78 + Math.random() * (w * 0.22);
+      }
+      const kindRoll = Math.random();
+      const kind: GlobalSakuraPetal['kind'] =
+        kindRoll < 0.62 ? 'petal' : kindRoll < 0.85 ? 'flower' : 'leaf';
+
+      return {
+        x,
+        y: randomY ? Math.random() * h : -20 - Math.random() * 80,
+        vx: -14 - Math.random() * 22,
+        vy: 30 + Math.random() * 34,
+        swayPhase: Math.random() * Math.PI * 2,
+        swayAmp: 10 + Math.random() * 16,
+        kind,
+        scale: kind === 'flower' ? 4 : 4 + Math.floor(Math.random() * 2),
+        color: SAKURA_COLORS[Math.floor(Math.random() * SAKURA_COLORS.length)],
+        alpha: 0.42 + Math.random() * 0.28,
+      };
+    };
+
+    const initAllPagesPetals = () => {
+      if (sakuraMode !== 'all-pages') {
+        petals = [];
+        return;
+      }
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const count = w >= 1280 ? 34 : w >= 768 ? 24 : 16;
+      petals = Array.from({ length: count }, () => createPetal(w, h, true));
+    };
+
+    const size = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const spawnNeuronWave = (detail: NeuronWaveDetail) => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const ox = Math.max(0, Math.min(w, detail.x));
+      const oy = Math.max(0, Math.min(h, detail.y));
+
+      const maxRadius =
+        Math.hypot(Math.max(ox, w - ox), Math.max(oy, h - oy)) + 64;
+
+      const isPage = detail.variant === 'page';
+      const isPortrait = detail.variant === 'portrait';
+      const spacing = isPage ? 92 : isPortrait ? 100 : 116;
+      const cols = Math.ceil(w / spacing) + 1;
+      const rows = Math.ceil(h / spacing) + 1;
+
+      const neurons: WaveNeuron[] = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const jx = (((r * 37 + c * 17) % 5) - 2) * 10;
+          const jy = (((r * 23 + c * 41) % 5) - 2) * 10;
+          const nx = Math.round((c * spacing + jx) / 8) * 8;
+          const ny = Math.round((r * spacing + jy) / 8) * 8;
+          const dist = Math.hypot(nx - ox, ny - oy);
+
+          const primaryColor =
+            detail.accent && (r + c) % 3 === 0
+              ? detail.accent
+              : WAVE_COLORS[(r + c * 2) % WAVE_COLORS.length];
+          const secondaryColor =
+            (r + c) % 2 === 0 ? TOKENS.sakura : TOKENS.blue;
+
+          neurons.push({
+            x: nx,
+            y: ny,
+            dist,
+            size: isPage ? 12 : 10,
+            color: primaryColor,
+            secondary: secondaryColor,
+            links: [],
+          });
+        }
+      }
+
+      const maxLinkDist = spacing * 1.48;
+      for (let i = 0; i < neurons.length; i++) {
+        const a = neurons[i];
+        let count = 0;
+        for (let j = i + 1; j < neurons.length && count < 2; j++) {
+          const b = neurons[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d > 24 && d <= maxLinkDist) {
+            a.links.push(j);
+            count += 1;
+          }
+        }
+      }
+
+      waves.push({
+        originX: ox,
+        originY: oy,
+        born: performance.now(),
+        duration: isPage ? 820 : isPortrait ? 740 : 640,
+        maxRadius,
+        bandWidth: isPage ? 205 : isPortrait ? 180 : 150,
+        variant: detail.variant,
+        neurons,
+      });
+
+      if (waves.length > 3) waves.shift();
+
+      if (!rafId) {
+        lastFrameTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Optional All-Pages Falling Pixel Sakura Petals, Flowers & Leaves
+      if (petals.length > 0) {
+        for (let i = 0; i < petals.length; i++) {
+          const p = petals[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.y > h + 24 || p.x < -36) {
+            petals[i] = createPetal(w, h, false);
+            if (Math.random() < 0.35) {
+              petals[i].x = w + 10;
+              petals[i].y = Math.random() * (h * 0.65);
+            }
+          }
+          drawPixelSakuraSprite(ctx, petals[i], now);
+        }
+      }
+
+      // 2. Render Pixelated Cursor Trails
+      const aliveCells: TrailCell[] = [];
+      for (let i = 0; i < cells.length; i++) {
+        const c = cells[i];
+        const age = now - c.born;
+        if (age >= 360) continue;
+        aliveCells.push(c);
+
+        const baseX = c.gx * 14;
+        const baseY = c.gy * 14;
+        ctx.fillStyle = c.color;
+        if (age < 120) {
+          ctx.fillRect(baseX, baseY, 10, 10);
+          ctx.strokeStyle = TOKENS.ink;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(baseX + 0.5, baseY + 0.5, 9, 9);
+        } else if (age < 240) {
+          ctx.fillRect(baseX + 2, baseY + 2, 6, 6);
+        } else {
+          ctx.fillRect(baseX + 4, baseY + 4, 3, 3);
+        }
+      }
+      cells = aliveCells;
+
+      // 3. Render Full-Page Pixelated AI Neuron Waves
+      const aliveWaves: ActiveNeuronWave[] = [];
+      for (let wIdx = 0; wIdx < waves.length; wIdx++) {
+        const wave = waves[wIdx];
+        const elapsed = now - wave.born;
+        const progress = elapsed / wave.duration;
+        if (progress >= 1) continue;
+        aliveWaves.push(wave);
+
+        const eased = 1 - Math.pow(1 - progress, 2.2);
+        const frontRadius = eased * wave.maxRadius;
+        const halfBand = wave.bandWidth * 0.5;
+        const globalFade = progress > 0.72 ? (1 - progress) / 0.28 : 1;
+
+        ctx.save();
+
+        for (let i = 0; i < wave.neurons.length; i++) {
+          const n = wave.neurons[i];
+          const delta = Math.abs(n.dist - frontRadius);
+          if (delta > halfBand) continue;
+          const intensity = (1 - delta / halfBand) * globalFade;
+          if (intensity < 0.14) continue;
+
+          ctx.globalAlpha = Math.min(0.76, intensity * 0.72);
+          for (let l = 0; l < n.links.length; l++) {
+            const target = wave.neurons[n.links[l]];
+            const targetDelta = Math.abs(target.dist - frontRadius);
+            if (targetDelta > halfBand * 1.15) continue;
+            drawSteppedPixelLine(
+              ctx,
+              n.x,
+              n.y,
+              target.x,
+              target.y,
+              6,
+              intensity > 0.55 ? TOKENS.sakura : TOKENS.ink
+            );
+          }
+        }
+
+        for (let i = 0; i < wave.neurons.length; i++) {
+          const n = wave.neurons[i];
+          const delta = Math.abs(n.dist - frontRadius);
+          if (delta > halfBand) continue;
+
+          const intensity = (1 - delta / halfBand) * globalFade;
+          if (intensity < 0.12) continue;
+
+          const s = n.size;
+          const half = Math.floor(s / 2);
+
+          ctx.globalAlpha = Math.min(0.9, intensity * 0.88);
+          ctx.fillStyle = TOKENS.ink;
+          ctx.fillRect(n.x - half - 2, n.y - half - 2, s + 4, s + 4);
+
+          const flip = n.dist < frontRadius;
+          ctx.fillStyle = flip ? n.color : n.secondary;
+          ctx.fillRect(n.x - half, n.y - half, s, s);
+
+          if (intensity > 0.45) {
+            ctx.fillStyle = TOKENS.paper;
+            ctx.fillRect(n.x - 2, n.y - 2, 4, 4);
+          }
+
+          if (wave.variant === 'page' || intensity > 0.52) {
+            const offset = Math.round((1 - intensity) * 18) + 8;
+            ctx.fillStyle = flip ? TOKENS.sakura : TOKENS.ink;
+            ctx.fillRect(n.x + offset, n.y - offset, 6, 6);
+            ctx.fillStyle = flip ? TOKENS.blue : TOKENS.mint;
+            ctx.fillRect(n.x - offset - 4, n.y + offset - 2, 5, 5);
+          }
+        }
+
+        ctx.restore();
+      }
+      waves = aliveWaves;
+
+      if (cells.length > 0 || waves.length > 0 || petals.length > 0) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isFine) return;
+
+      if (!visibleState) {
+        visibleState = true;
+        setCursorVisible(true);
+      }
+
+      if (cursorElRef.current) {
+        cursorElRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      }
+
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const nextHover = Boolean(target?.closest(INTERACTIVE_SELECTOR));
+      if (nextHover !== hoveringState) {
+        hoveringState = nextHover;
+        setCursorHovering(nextHover);
+      }
+
+      const gx = Math.floor(e.clientX / 14);
+      const gy = Math.floor(e.clientY / 14);
+      const key = `${gx},${gy}`;
+      if (key !== lastTrailKey) {
+        lastTrailKey = key;
+        cells.push({
+          gx,
+          gy,
+          born: performance.now(),
+          color: TRAIL_COLORS[colorIdx % TRAIL_COLORS.length],
+        });
+        colorIdx += 1;
+        if (cells.length > 14) cells.shift();
+        if (!rafId) {
+          lastFrameTime = performance.now();
+          rafId = window.requestAnimationFrame(tick);
+        }
+      }
+    };
+
+    const onPointerDown = () => {
+      if (!isFine) return;
+      setCursorPressed(true);
+    };
+
+    const onPointerUp = () => {
+      if (!isFine) return;
+      setCursorPressed(false);
+    };
+
+    const onMouseLeave = () => {
+      visibleState = false;
+      setCursorVisible(false);
+    };
+
+    const onNeuronWave = (ev: Event) => {
+      const customEv = ev as CustomEvent<NeuronWaveDetail>;
+      if (customEv.detail) {
+        spawnNeuronWave(customEv.detail);
+      }
+    };
+
+    const handleResize = () => {
+      size();
+      initAllPagesPetals();
+    };
+
+    size();
+    initAllPagesPetals();
+    if (petals.length > 0) {
+      lastFrameTime = performance.now();
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    document.addEventListener('mouseleave', onMouseLeave);
+    window.addEventListener(NEURON_WAVE_EVENT, onNeuronWave);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      document.removeEventListener('mouseleave', onMouseLeave);
+      window.removeEventListener(NEURON_WAVE_EVENT, onNeuronWave);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    };
+  }, [motionOn, sakuraMode]);
+
+  return (
+    <>
+      {/* Unified Full-Page Canvas for Trails, AI Neuron Waves & Optional All-Pages Sakura Petals */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[260] h-full w-full"
+      />
+
+      {/* Sleek Box-Free AI Pixel Spark Pointer (Always highest layer over modals, intro & chat) */}
+      {motionOn && (
+        <div
+          ref={cursorElRef}
+          aria-hidden="true"
+          style={{
+            opacity: cursorVisible ? 1 : 0,
+            transform: 'translate3d(-100px, -100px, 0)',
+          }}
+          className="pointer-events-none fixed top-0 left-0 z-[999] will-change-transform transition-opacity duration-150"
+        >
+          <div
+            style={{
+              transform: cursorPressed
+                ? 'translate(-2px, -2px) scale(0.86)'
+                : cursorHovering
+                  ? 'translate(-2px, -2px) scale(1.08)'
+                  : 'translate(-2px, -2px) scale(1)',
+            }}
+            className="transition-transform duration-100"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 12 12"
+              shapeRendering="crispEdges"
+              className="block drop-shadow-[1px_1px_0_rgba(255,154,213,0.9)]"
+            >
+              {/* Crisp Jet Ink Pointer Outline */}
+              <rect x="1" y="1" width="1" height="9" fill="#0A0A0A" />
+              <rect x="2" y="2" width="1" height="1" fill="#0A0A0A" />
+              <rect x="3" y="3" width="1" height="1" fill="#0A0A0A" />
+              <rect x="4" y="4" width="1" height="1" fill="#0A0A0A" />
+              <rect x="5" y="5" width="1" height="1" fill="#0A0A0A" />
+              <rect x="6" y="6" width="2" height="1" fill="#0A0A0A" />
+              <rect x="5" y="7" width="2" height="1" fill="#0A0A0A" />
+              <rect x="4" y="8" width="1" height="1" fill="#0A0A0A" />
+              <rect x="3" y="9" width="1" height="1" fill="#0A0A0A" />
+              <rect x="2" y="9" width="1" height="1" fill="#0A0A0A" />
+              {/* Sakura Pink Inner Body (brightens cleanly on hover without any box) */}
+              <rect
+                x="2"
+                y="3"
+                width="1"
+                height="6"
+                fill={cursorHovering ? '#FF9AD5' : '#F3ACF0'}
+              />
+              <rect
+                x="3"
+                y="4"
+                width="1"
+                height="5"
+                fill={cursorHovering ? '#FF9AD5' : '#F3ACF0'}
+              />
+              <rect
+                x="4"
+                y="5"
+                width="1"
+                height="3"
+                fill={cursorHovering ? '#FFFFFF' : '#F3ACF0'}
+              />
+              <rect x="5" y="6" width="1" height="1" fill="#FFFFFF" />
+              {/* Tiny AI Spark Pixel Accent */}
+              <rect
+                x="9"
+                y="2"
+                width="2"
+                height="2"
+                fill={cursorHovering ? '#22C98A' : '#2370E8'}
+              />
+              <rect
+                x="9"
+                y="8"
+                width="2"
+                height="2"
+                fill={cursorHovering ? '#FF9AD5' : '#0A0A0A'}
+              />
+            </svg>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

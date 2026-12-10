@@ -1,0 +1,8 @@
+{
+  "name": "Sensei-AI Portfolio",
+  "description": "AI and Data Science portfolio for Sensei-AI built on the RASTER/27 pixel-grid theme, with an interactive roaming pixel-robot assistant and FastAPI-mirrored backend.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
