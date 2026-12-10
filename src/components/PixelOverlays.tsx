@@ -235,7 +235,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       }
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const count = w >= 1280 ? 34 : w >= 768 ? 24 : 16;
+      const count = w >= 1280 ? 52 : w >= 768 ? 36 : 24;
       petals = Array.from({ length: count }, () => createPetal(w, h, true));
     };
 

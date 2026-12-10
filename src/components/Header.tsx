@@ -287,7 +287,7 @@ export const Header: React.FC<HeaderProps> = ({
                   }}
                   className="btn-secondary btn-sm"
                 >
-                  Replay Envelope
+                  Replay Torii Gate
                 </button>
                 <button
                   type="button"

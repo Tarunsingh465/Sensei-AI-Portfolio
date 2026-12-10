@@ -123,7 +123,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
               onClick={onReplayIntro}
               className="rounded-xl border-2 border-[var(--ink)] bg-white px-3 py-1 text-xs font-bold text-[var(--ink)] whitespace-nowrap transition-colors hover:bg-[var(--sodium-soft)]"
             >
-              Replay Envelope
+              Replay Torii Gate
             </button>
             <button
               type="button"

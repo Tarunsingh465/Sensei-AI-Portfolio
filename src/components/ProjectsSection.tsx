@@ -95,13 +95,13 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             </a>
           </div>
 
-          {/* 01. Flagship Wide Illustrated Widget — TYRION-2.0 */}
+          {/* 01. Flagship Balanced Illustrated Widget — TYRION-2.0 */}
           {flagship && (
             <div className="bento-card bento-card-interactive mt-9 overflow-hidden">
               <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
-                {/* High-craft 16:9 AI illustration */}
+                {/* Compact, well-proportioned AI illustration */}
                 <div
-                  className="relative min-h-[260px] overflow-hidden border-b-2 border-[var(--ink)] lg:col-span-6 lg:border-r-2 lg:border-b-0"
+                  className="relative h-[220px] overflow-hidden border-b-2 border-[var(--ink)] sm:h-[260px] lg:col-span-5 lg:h-auto lg:min-h-[300px] lg:max-h-[350px] lg:border-r-2 lg:border-b-0"
                   style={{ backgroundColor: flagshipVisual?.tintBg ?? '#FDF0FD' }}
                 >
                   {flagshipVisual && (
@@ -109,13 +109,13 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       src={flagshipVisual.src}
                       alt={flagshipVisual.alt}
                       referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover object-center"
                     />
                   )}
                 </div>
 
                 {/* Crisp, scannable flagship summary */}
-                <div className="flex flex-col justify-between bg-white p-7 md:p-8 lg:col-span-6">
+                <div className="flex flex-col justify-between bg-white p-6 md:p-7 lg:col-span-7">
                   <div>
                     <div className="flex items-center gap-2">
                       <span
@@ -130,11 +130,11 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     <p className="t-small mt-1 font-semibold text-[var(--ink-muted)]">
                       Industrial Knowledge RAG &amp; Decision Support System
                     </p>
-                    <p className="t-body mt-4">
+                    <p className="t-body mt-3.5">
                       Hybrid RAG platform pairing Gemini 3,072-dim embeddings, Pinecone, BM25 fusion, and verified abstention guardrails.
                     </p>
 
-                    <div className="bento-well mt-5 grid grid-cols-2 gap-4 p-4">
+                    <div className="bento-well mt-4 grid grid-cols-2 gap-4 p-4">
                       <div>
                         <p className="font-mono-num text-xl font-extrabold text-[var(--ink)]">
                           11/11 · 4/4
@@ -158,7 +158,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     </p>
                   </div>
 
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       onClick={(e) => handleOpenProject(flagship, e)}
@@ -180,17 +180,17 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             </div>
           )}
 
-          {/* 02–05 Illustrated 2×2 Visual Bento Grid */}
-          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {/* 02–05 Parallel Symmetric 2×2 Visual Bento Grid */}
+          <div className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
             {otherFeatured.map((project) => {
               const vis = PROJECT_VISUALS[project.id];
               return (
                 <article
                   key={project.id}
-                  className="bento-card bento-card-interactive flex flex-col overflow-hidden"
+                  className="bento-card bento-card-interactive flex h-full flex-col overflow-hidden"
                 >
                   <div
-                    className="aspect-[16/10] w-full overflow-hidden border-b-2 border-[var(--ink)]"
+                    className="h-[200px] w-full shrink-0 overflow-hidden border-b-2 border-[var(--ink)] sm:h-[220px]"
                     style={{ backgroundColor: vis?.tintBg ?? '#FDF0FD' }}
                   >
                     {vis && (
@@ -199,7 +199,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                         alt={vis.alt}
                         referrerPolicy="no-referrer"
                         loading="lazy"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover object-center"
                       />
                     )}
                   </div>

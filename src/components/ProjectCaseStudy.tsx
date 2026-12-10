@@ -87,50 +87,58 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
           </div>
         </div>
 
-        {/* Visual Case Study Hero Card in Sakura Pink & Black */}
+        {/* Balanced 5:7 Visual Case Study Hero Card matching Featured Systems proportions */}
         <div className="bento-card mt-6 overflow-hidden">
-          {vis && (
-            <div
-              className="aspect-[21/9] max-h-[420px] w-full overflow-hidden border-b-2 border-[var(--ink)]"
-              style={{ backgroundColor: vis.tintBg }}
-            >
-              <img
-                src={vis.src}
-                alt={vis.alt}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-            </div>
-          )}
-
-          <div className="bg-white p-7 md:p-10">
-            <h1 className="t-h1 text-[var(--ink)]">{project.title}</h1>
-            <p className="t-body mt-4">{project.summary}</p>
-            {project.hasLiveDemoNote && (
-              <p className="t-micro mt-3 font-bold text-[var(--rose)]">
-                {project.hasLiveDemoNote}
-              </p>
+          <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
+            {vis && (
+              <div
+                className="relative h-[220px] overflow-hidden border-b-2 border-[var(--ink)] sm:h-[260px] lg:col-span-5 lg:h-auto lg:min-h-[280px] lg:max-h-[360px] lg:border-r-2 lg:border-b-0"
+                style={{ backgroundColor: vis.tintBg }}
+              >
+                <img
+                  src={vis.src}
+                  alt={vis.alt}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-center"
+                />
+              </div>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={(e) => {
-                  triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
-                  onAskBotAboutProject(project);
-                }}
-                className="btn-primary"
-              >
-                Ask {botName} about this project
-              </button>
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-pink"
-              >
-                View on GitHub ↗
-              </a>
+            <div
+              className={`flex flex-col justify-between bg-white p-6 md:p-8 ${
+                vis ? 'lg:col-span-7' : 'lg:col-span-12'
+              }`}
+            >
+              <div>
+                <h1 className="t-h1 text-[var(--ink)]">{project.title}</h1>
+                <p className="t-body mt-4">{project.summary}</p>
+                {project.hasLiveDemoNote && (
+                  <p className="t-micro mt-3 font-bold text-[var(--rose)]">
+                    {project.hasLiveDemoNote}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
+                    onAskBotAboutProject(project);
+                  }}
+                  className="btn-primary"
+                >
+                  Ask {botName} about this project
+                </button>
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-pink"
+                >
+                  View on GitHub ↗
+                </a>
+              </div>
             </div>
           </div>
         </div>

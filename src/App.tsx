@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import bundledProfile from '../profile_report.json';
-import { EnvelopeIntro } from './components/EnvelopeIntro';
+import { ToriiGateIntro3D } from './components/ToriiGateIntro3D';
 import { ExperienceSection } from './components/ExperienceSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -16,7 +16,7 @@ import { TieredSkillsSection } from './components/TieredSkillsSection';
 import type { ExperienceItem, FeaturedProject, ProfileReport } from './types/profile';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from './utils/neuronWave';
 
-const INTRO_SESSION_KEY = 'tarun_sakura_intro_seen_v1';
+const INTRO_SESSION_KEY = 'tarun_torii_3d_intro_seen_v1';
 const SAKURA_STORAGE_KEY = 'tarun_sakura_mode_v1';
 
 export const App: React.FC = () => {
@@ -216,9 +216,9 @@ export const App: React.FC = () => {
         Skip to content
       </a>
 
-      {/* Once-per-session Sensei-AI Pixelated Envelope Launch (with Replay button anytime) */}
+      {/* Once-per-session 3D Golden-Hour Japanese Sakura Torii Gate Uphill Approach */}
       {showIntro && (
-        <EnvelopeIntro motionOn={motionOn} onComplete={handleCompleteIntro} />
+        <ToriiGateIntro3D motionOn={motionOn} onComplete={handleCompleteIntro} />
       )}
 
       {/* Box-Free AI Pixel Spark Cursor + Trails + AI Neuron Waves + Optional All-Pages Sakura */}

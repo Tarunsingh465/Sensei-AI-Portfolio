@@ -145,10 +145,10 @@ export const SakuraFallCanvas: React.FC<{
     const palette = darkBg ? PETAL_COLORS_DARK : PETAL_COLORS_LIGHT;
 
     const targetCount = () => {
-      if (density === 'portrait') return 14;
-      if (density === 'intro') return 42;
-      if (density === 'footer') return width >= 1024 ? 30 : 18;
-      return width >= 1280 ? 36 : width >= 768 ? 24 : 16;
+      if (density === 'portrait') return 18;
+      if (density === 'intro') return 64;
+      if (density === 'footer') return width >= 1024 ? 44 : 26;
+      return width >= 1280 ? 54 : width >= 768 ? 36 : 24;
     };
 
     const spawn = (randomY: boolean): SakuraParticle => {
