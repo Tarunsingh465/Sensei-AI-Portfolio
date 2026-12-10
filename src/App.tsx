@@ -16,7 +16,7 @@ import { TieredSkillsSection } from './components/TieredSkillsSection';
 import type { ExperienceItem, FeaturedProject, ProfileReport } from './types/profile';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from './utils/neuronWave';
 
-const INTRO_SESSION_KEY = 'tarun_torii_anime_intro_seen_v3';
+const INTRO_SESSION_KEY = 'tarun_torii_kyoto_adaptive_v6';
 const SAKURA_STORAGE_KEY = 'tarun_sakura_mode_v1';
 
 export const App: React.FC = () => {
