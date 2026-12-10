@@ -259,16 +259,17 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
       phaseRef.current = 'welcome';
       setPhase('welcome');
       triggerNeuronWave({ variant: 'page', accent: '#FF9AD5' });
-    }, 480);
+    }, 420);
 
+    // Keep pixelated WELCOME clearly visible for a full 2.0 seconds (2000ms) before opening the homepage
     const t2 = window.setTimeout(() => {
       phaseRef.current = 'fadeout';
       setPhase('fadeout');
-    }, 1780);
+    }, 2420);
 
     const t3 = window.setTimeout(() => {
       onCompleteRef.current();
-    }, 2340);
+    }, 3040);
 
     portalTimersRef.current.push(t1, t2, t3);
   }, []);
@@ -534,13 +535,13 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
         }
 
         const prevProg = currentProgress;
-        const damp = 1 - Math.exp(-6.0 * dt);
+        const damp = 1 - Math.exp(-7.2 * dt);
         currentProgress = lerp(currentProgress, targetProgress, damp);
         currentPanX = lerp(currentPanX, targetPanX, damp);
 
         const speed = Math.abs(currentProgress - prevProg) / Math.max(dt, 0.001);
         if (speed > 0.004) {
-          walkBobPhase += dt * Math.min(8.8, 4.3 + speed * 20);
+          walkBobPhase += dt * Math.min(8.6, 4.2 + speed * 19);
         }
 
         const pct = Math.round(clamp(currentProgress * 100, 0, 100));
@@ -553,13 +554,13 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
           startGatePortalSequence();
         }
       } else {
-        const portalDamp = 1 - Math.exp(-3.0 * dt);
+        const portalDamp = 1 - Math.exp(-3.4 * dt);
         currentProgress = lerp(currentProgress, 1.0, portalDamp);
-        portalZoomBoost = lerp(portalZoomBoost, 0.65, 1 - Math.exp(-2.6 * dt));
+        portalZoomBoost = lerp(portalZoomBoost, 0.65, 1 - Math.exp(-2.8 * dt));
         currentPanX = lerp(currentPanX, 0, portalDamp);
       }
 
-      const lookDamp = 1 - Math.exp(-4.8 * dt);
+      const lookDamp = 1 - Math.exp(-5.6 * dt);
       mouseX = lerp(mouseX, phaseRef.current === 'walking' ? mouseTargetX : 0, lookDamp);
       mouseY = lerp(mouseY, phaseRef.current === 'walking' ? mouseTargetY : 0, lookDamp);
 
@@ -903,7 +904,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
       role="dialog"
       aria-modal="true"
       aria-label="Adaptive 35mm Kyoto Sakura Torii Gate Entrance"
-      className={`fixed inset-0 z-[150] select-none overflow-hidden bg-[#14100f] transition-opacity duration-500 ${
+      className={`fixed inset-0 z-[150] select-none overflow-hidden bg-[#14100f] transition-opacity duration-600 ease-out ${
         phase === 'fadeout' ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
@@ -1110,8 +1111,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({ motionOn, on
         }}
       >
         <div
-          className={`flex flex-col items-center transition-all duration-500 ${
-            showPixelWelcome ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
+          className={`flex flex-col items-center transition-all duration-500 ease-out ${
+            showPixelWelcome ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
           }`}
         >
           <div className="rounded-2xl border-2 border-[#0A0A0A] bg-[#0A0A0A] px-7 py-5 shadow-[6px_6px_0_#FF9AD5] sm:px-10 sm:py-7">

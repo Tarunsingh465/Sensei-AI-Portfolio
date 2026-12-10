@@ -5,6 +5,7 @@ import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
 interface HeroPixelCanvasProps {
   wordmark: string;
   motionOn: boolean;
+  isDark?: boolean;
 }
 
 interface RippleWave {
@@ -16,7 +17,7 @@ interface RippleWave {
   accent: string;
 }
 
-const MORPH_ACCENTS = [
+const MORPH_ACCENTS_LIGHT = [
   TOKENS.sodium,
   TOKENS.blue,
   TOKENS.mint,
@@ -24,9 +25,18 @@ const MORPH_ACCENTS = [
   TOKENS.rose,
 ];
 
+const MORPH_ACCENTS_DARK = [
+  '#FF9AD5',
+  '#60A5FA',
+  '#34D399',
+  '#A78BFA',
+  '#FBBF24',
+];
+
 export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
   wordmark,
   motionOn,
+  isDark = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ripplesRef = useRef<RippleWave[]>([]);
@@ -42,6 +52,13 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
     if (!ctx) return;
 
     let rafId = 0;
+
+    const baseFill = isDark ? '#F6F2F8' : TOKENS.ink;
+    const baseShadow = isDark ? '#A8328E' : TOKENS.sodium;
+    const crestShadow = isDark ? '#FF9AD5' : TOKENS.ink;
+    const primaryHighlight = isDark ? '#FF9AD5' : TOKENS.sodium;
+    const secondaryHighlight = isDark ? '#60A5FA' : TOKENS.rose;
+    const morphAccents = isDark ? MORPH_ACCENTS_DARK : MORPH_ACCENTS_LIGHT;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -60,7 +77,7 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
       const { w, h } = resize();
       ctx.clearRect(0, 0, w, h);
 
-      // Extra vertical headroom inside canvas for crisp pixel-wave hop & pink shadow offset
+      // Extra vertical headroom inside canvas for crisp pixel-wave hop & sakura shadow offset
       const padTop = h * 0.08;
       const drawH = h * 0.84;
       const cellW = w / (layout.cols + 0.5);
@@ -74,11 +91,11 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
       const ripples = ripplesRef.current;
       const hover = hoverCellRef.current;
 
-      // Pass 1: Crisp Sodium Pink pixel drop-layer for unmistakable Pink & Black bitmap depth
+      // Pass 1: Crisp Sakura drop-shadow layer for depth in both Light and Indigo Night modes
       for (let i = 0; i < layout.cells.length; i++) {
         const c = layout.cells[i];
         let hopY = 0;
-        let shadowColor: string = TOKENS.sodium;
+        let shadowColor: string = baseShadow;
 
         if (motionOn) {
           for (let r = ripples.length - 1; r >= 0; r--) {
@@ -89,7 +106,7 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
               const d = Math.abs(c.x - waveX);
               if (d < 6) {
                 hopY = -Math.cos((d / 6) * (Math.PI / 2)) * cellH * 0.42;
-                shadowColor = TOKENS.ink;
+                shadowColor = crestShadow;
                 break;
               }
             } else {
@@ -98,7 +115,7 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
               const band = Math.abs(dist - radius);
               if (band < 4.5) {
                 hopY = -Math.cos((band / 4.5) * (Math.PI / 2)) * cellH * 0.48;
-                shadowColor = rp.accent === TOKENS.sodium ? TOKENS.ink : TOKENS.sodium;
+                shadowColor = rp.accent === primaryHighlight ? crestShadow : primaryHighlight;
                 break;
               }
             }
@@ -114,10 +131,10 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
         );
       }
 
-      // Pass 2: Main Jet Ink pixel blocks that morph into Pink / Cobalt / Mint along wave crest
+      // Pass 2: Main high-contrast pixel blocks (Jet Ink in Light Mode, Starlight Ivory in Dark Mode)
       for (let i = 0; i < layout.cells.length; i++) {
         const c = layout.cells[i];
-        let fill: string = TOKENS.ink;
+        let fill: string = baseFill;
         let hopY = 0;
 
         if (motionOn) {
@@ -129,7 +146,7 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
               const d = Math.abs(c.x - waveX);
               if (d < 6) {
                 hopY = -Math.cos((d / 6) * (Math.PI / 2)) * cellH * 0.42;
-                fill = d < 2.2 ? TOKENS.sodium : d < 4.2 ? rp.accent : TOKENS.rose;
+                fill = d < 2.2 ? primaryHighlight : d < 4.2 ? rp.accent : secondaryHighlight;
                 break;
               }
             } else {
@@ -138,19 +155,19 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
               const band = Math.abs(dist - radius);
               if (band < 4.5) {
                 hopY = -Math.cos((band / 4.5) * (Math.PI / 2)) * cellH * 0.48;
-                fill = band < 1.8 ? TOKENS.sodium : rp.accent;
+                fill = band < 1.8 ? primaryHighlight : rp.accent;
                 break;
               }
             }
           }
 
-          if (hover && fill === TOKENS.ink) {
+          if (hover && fill === baseFill) {
             const d = Math.hypot(c.x - hover.x, (c.y - hover.y) * 1.4);
             if (d < 2.1) {
-              fill = TOKENS.sodium;
+              fill = primaryHighlight;
               hopY = -cellH * 0.22;
             } else if (d < 4.2) {
-              fill = TOKENS.rose;
+              fill = secondaryHighlight;
             }
           }
         }
@@ -197,7 +214,7 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
 
     const onClick = (e: PointerEvent) => {
       const pt = toGridCell(e);
-      const accent = MORPH_ACCENTS[colorIdxRef.current % MORPH_ACCENTS.length];
+      const accent = morphAccents[colorIdxRef.current % morphAccents.length];
       colorIdxRef.current += 1;
       ripplesRef.current.push({
         cx: pt.x,
@@ -211,15 +228,15 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
       kick();
     };
 
-    // Launch sweeping Pink & Black pixel entrance wave on mount
+    // Launch sweeping pixel entrance wave on mount / theme switch
     if (motionOn) {
       ripplesRef.current.push({
         cx: 0,
         cy: layout.rows * 0.5,
         born: performance.now(),
-        duration: 1050,
+        duration: 950,
         mode: 'sweep',
-        accent: TOKENS.blue,
+        accent: isDark ? '#60A5FA' : TOKENS.blue,
       });
     }
 
@@ -237,7 +254,7 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
       canvas.removeEventListener('pointerleave', onLeave);
       canvas.removeEventListener('pointerdown', onClick);
     };
-  }, [layout, motionOn]);
+  }, [layout, motionOn, isDark]);
 
   return (
     <div className="w-full">
@@ -247,7 +264,7 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
         className="block w-full cursor-pointer select-none"
         style={{ aspectRatio: `${layout.cols} / ${layout.rows + 1.8}` }}
         role="img"
-        aria-label={`${wordmark} interactive Pink and Black pixelated heading. Click to trigger a pixel neural wave.`}
+        aria-label={`${wordmark} interactive pixelated heading. Click to trigger a pixel neural wave.`}
       />
     </div>
   );

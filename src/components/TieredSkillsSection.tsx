@@ -8,15 +8,18 @@ interface TieredSkillsSectionProps {
 
 type TierFilter = 'all' | 'primary' | 'foundation' | 'supporting';
 
-const CATEGORY_THEMES: Record<string, { accent: string; softBg: string }> = {
-  'ai-ml': { accent: '#B82E96', softBg: '#FCEBFC' },
-  'deep-learning': { accent: '#2370E8', softBg: '#EFF6FF' },
-  'genai-nlp': { accent: '#7C5CE6', softBg: '#F3F0FF' },
-  'data-science': { accent: '#149E6B', softBg: '#ECFDF5' },
-  'math-stats': { accent: '#B82E96', softBg: '#FCEBFC' },
-  optimization: { accent: '#149E6B', softBg: '#ECFDF5' },
-  'computer-vision': { accent: '#2370E8', softBg: '#EFF6FF' },
-  'ai-infra': { accent: '#0A0A0A', softBg: '#F8E2F7' },
+const CATEGORY_THEMES: Record<
+  string,
+  { accent: string; softBg: string; waveHex: string }
+> = {
+  'ai-ml': { accent: 'var(--rose)', softBg: 'var(--accent-soft)', waveHex: '#FF9AD5' },
+  'deep-learning': { accent: 'var(--blue)', softBg: 'var(--blue-soft)', waveHex: '#60A5FA' },
+  'genai-nlp': { accent: 'var(--violet)', softBg: 'var(--violet-soft)', waveHex: '#A78BFA' },
+  'data-science': { accent: 'var(--teal)', softBg: 'var(--teal-soft)', waveHex: '#34D399' },
+  'math-stats': { accent: 'var(--rose)', softBg: 'var(--accent-soft)', waveHex: '#FF9AD5' },
+  optimization: { accent: 'var(--teal)', softBg: 'var(--teal-soft)', waveHex: '#34D399' },
+  'computer-vision': { accent: 'var(--blue)', softBg: 'var(--blue-soft)', waveHex: '#60A5FA' },
+  'ai-infra': { accent: 'var(--blue)', softBg: 'var(--accent-soft)', waveHex: '#60A5FA' },
 };
 
 // Crisp 10x10 Pixel-Art AI & Data Science Domain Emblems
@@ -122,9 +125,9 @@ const PIXEL_EMBLEMS: Record<string, string[]> = {
 const PixelDomainEmblem: React.FC<{ id: string; accent: string }> = ({ id, accent }) => {
   const rows = PIXEL_EMBLEMS[id] ?? PIXEL_EMBLEMS['ai-ml'];
   const palette: Record<string, string> = {
-    K: '#0A0A0A',
-    S: '#F3ACF0',
-    A: accent === '#0A0A0A' ? '#2370E8' : accent,
+    K: 'var(--ink)',
+    S: 'var(--sakura)',
+    A: accent,
   };
 
   return (
@@ -167,17 +170,17 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
 
   const toggleCategory = (
     id: string,
-    accent: string,
+    waveHex: string,
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
-    triggerNeuronWaveFromEvent(e, 'widget', accent);
+    triggerNeuronWaveFromEvent(e, 'widget', waveHex);
     setExpandedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
   };
 
   const toggleAll = (e: React.MouseEvent<HTMLButtonElement>) => {
-    triggerNeuronWaveFromEvent(e, 'widget', '#F3ACF0');
+    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
     setExpandedIds(allExpanded ? [] : visibleCategoryIds);
   };
 
@@ -196,7 +199,7 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
   return (
     <section
       id="skills"
-      className="studio-sec border-b-2 border-[var(--ink)] bg-[var(--surface)]"
+      className="studio-sec border-b-2 border-[var(--border-strong)] bg-[var(--surface)]"
     >
       <div className="studio-wrap">
         {/* Clean Header + Tier Filter */}
@@ -225,7 +228,7 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                   type="button"
                   aria-pressed={tierFilter === tab.id}
                   onClick={(e) => {
-                    triggerNeuronWaveFromEvent(e, 'widget', '#F3ACF0');
+                    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
                     setTierFilter(tab.id);
                   }}
                   className="tab-btn"
@@ -253,7 +256,7 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                 <div className="flex items-center gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="inline-block h-3.5 w-3.5 border-2 border-[var(--ink)] bg-[var(--sodium)]"
+                    className="inline-block h-3.5 w-3.5 border-2 border-[var(--border-strong)] bg-[var(--sakura)]"
                   />
                   <h3 className="t-lead text-[var(--ink)]">{tier.tierLabel}</h3>
                 </div>
@@ -265,8 +268,9 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {tier.categories.map((cat) => {
                   const theme = CATEGORY_THEMES[cat.id] ?? {
-                    accent: '#B82E96',
-                    softBg: '#FCEBFC',
+                    accent: 'var(--rose)',
+                    softBg: 'var(--accent-soft)',
+                    waveHex: '#FF9AD5',
                   };
                   const isOpen = expandedIds.includes(cat.id);
                   const totalItems = cat.groups.reduce(
@@ -278,18 +282,18 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                     <div
                       key={cat.id}
                       className={`bento-card bento-card-interactive overflow-hidden p-6 ${
-                        isOpen ? 'bg-[var(--sodium-soft)]' : 'bg-white'
+                        isOpen ? 'bg-[var(--sodium-soft)]' : 'bg-[var(--surface)]'
                       }`}
                     >
                       <button
                         type="button"
-                        onClick={(e) => toggleCategory(cat.id, theme.accent, e)}
+                        onClick={(e) => toggleCategory(cat.id, theme.waveHex, e)}
                         aria-expanded={isOpen}
                         className="flex w-full items-start justify-between gap-4 text-left"
                       >
                         <div className="flex items-start gap-4">
                           <div
-                            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--ink)] shadow-[2px_2px_0_#0A0A0A]"
+                            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border-strong)] shadow-[2px_2px_0_var(--shadow-ink)]"
                             style={{ backgroundColor: theme.softBg }}
                           >
                             <PixelDomainEmblem id={cat.id} accent={theme.accent} />
@@ -309,10 +313,10 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
 
                         <span
                           aria-hidden="true"
-                          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--ink)] text-xl font-bold transition-colors ${
+                          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border-strong)] text-xl font-bold transition-colors duration-200 ${
                             isOpen
-                              ? 'bg-[var(--ink)] text-[var(--sodium)]'
-                              : 'bg-[var(--sodium)] text-[var(--ink)]'
+                              ? 'bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)]'
+                              : 'bg-[var(--sakura)] text-[#0B1020]'
                           }`}
                         >
                           {isOpen ? '−' : '+'}
@@ -320,9 +324,9 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                       </button>
 
                       {isOpen && (
-                        <div className="pixel-reveal mt-5 space-y-4 border-t-2 border-[var(--ink)] pt-5">
+                        <div className="pixel-reveal mt-5 space-y-4 border-t-2 border-[var(--border-strong)] pt-5">
                           {cat.studyDisclaimer && (
-                            <div className="rounded-xl border-[1.5px] border-[var(--ink)] bg-white p-4 text-[15px] text-[var(--ink)]">
+                            <div className="rounded-xl border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] p-4 text-[15px] text-[var(--ink)]">
                               <span className="font-bold text-[var(--rose)]">
                                 Scope Note:{' '}
                               </span>

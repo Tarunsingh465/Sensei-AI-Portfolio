@@ -3,7 +3,7 @@ import bundledProfile from '../profile_report.json';
 import { ToriiGateIntro3D } from './components/ToriiGateIntro3D';
 import { ExperienceSection } from './components/ExperienceSection';
 import { Footer } from './components/Footer';
-import { Header } from './components/Header';
+import { Header, type ThemeMode } from './components/Header';
 import { HeroAndAbout } from './components/HeroAndAbout';
 import { PixelOverlays, type SakuraMode } from './components/PixelOverlays';
 import { ProjectCaseStudy } from './components/ProjectCaseStudy';
@@ -16,11 +16,36 @@ import { TieredSkillsSection } from './components/TieredSkillsSection';
 import type { ExperienceItem, FeaturedProject, ProfileReport } from './types/profile';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from './utils/neuronWave';
 
-const INTRO_SESSION_KEY = 'tarun_torii_kyoto_adaptive_v6';
+const INTRO_SESSION_KEY = 'tarun_torii_kyoto_theme_v7';
 const SAKURA_STORAGE_KEY = 'tarun_sakura_mode_v1';
+const THEME_STORAGE_KEY = 'tarun_theme_mode_v1';
+
+function readInitialTheme(): { mode: ThemeMode; manual: boolean } {
+  if (typeof window === 'undefined') {
+    return { mode: 'light', manual: false };
+  }
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') {
+      return { mode: saved, manual: true };
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  const prefersDark =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return { mode: prefersDark ? 'dark' : 'light', manual: false };
+}
 
 export const App: React.FC = () => {
   const [profile, setProfile] = useState<ProfileReport>(bundledProfile as ProfileReport);
+  const [themeState, setThemeState] = useState<{ mode: ThemeMode; manual: boolean }>(() =>
+    readInitialTheme()
+  );
+  const theme = themeState.mode;
+  const isDark = theme === 'dark';
+
   const [motionOn, setMotionOn] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,6 +78,39 @@ export const App: React.FC = () => {
 
   const [botOpen, setBotOpen] = useState<boolean>(false);
   const [externalBotPrompt, setExternalBotPrompt] = useState<string | null>(null);
+
+  // Sync dark mode class + native form/scrollbar color-scheme cleanly
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', isDark);
+    root.style.colorScheme = isDark ? 'dark' : 'light';
+  }, [isDark]);
+
+  // Live OS/System preference sync whenever user hasn't manually overridden the theme
+  useEffect(() => {
+    if (themeState.manual || typeof window === 'undefined' || !window.matchMedia) return;
+    const mql = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSystemChange = (e: MediaQueryListEvent) => {
+      setThemeState({ mode: e.matches ? 'dark' : 'light', manual: false });
+    };
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onSystemChange);
+      return () => mql.removeEventListener('change', onSystemChange);
+    }
+    return undefined;
+  }, [themeState.manual]);
+
+  const handleToggleTheme = useCallback(() => {
+    setThemeState((prev) => {
+      const next: ThemeMode = prev.mode === 'dark' ? 'light' : 'dark';
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage errors
+      }
+      return { mode: next, manual: true };
+    });
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('motion-on', motionOn);
@@ -122,22 +180,28 @@ export const App: React.FC = () => {
   }, [profile.featuredProjects]);
 
   useEffect(() => {
+    let rafPending = false;
     const syncScroll = () => {
-      if (!selectedProject) {
-        const sections = ['contact', 'research', 'experience', 'projects', 'skills', 'home'];
-        for (const id of sections) {
-          const el = document.getElementById(id);
-          if (!el) continue;
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= 160) {
-            setActiveNav(id);
-            break;
+      if (rafPending) return;
+      rafPending = true;
+      window.requestAnimationFrame(() => {
+        rafPending = false;
+        if (!selectedProject) {
+          const sections = ['contact', 'research', 'experience', 'projects', 'skills', 'home'];
+          for (const id of sections) {
+            const el = document.getElementById(id);
+            if (!el) continue;
+            const rect = el.getBoundingClientRect();
+            if (rect.top <= 160) {
+              setActiveNav(id);
+              break;
+            }
           }
+        } else {
+          setActiveNav('projects');
         }
-      } else {
-        setActiveNav('projects');
-      }
-      setShowTopBtn(window.scrollY > window.innerHeight * 0.85);
+        setShowTopBtn(window.scrollY > window.innerHeight * 0.85);
+      });
     };
 
     syncScroll();
@@ -151,47 +215,54 @@ export const App: React.FC = () => {
 
   const handleNavigate = useCallback(
     (target: string) => {
+      const behavior: ScrollBehavior = motionOn ? 'smooth' : 'auto';
       if (selectedProject) {
         setSelectedProject(null);
         if (window.location.hash.startsWith('#project/')) {
           window.history.replaceState(null, '', target === 'home' ? '#' : `#${target}`);
         }
-        window.setTimeout(() => {
-          if (target === 'home') {
-            window.scrollTo({ top: 0, behavior: 'auto' });
-          } else {
-            document.getElementById(target)?.scrollIntoView({ behavior: 'auto' });
-          }
-        }, 20);
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            if (target === 'home') {
+              window.scrollTo({ top: 0, behavior });
+            } else {
+              document.getElementById(target)?.scrollIntoView({ behavior });
+            }
+          });
+        });
         return;
       }
 
       if (target === 'home') {
-        window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
+        window.scrollTo({ top: 0, behavior });
       } else {
-        document
-          .getElementById(target)
-          ?.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
+        document.getElementById(target)?.scrollIntoView({ behavior });
       }
     },
     [selectedProject, motionOn]
   );
 
-  const handleSelectProject = useCallback((project: FeaturedProject) => {
-    setSelectedProject(project);
-    window.history.pushState({ projectId: project.id }, '', `#project/${project.id}`);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+  const handleSelectProject = useCallback(
+    (project: FeaturedProject) => {
+      setSelectedProject(project);
+      window.history.pushState({ projectId: project.id }, '', `#project/${project.id}`);
+      window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
+    },
+    [motionOn]
+  );
 
   const handleBackFromCaseStudy = useCallback(() => {
+    const behavior: ScrollBehavior = motionOn ? 'smooth' : 'auto';
     setSelectedProject(null);
     if (window.location.hash.startsWith('#project/')) {
       window.history.replaceState(null, '', '#projects');
     }
-    window.setTimeout(() => {
-      document.getElementById('projects')?.scrollIntoView({ behavior: 'auto' });
-    }, 20);
-  }, []);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.getElementById('projects')?.scrollIntoView({ behavior });
+      });
+    });
+  }, [motionOn]);
 
   const handleAskBotAboutProject = useCallback((project: FeaturedProject) => {
     setExternalBotPrompt(
@@ -211,24 +282,26 @@ export const App: React.FC = () => {
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--ink)] focus:px-4 focus:py-2 focus:text-[var(--sakura)]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--btn-primary-bg)] focus:px-4 focus:py-2 focus:text-[var(--btn-primary-fg)]"
       >
         Skip to content
       </a>
 
-      {/* Once-per-session 3D Golden-Hour Japanese Sakura Torii Gate Uphill Approach */}
+      {/* Once-per-session Adaptive Kyoto Sakura Torii Gate Uphill Approach */}
       {showIntro && (
         <ToriiGateIntro3D motionOn={motionOn} onComplete={handleCompleteIntro} />
       )}
 
       {/* Box-Free AI Pixel Spark Cursor + Trails + AI Neuron Waves + Optional All-Pages Sakura */}
-      <PixelOverlays motionOn={motionOn} sakuraMode={sakuraMode} />
+      <PixelOverlays motionOn={motionOn} sakuraMode={sakuraMode} isDark={isDark} />
 
       <Header
         displayName={profile.meta.displayName}
         resumeUrl={profile.meta.resumeUrl}
         resumeFilename={profile.meta.resumeFilename}
         activeNav={activeNav}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         motionOn={motionOn}
         sakuraMode={sakuraMode}
         onChangeSakuraMode={handleChangeSakuraMode}
@@ -245,16 +318,18 @@ export const App: React.FC = () => {
             allProjects={profile.featuredProjects}
             botName={profile.bot.name}
             sakuraMode={sakuraMode}
+            isDark={isDark}
             onChangeSakuraMode={handleChangeSakuraMode}
             onBack={handleBackFromCaseStudy}
             onSelectProject={handleSelectProject}
             onAskBotAboutProject={handleAskBotAboutProject}
           />
         ) : (
-          <>
+          <div className="pixel-reveal">
             <HeroAndAbout
               profile={profile}
               motionOn={motionOn}
+              isDark={isDark}
               sakuraMode={sakuraMode}
               onChangeSakuraMode={handleChangeSakuraMode}
               onToggleMotion={() => setMotionOn((m) => !m)}
@@ -282,7 +357,7 @@ export const App: React.FC = () => {
               interests={profile.researchInterests}
             />
             <ResumeContact meta={profile.meta} />
-          </>
+          </div>
         )}
       </main>
 
@@ -304,7 +379,7 @@ export const App: React.FC = () => {
             triggerNeuronWaveFromEvent(e, 'page', '#FF9AD5');
             window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
           }}
-          className="fixed bottom-5 left-5 z-40 rounded-xl border-2 border-[var(--ink)] bg-[var(--sakura)] px-3.5 py-2 text-sm font-extrabold text-[var(--ink)] shadow-[3px_3px_0_#0A0A0A] transition-colors hover:bg-[var(--ink)] hover:text-[var(--sakura)]"
+          className="fixed bottom-5 left-5 z-40 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sakura)] px-3.5 py-2 font-display text-sm font-extrabold text-[#0B1020] shadow-[3px_3px_0_var(--shadow-ink)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)]"
         >
           ↑ Top
         </button>

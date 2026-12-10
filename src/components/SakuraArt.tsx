@@ -60,11 +60,11 @@ export const PixelSakuraTree: React.FC<{
   darkBg?: boolean;
 }> = ({ className = 'h-40 w-40', flipX = false, darkBg = false }) => {
   const colors: Record<string, string> = {
-    K: darkBg ? '#3D2B3D' : '#1E1420',
+    K: darkBg ? '#56416A' : '#1E1420',
     P: '#FF9AD5',
     S: darkBg ? '#FFD6EE' : '#F3ACF0',
     L: '#FFFFFF',
-    G: '#22C98A',
+    G: darkBg ? '#34D399' : '#22C98A',
   };
 
   return (
@@ -92,10 +92,10 @@ export const PixelSakuraBranch: React.FC<{
   darkBg?: boolean;
 }> = ({ className = 'h-24 w-44', flipX = false, darkBg = false }) => {
   const colors: Record<string, string> = {
-    K: darkBg ? '#4B334B' : '#1E1420',
+    K: darkBg ? '#5E4773' : '#1E1420',
     P: '#FF9AD5',
     S: darkBg ? '#FFD6EE' : '#F3ACF0',
-    G: '#22C98A',
+    G: darkBg ? '#34D399' : '#22C98A',
   };
 
   return (
@@ -145,10 +145,10 @@ export const SakuraFallCanvas: React.FC<{
     const palette = darkBg ? PETAL_COLORS_DARK : PETAL_COLORS_LIGHT;
 
     const targetCount = () => {
-      if (density === 'portrait') return 18;
-      if (density === 'intro') return 64;
-      if (density === 'footer') return width >= 1024 ? 44 : 26;
-      return width >= 1280 ? 54 : width >= 768 ? 36 : 24;
+      if (density === 'portrait') return 26;
+      if (density === 'intro') return 92;
+      if (density === 'footer') return width >= 1024 ? 68 : 40;
+      return width >= 1280 ? 84 : width >= 768 ? 58 : 38;
     };
 
     const spawn = (randomY: boolean): SakuraParticle => {

@@ -10,6 +10,7 @@ interface ProjectCaseStudyProps {
   allProjects: FeaturedProject[];
   botName: string;
   sakuraMode: SakuraMode;
+  isDark: boolean;
   onChangeSakuraMode: (mode: SakuraMode) => void;
   onBack: () => void;
   onSelectProject: (project: FeaturedProject) => void;
@@ -21,6 +22,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
   allProjects,
   botName,
   sakuraMode,
+  isDark,
   onChangeSakuraMode,
   onBack,
   onSelectProject,
@@ -41,9 +43,13 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
     >
       {sakuraMode === 'all-pages' && (
         <>
-          <PixelSakuraBranch className="pointer-events-none absolute top-0 left-0 z-[1] h-24 w-48 opacity-80" />
+          <PixelSakuraBranch
+            darkBg={isDark}
+            className="pointer-events-none absolute top-0 left-0 z-[1] h-24 w-48 opacity-80"
+          />
           <PixelSakuraBranch
             flipX
+            darkBg={isDark}
             className="pointer-events-none absolute top-0 right-0 z-[1] h-24 w-48 opacity-80"
           />
         </>
@@ -66,7 +72,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
             <div className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="inline-block h-3 w-3 border-[1.5px] border-[var(--ink)] bg-[var(--sakura)]"
+                className="inline-block h-3 w-3 border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)]"
               />
               <p className="t-micro font-bold text-[var(--rose)]">
                 Featured {project.number} · {project.category}
@@ -80,7 +86,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
                   sakuraMode === 'all-pages' ? 'hero-footer' : 'all-pages'
                 )
               }
-              className="rounded-xl border-2 border-[var(--ink)] bg-white px-3 py-1 text-xs font-bold text-[var(--ink)] hover:bg-[var(--sakura-light)]"
+              className="rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 font-display text-xs font-bold text-[var(--ink)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
             >
               Sakura: {sakuraMode === 'all-pages' ? 'All Pages' : 'Hero & Footer'}
             </button>
@@ -92,7 +98,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
           <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
             {vis && (
               <div
-                className="relative h-[220px] overflow-hidden border-b-2 border-[var(--ink)] sm:h-[260px] lg:col-span-5 lg:h-auto lg:min-h-[280px] lg:max-h-[360px] lg:border-r-2 lg:border-b-0"
+                className="relative h-[220px] overflow-hidden border-b-2 border-[var(--border-strong)] sm:h-[260px] lg:col-span-5 lg:h-auto lg:min-h-[280px] lg:max-h-[360px] lg:border-r-2 lg:border-b-0"
                 style={{ backgroundColor: vis.tintBg }}
               >
                 <img
@@ -105,7 +111,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
             )}
 
             <div
-              className={`flex flex-col justify-between bg-white p-6 md:p-8 ${
+              className={`flex flex-col justify-between bg-[var(--surface)] p-6 md:p-8 ${
                 vis ? 'lg:col-span-7' : 'lg:col-span-12'
               }`}
             >
@@ -149,7 +155,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
             <div className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="inline-block h-3 w-3 border-[1.5px] border-[var(--ink)] bg-[var(--sakura)]"
+                className="inline-block h-3 w-3 border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)]"
               />
               <p className="t-micro font-bold text-[var(--rose)]">
                 System Architecture &amp; Highlights
@@ -161,7 +167,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
                   key={i}
                   className="t-body flex items-baseline gap-4 py-4 text-[var(--ink)]"
                 >
-                  <span className="font-mono-num shrink-0 rounded-md border-[1.5px] border-[var(--ink)] bg-[var(--sakura)] px-2 py-0.5 text-xs font-extrabold text-[var(--ink)]">
+                  <span className="font-mono-num shrink-0 rounded-md border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)] px-2 py-0.5 text-xs font-extrabold text-[#0B1020]">
                     0{i + 1}
                   </span>
                   <span>{item}</span>
@@ -170,7 +176,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
             </ul>
 
             {project.metrics.length > 0 && (
-              <div className="mt-6 border-t-2 border-[var(--ink)] pt-6">
+              <div className="mt-6 border-t-2 border-[var(--border-strong)] pt-6">
                 <p className="t-micro font-bold text-[var(--teal)]">
                   Verified Evaluation Benchmarks
                 </p>
@@ -198,11 +204,11 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
                 className="inline-block h-2.5 w-2.5 bg-[var(--sakura)]"
               />
             </div>
-            <ul className="mt-4 divide-y divide-[#2A222D]">
+            <ul className="mt-4 divide-y divide-[#26365E]">
               {project.stack.map((tech) => (
                 <li
                   key={tech}
-                  className="flex items-center gap-2.5 py-3 text-[16px] font-semibold text-white"
+                  className="flex items-center gap-2.5 py-3 text-[16px] font-semibold text-[#F6F2F8]"
                 >
                   <span
                     aria-hidden="true"
@@ -216,7 +222,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
         </div>
 
         {/* Prev / Next Navigation */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t-2 border-[var(--ink)] pt-6">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t-2 border-[var(--border-strong)] pt-6">
           <div>
             {prevProject && (
               <button

@@ -678,10 +678,10 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           {activeBubbleText && (
             <div
               role="status"
-              className={`pointer-events-none absolute -top-12 max-w-[270px] truncate whitespace-nowrap rounded-xl border-2 border-[var(--ink)] px-3 py-1.5 text-sm font-bold shadow-[3px_3px_0_#FF9AD5] ${
+              className={`pointer-events-none absolute -top-12 max-w-[270px] truncate whitespace-nowrap rounded-xl border-2 border-[var(--border-strong)] px-3 py-1.5 text-sm font-bold shadow-[3px_3px_0_#FF9AD5] ${
                 isDragging
-                  ? 'bg-[#0A0A0A] text-[#FF9AD5]'
-                  : 'bg-white text-[var(--ink)]'
+                  ? 'bg-[#0B1020] text-[#FF9AD5]'
+                  : 'bg-[var(--surface)] text-[var(--ink)]'
               } ${
                 pos.x > (typeof window !== 'undefined' ? window.innerWidth * 0.55 : 520)
                   ? 'right-0'
@@ -704,10 +704,10 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               onMouseLeave={() => setIsHovered(false)}
               aria-label={`Open or drag ${config.name}, Tarun's AI portfolio guide`}
               title="Click to chat, or drag me anywhere!"
-              className={`group relative flex h-[68px] w-[68px] touch-none items-center justify-center rounded-2xl border-2 border-[var(--ink)] p-1.5 transition-transform duration-150 ${
+              className={`group relative flex h-[68px] w-[68px] touch-none items-center justify-center rounded-2xl border-2 border-[var(--border-strong)] p-1.5 transition-transform duration-150 ${
                 isDragging
-                  ? 'scale-110 bg-[#FFD6EE] shadow-[7px_7px_0_#0A0A0A]'
-                  : 'bg-white shadow-[4px_4px_0_#0A0A0A] hover:scale-105 hover:bg-[var(--sodium-soft)] hover:shadow-[4px_4px_0_#FF9AD5]'
+                  ? 'scale-110 bg-[#FFD6EE] shadow-[7px_7px_0_var(--shadow-ink)] dark:bg-[#35224A]'
+                  : 'bg-[var(--surface)] shadow-[4px_4px_0_var(--shadow-ink)] hover:scale-105 hover:bg-[var(--sodium-soft)] hover:shadow-[4px_4px_0_#FF9AD5]'
               }`}
             >
               <div className={isDragging ? 'bot-drag-wiggle' : 'bot-bob'}>
@@ -721,7 +721,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               onClick={handleQuickCycleSound}
               aria-label={`Cycle Sensei-AI sound volume (currently ${soundLevel})`}
               title="Click to cycle sound: Mute / Low / Med / High"
-              className="mt-1.5 rounded-lg border-[1.5px] border-[var(--ink)] bg-[var(--sakura)] px-2 py-0.5 text-xs font-extrabold text-[var(--ink)] shadow-[2px_2px_0_#0A0A0A] hover:bg-[var(--ink)] hover:text-[var(--sakura)]"
+              className="mt-1.5 rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)] px-2 py-0.5 text-xs font-extrabold text-[#0B1020] shadow-[2px_2px_0_var(--shadow-ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)]"
             >
               {soundShortLabel}
             </button>
@@ -729,15 +729,15 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
         </div>
       )}
 
-      {/* Pink & Black Sakura Pixel Chat Drawer */}
+      {/* Sakura Pixel Chat Drawer — Dual-Theme Light & Indigo Night */}
       {isOpen && (
         <aside
           role="dialog"
           aria-label={`${config.name} portfolio assistant`}
-          className="pixel-reveal fixed right-3 bottom-3 z-[85] flex h-[560px] max-h-[84vh] w-[calc(100vw-24px)] max-w-[430px] flex-col overflow-hidden rounded-2xl border-2 border-[var(--ink)] bg-white text-[var(--ink)] shadow-[6px_6px_0_#0A0A0A] md:right-6 md:bottom-6"
+          className="pixel-reveal fixed right-3 bottom-3 z-[85] flex h-[560px] max-h-[84vh] w-[calc(100vw-24px)] max-w-[430px] flex-col overflow-hidden rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[6px_6px_0_var(--shadow-ink)] md:right-6 md:bottom-6"
         >
-          {/* Jet Ink Header */}
-          <div className="flex shrink-0 items-center justify-between gap-2 bg-[#0A0A0A] px-4 py-3 text-white">
+          {/* Dark Ink Header */}
+          <div className="flex shrink-0 items-center justify-between gap-2 bg-[var(--surface-dark)] px-4 py-3 text-white">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -766,7 +766,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               <button
                 type="button"
                 onClick={() => setRoamingEnabled((r) => !r)}
-                className="rounded-lg border border-neutral-600 px-2.5 py-1 text-xs font-bold text-neutral-200 hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
+                className="rounded-lg border border-[#3A5085] px-2.5 py-1 text-xs font-bold text-[#E6ECF9] transition-colors hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
                 title="Toggle autonomous roaming when closed"
               >
                 {roamingEnabled ? 'Roam: On' : 'Docked'}
@@ -774,7 +774,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               <button
                 type="button"
                 onClick={handleResetChat}
-                className="rounded-lg border border-neutral-600 px-2.5 py-1 text-xs font-bold text-neutral-200 hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
+                className="rounded-lg border border-[#3A5085] px-2.5 py-1 text-xs font-bold text-[#E6ECF9] transition-colors hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
               >
                 Reset
               </button>
@@ -782,7 +782,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                 type="button"
                 onClick={() => onSetOpen(false)}
                 aria-label={`Close ${config.name} chat`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-600 text-sm font-bold text-neutral-200 hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#3A5085] text-sm font-bold text-[#E6ECF9] transition-colors hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
               >
                 ✕
               </button>
@@ -790,7 +790,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           </div>
 
           {/* 8-Bit Sound Controls Bar */}
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-[var(--ink)] bg-[var(--sodium-soft)] px-4 py-2">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-4 py-2">
             <span className="text-xs font-extrabold text-[var(--ink)]">8-Bit Sound</span>
             <div
               className="flex items-center gap-1"
@@ -805,10 +805,10 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleSelectSoundLevel(lvl.id)}
-                    className={`rounded-lg border-[1.5px] border-[var(--ink)] px-2.5 py-1 text-xs font-bold transition-colors ${
+                    className={`rounded-lg border-[1.5px] border-[var(--border-strong)] px-2.5 py-1 text-xs font-bold transition-colors ${
                       active
-                        ? 'bg-[var(--ink)] text-[var(--sakura)]'
-                        : 'bg-white text-[var(--ink)] hover:bg-[var(--sakura)]'
+                        ? 'bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)]'
+                        : 'bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--sakura)] hover:text-[#0B1020]'
                     }`}
                   >
                     {lvl.label}
@@ -832,10 +832,10 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                     {isUser ? 'You' : config.name}
                   </span>
                   <div
-                    className={`max-w-[90%] rounded-2xl border-[1.5px] border-[var(--ink)] px-3.5 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap ${
+                    className={`max-w-[90%] rounded-2xl border-[1.5px] border-[var(--border-strong)] px-3.5 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap ${
                       isUser
-                        ? 'bg-[var(--ink)] text-white shadow-[2px_2px_0_#FF9AD5]'
-                        : 'bg-white text-[var(--ink)] shadow-[2px_2px_0_#0A0A0A]'
+                        ? 'bg-[#0A0A0A] text-white shadow-[2px_2px_0_#FF9AD5] dark:border-[#FF9AD5] dark:bg-[#FF9AD5] dark:text-[#0B1020] dark:shadow-[2px_2px_0_#040712]'
+                        : 'bg-[var(--surface)] text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)]'
                     }`}
                   >
                     {renderFormattedText(msg.content)}
@@ -864,7 +864,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                         playHoverChirp(soundLevel);
                         void sendMessage(prompt);
                       }}
-                      className="rounded-xl border-[1.5px] border-[var(--ink)] bg-white px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--sodium-soft)]"
+                      className="rounded-xl border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
                     >
                       {prompt}
                     </button>
@@ -879,16 +879,16 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                   {config.name}
                 </span>
                 <div
-                  className="flex items-center gap-1.5 rounded-2xl border-[1.5px] border-[var(--ink)] bg-white px-4 py-3"
+                  className="flex items-center gap-1.5 rounded-2xl border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3"
                   aria-label={`${config.name} is replying`}
                 >
-                  <span className="bot-thinking-sq inline-block h-2.5 w-2.5 border border-[var(--ink)] bg-[var(--sakura)]" />
+                  <span className="bot-thinking-sq inline-block h-2.5 w-2.5 border border-[var(--border-strong)] bg-[var(--sakura)]" />
                   <span
                     className="bot-thinking-sq inline-block h-2.5 w-2.5 bg-[var(--ink)]"
                     style={{ animationDelay: '150ms' }}
                   />
                   <span
-                    className="bot-thinking-sq inline-block h-2.5 w-2.5 bg-[#2370E8]"
+                    className="bot-thinking-sq inline-block h-2.5 w-2.5 bg-[var(--blue)]"
                     style={{ animationDelay: '300ms' }}
                   />
                 </div>
@@ -898,14 +898,14 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
             {errorMsg && (
               <div
                 role="alert"
-                className="rounded-xl border-2 border-[#DC2626] bg-[var(--coral-soft)] p-3.5 text-sm text-[#991B1B]"
+                className="rounded-xl border-2 border-[var(--coral)] bg-[var(--coral-soft)] p-3.5 text-sm text-[#991B1B] dark:text-[#FCA5A5]"
               >
                 <p className="font-bold">{errorMsg}</p>
                 {lastFailedPrompt && (
                   <button
                     type="button"
                     onClick={() => void sendMessage(lastFailedPrompt)}
-                    className="mt-2 rounded-lg border border-[#991B1B] bg-white px-3 py-1 text-xs font-bold text-[#991B1B] hover:bg-[#991B1B] hover:text-white"
+                    className="mt-2 rounded-lg border border-[var(--coral)] bg-[var(--surface)] px-3 py-1 text-xs font-bold text-[#991B1B] hover:bg-[#991B1B] hover:text-white dark:text-[#FCA5A5]"
                   >
                     Retry question
                   </button>
@@ -919,7 +919,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           {/* Input Bar */}
           <form
             onSubmit={handleSubmit}
-            className="flex shrink-0 items-center gap-2 border-t-2 border-[var(--ink)] bg-white p-3"
+            className="flex shrink-0 items-center gap-2 border-t-2 border-[var(--border-strong)] bg-[var(--surface)] p-3"
           >
             <label htmlFor="sensei-bot-input" className="sr-only">
               Ask {config.name} a question about Tarun
@@ -933,7 +933,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               disabled={isLoading}
               maxLength={600}
               placeholder="Ask about TYRION-2.0, research, resume..."
-              className="h-11 flex-1 rounded-xl border-2 border-[var(--ink)] bg-[var(--sodium-soft)] px-3.5 text-[15px] text-[var(--ink)]"
+              className="h-11 flex-1 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-3.5 text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--sakura)]"
             />
             <button
               type="submit"

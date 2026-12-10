@@ -79,17 +79,17 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
           <div className="flex flex-col gap-6 lg:col-span-5">
             <div className="bento-card-pink overflow-hidden p-7">
               <div className="mb-4 flex items-center gap-1.5" aria-hidden="true">
-                <span className="inline-block h-3 w-3 border-[1.5px] border-[var(--ink)] bg-[#0A0A0A]" />
-                <span className="inline-block h-3 w-3 border-[1.5px] border-[var(--ink)] bg-white" />
-                <span className="inline-block h-3 w-8 border-[1.5px] border-[var(--ink)] bg-[#2370E8]" />
+                <span className="inline-block h-3 w-3 border-[1.5px] border-[var(--border-strong)] bg-[var(--ink)]" />
+                <span className="inline-block h-3 w-3 border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)]" />
+                <span className="inline-block h-3 w-8 border-[1.5px] border-[var(--border-strong)] bg-[var(--blue)]" />
               </div>
-              <p className="t-micro font-extrabold text-[var(--ink)]">
+              <p className="t-micro font-extrabold text-[var(--card-pink-fg)]">
                 Official Resume · Class of {meta.graduationYear} · CGPA {meta.cgpa}
               </p>
-              <h3 className="t-lead mt-2 text-[var(--ink)]">
+              <h3 className="t-lead mt-2 text-[var(--card-pink-fg)]">
                 Download {meta.shortName}&apos;s Resume
               </h3>
-              <p className="t-small mt-2.5 text-[var(--ink)]">
+              <p className="t-small mt-2.5 text-[var(--card-pink-fg)] opacity-90">
                 Complete one-page PDF covering experience, featured AI/ML systems, and certifications.
               </p>
 
@@ -167,7 +167,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
             </div>
           </div>
 
-          {/* Right Column: Clean Pink & Black Inquiry Form Widget */}
+          {/* Right Column: Clean Inquiry Form Widget */}
           <div className="bento-card pixel-corner p-7 md:p-8 lg:col-span-7">
             <h3 className="t-lead text-[var(--ink)]">Send a Message</h3>
             <p className="t-small mt-1.5 text-[var(--ink-muted)]">
@@ -190,7 +190,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Alex Rivera"
-                    className="h-12 rounded-xl border-2 border-[var(--ink)] bg-[var(--sodium-soft)] px-4 text-[16px] text-[var(--ink)]"
+                    className="h-12 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-4 text-[16px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--sakura)]"
                   />
                 </div>
 
@@ -208,7 +208,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="alex@company.com"
-                    className="h-12 rounded-xl border-2 border-[var(--ink)] bg-[var(--sodium-soft)] px-4 text-[16px] text-[var(--ink)]"
+                    className="h-12 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-4 text-[16px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--sakura)]"
                   />
                 </div>
               </div>
@@ -224,7 +224,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                   id="contact-topic"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  className="h-12 rounded-xl border-2 border-[var(--ink)] bg-[var(--sodium-soft)] px-4 text-[16px] text-[var(--ink)]"
+                  className="h-12 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-4 text-[16px] text-[var(--ink)] transition-colors focus:border-[var(--sakura)] dark:bg-[#192442]"
                 >
                   <option value="AI / Data Science Opportunity">
                     AI / Data Science Opportunity
@@ -253,14 +253,14 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={`Write a message for ${meta.shortName}...`}
-                  className="rounded-xl border-2 border-[var(--ink)] bg-[var(--sodium-soft)] p-4 text-[16px] text-[var(--ink)]"
+                  className="rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] p-4 text-[16px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--sakura)]"
                 />
               </div>
 
               {errorMsg && (
                 <div
                   role="alert"
-                  className="rounded-xl border-2 border-[#DC2626] bg-[var(--coral-soft)] px-4 py-3 text-[15px] font-semibold text-[#991B1B]"
+                  className="rounded-xl border-2 border-[var(--coral)] bg-[var(--coral-soft)] px-4 py-3 text-[15px] font-semibold text-[#991B1B] dark:text-[#FCA5A5]"
                 >
                   {errorMsg}
                 </div>
@@ -269,7 +269,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
               {successMsg && (
                 <div
                   role="status"
-                  className="rounded-xl border-2 border-[#149E6B] bg-[var(--mint-soft)] px-4 py-3 text-[15px] font-semibold text-[#065F46]"
+                  className="rounded-xl border-2 border-[var(--teal)] bg-[var(--mint-soft)] px-4 py-3 text-[15px] font-semibold text-[#065F46] dark:text-[#6EE7B7]"
                 >
                   {successMsg}
                 </div>

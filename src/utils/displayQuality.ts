@@ -45,8 +45,8 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
     return {
       tier: 'desktop-2k',
       maxDpr: 2.25,
-      petalCount: 168,
-      minPetalCount: 96,
+      petalCount: 225,
+      minPetalCount: 112,
       rayCount: 4,
       birdCount: 8,
       dustCount: 40,
@@ -79,8 +79,8 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
     return {
       tier: 'mobile-1080p',
       maxDpr: Math.min(dpr, 2.0),
-      petalCount: 105,
-      minPetalCount: 64,
+      petalCount: 138,
+      minPetalCount: 82,
       rayCount: 3,
       birdCount: 6,
       dustCount: 24,
@@ -102,8 +102,8 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
     return {
       tier: 'studio-4k',
       maxDpr: Math.min(dpr, 3.0),
-      petalCount: 220,
-      minPetalCount: 128,
+      petalCount: 285,
+      minPetalCount: 156,
       rayCount: 5,
       birdCount: 10,
       dustCount: 56,
@@ -118,8 +118,8 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
   return {
     tier: 'desktop-2k',
     maxDpr: Math.min(dpr, 2.25),
-    petalCount: isSoftwareGpu ? 128 : 168,
-    minPetalCount: 84,
+    petalCount: isSoftwareGpu ? 165 : 225,
+    minPetalCount: 112,
     rayCount: 4,
     birdCount: 8,
     dustCount: isSoftwareGpu ? 28 : 40,

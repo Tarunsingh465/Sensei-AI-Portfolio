@@ -50,7 +50,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     num: string,
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
-    triggerNeuronWaveFromEvent(e, 'widget', '#F3ACF0');
+    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
     setExpandedArchive((prev) =>
       prev.includes(num) ? prev.filter((x) => x !== num) : [...prev, num]
     );
@@ -61,7 +61,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
     const vis = PROJECT_VISUALS[project.id];
-    triggerNeuronWaveFromEvent(e, 'page', vis?.accentHex ?? '#F3ACF0');
+    triggerNeuronWaveFromEvent(e, 'page', vis?.accentHex ?? '#FF9AD5');
     onSelectProject(project);
   };
 
@@ -69,10 +69,10 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
 
   return (
     <>
-      {/* 02. Featured Projects — Pink & Black Framed Illustrated Bento Showcase */}
+      {/* 02. Featured Projects — Framed Illustrated Bento Showcase */}
       <section
         id="projects"
-        className="pixel-dot-bg studio-sec border-b-2 border-[var(--ink)] bg-[var(--canvas)]"
+        className="pixel-dot-bg studio-sec border-b-2 border-[var(--border-strong)] bg-[var(--canvas)]"
       >
         <div className="studio-wrap">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -101,26 +101,26 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
                 {/* Compact, well-proportioned AI illustration */}
                 <div
-                  className="relative h-[220px] overflow-hidden border-b-2 border-[var(--ink)] sm:h-[260px] lg:col-span-5 lg:h-auto lg:min-h-[300px] lg:max-h-[350px] lg:border-r-2 lg:border-b-0"
-                  style={{ backgroundColor: flagshipVisual?.tintBg ?? '#FDF0FD' }}
+                  className="relative h-[220px] overflow-hidden border-b-2 border-[var(--border-strong)] sm:h-[260px] lg:col-span-5 lg:h-auto lg:min-h-[300px] lg:max-h-[350px] lg:border-r-2 lg:border-b-0"
+                  style={{ backgroundColor: flagshipVisual?.tintBg ?? '#192442' }}
                 >
                   {flagshipVisual && (
                     <img
                       src={flagshipVisual.src}
                       alt={flagshipVisual.alt}
                       referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover object-center"
+                      className="h-full w-full object-cover object-center transition-transform duration-500 ease-out hover:scale-[1.03]"
                     />
                   )}
                 </div>
 
                 {/* Crisp, scannable flagship summary */}
-                <div className="flex flex-col justify-between bg-white p-6 md:p-7 lg:col-span-7">
+                <div className="flex flex-col justify-between bg-[var(--surface)] p-6 md:p-7 lg:col-span-7">
                   <div>
                     <div className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
-                        className="inline-block h-3 w-3 border-[1.5px] border-[var(--ink)] bg-[var(--sodium)]"
+                        className="inline-block h-3 w-3 border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)]"
                       />
                       <p className="t-micro font-bold text-[var(--rose)]">
                         {flagship.number} · Flagship System · {flagship.category}
@@ -190,8 +190,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   className="bento-card bento-card-interactive flex h-full flex-col overflow-hidden"
                 >
                   <div
-                    className="h-[200px] w-full shrink-0 overflow-hidden border-b-2 border-[var(--ink)] sm:h-[220px]"
-                    style={{ backgroundColor: vis?.tintBg ?? '#FDF0FD' }}
+                    className="h-[200px] w-full shrink-0 overflow-hidden border-b-2 border-[var(--border-strong)] sm:h-[220px]"
+                    style={{ backgroundColor: vis?.tintBg ?? '#192442' }}
                   >
                     {vis && (
                       <img
@@ -199,18 +199,18 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                         alt={vis.alt}
                         referrerPolicy="no-referrer"
                         loading="lazy"
-                        className="h-full w-full object-cover object-center"
+                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-out hover:scale-[1.03]"
                       />
                     )}
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between bg-white p-6">
+                  <div className="flex flex-1 flex-col justify-between bg-[var(--surface)] p-6">
                     <div>
                       <div className="flex items-center gap-2">
                         <span
                           aria-hidden="true"
-                          className="inline-block h-2.5 w-2.5 border border-[var(--ink)]"
-                          style={{ backgroundColor: vis?.accentHex ?? '#F3ACF0' }}
+                          className="inline-block h-2.5 w-2.5 border border-[var(--border-strong)]"
+                          style={{ backgroundColor: vis?.accentHex ?? '#FF9AD5' }}
                         />
                         <p className="t-micro font-bold text-[var(--rose)]">
                           {project.number} · {project.category}
@@ -260,7 +260,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       {/* 03. Compact Project Archive (06–17) */}
       <section
         id="project-archive"
-        className="studio-sec border-b-2 border-[var(--ink)] bg-[var(--surface)]"
+        className="studio-sec border-b-2 border-[var(--border-strong)] bg-[var(--surface)]"
       >
         <div className="studio-wrap">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
@@ -283,7 +283,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search BERT, FastAPI, Power BI..."
-                className="h-11 w-full rounded-xl border-2 border-[var(--ink)] bg-[var(--sodium-soft)] px-4 text-[15px] font-medium text-[var(--ink)]"
+                className="h-11 w-full rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-4 text-[15px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--sakura)]"
               />
             </div>
           </div>
@@ -294,7 +294,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 type="button"
                 aria-pressed={selectedGroup === 'all'}
                 onClick={(e) => {
-                  triggerNeuronWaveFromEvent(e, 'widget', '#F3ACF0');
+                  triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
                   setSelectedGroup('all');
                 }}
                 className="tab-btn"
@@ -307,7 +307,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   type="button"
                   aria-pressed={selectedGroup === g.id}
                   onClick={(e) => {
-                    triggerNeuronWaveFromEvent(e, 'widget', '#F3ACF0');
+                    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
                     setSelectedGroup(g.id);
                   }}
                   className="tab-btn"
@@ -358,7 +358,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   <div
                     key={proj.number}
                     className={`bento-card bento-card-interactive flex flex-col justify-between p-5 ${
-                      isOpen ? 'bg-[var(--sodium-soft)]' : 'bg-white'
+                      isOpen ? 'bg-[var(--sodium-soft)]' : 'bg-[var(--surface)]'
                     }`}
                   >
                     <div>
@@ -386,7 +386,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       </p>
 
                       {isOpen && (
-                        <ul className="pixel-reveal mt-4 space-y-2 border-t-2 border-[var(--ink)] pt-3.5 text-[15px] text-[var(--ink)]">
+                        <ul className="pixel-reveal mt-4 space-y-2 border-t-2 border-[var(--border-strong)] pt-3.5 text-[15px] text-[var(--ink)]">
                           {proj.bullets.map((pt, idx) => (
                             <li key={idx} className="flex gap-2 leading-relaxed">
                               <span
@@ -410,7 +410,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                         type="button"
                         aria-expanded={isOpen}
                         onClick={(e) => toggleArchiveItem(proj.number, e)}
-                        className="shrink-0 text-sm font-extrabold text-[var(--ink)] underline decoration-[var(--sodium)] decoration-2 underline-offset-4 hover:text-[var(--rose)]"
+                        className="shrink-0 text-sm font-extrabold text-[var(--ink)] underline decoration-[var(--sakura)] decoration-2 underline-offset-4 transition-colors hover:text-[var(--rose)]"
                       >
                         {isOpen ? 'Less −' : 'Details +'}
                       </button>

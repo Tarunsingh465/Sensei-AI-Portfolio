@@ -80,10 +80,10 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="pixel-reveal relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border-2 border-[var(--ink)] bg-white shadow-[8px_8px_0_#FF9AD5]"
+        className="pixel-reveal relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[8px_8px_0_#FF9AD5]"
       >
-        {/* Sticky Jet Ink & Sakura Header */}
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b-2 border-[var(--ink)] bg-[#0A0A0A] px-5 py-4 text-white sm:px-6">
+        {/* Sticky Dark Ink & Sakura Header */}
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b-2 border-[var(--border-strong)] bg-[var(--surface-dark)] px-5 py-4 text-white sm:px-6">
           <div className="min-w-0">
             <p className="font-mono-num text-xs font-extrabold tracking-widest text-[#FF9AD5]">
               ABOUT SENSEI · PERSONAL PROFILE
@@ -100,7 +100,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close About Sensei"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#FF9AD5] bg-[#160F1A] text-base font-extrabold text-[#FF9AD5] transition-colors hover:bg-[#FF9AD5] hover:text-[#0A0A0A]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#FF9AD5] bg-[#160F1A] text-base font-extrabold text-[#FF9AD5] transition-colors hover:bg-[#FF9AD5] hover:text-[#0B1020] dark:bg-[#131C33]"
           >
             ✕
           </button>
@@ -110,7 +110,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
         <div className="flex-1 overflow-y-auto bg-[var(--canvas)] p-5 sm:p-6">
           <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-12">
             {/* Left Column: Interactive Pixelated <-> Clean-Shaven Studio Portrait */}
-            <div className="flex flex-col items-center rounded-2xl border-2 border-[var(--ink)] bg-white p-4 shadow-[4px_4px_0_#FF9AD5] md:col-span-5">
+            <div className="flex flex-col items-center rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] p-4 shadow-[4px_4px_0_#FF9AD5] md:col-span-5">
               <div className="flex w-full items-center justify-between gap-2 pb-3">
                 <span className="font-mono-num text-xs font-extrabold text-[var(--rose)]">
                   {showEnhancedPortrait ? 'ENHANCED PORTRAIT' : 'SAKURA PIXEL MODE'}
@@ -132,7 +132,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                     ? 'Switch back to pixelated Sakura portrait'
                     : 'Reveal enhanced clean-shaven studio portrait of Tarun'
                 }
-                className="group relative aspect-square w-full max-w-[260px] overflow-hidden rounded-2xl border-2 border-[var(--ink)] bg-[#FFF0FA] shadow-[4px_4px_0_#0A0A0A] focus:outline-none"
+                className="group relative aspect-square w-full max-w-[260px] overflow-hidden rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] shadow-[4px_4px_0_var(--shadow-ink)] focus:outline-none"
               >
                 {/* Layer 1: Crisp 32x32 Pixelated Portrait + Falling Sakura Petals */}
                 <div
@@ -221,10 +221,10 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                           setPortraitTheme(id);
                           setPortraitLocked(false);
                         }}
-                        className={`rounded-lg border-[1.5px] border-[var(--ink)] px-2 py-1 text-[11px] font-extrabold whitespace-nowrap transition-colors ${
+                        className={`rounded-lg border-[1.5px] border-[var(--border-strong)] px-2 py-1 text-[11px] font-extrabold whitespace-nowrap transition-colors ${
                           active
-                            ? 'bg-[#0A0A0A] text-[#FF9AD5]'
-                            : 'bg-[#FFF5FB] text-[var(--ink)] hover:bg-[#FFD6EE]'
+                            ? 'bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)]'
+                            : 'bg-[var(--sodium-soft)] text-[var(--ink)] hover:bg-[var(--sakura-light)]'
                         }`}
                       >
                         {theme.label}
@@ -236,7 +236,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
             </div>
 
             {/* Right Column: Clean Personal & Academic Info Only */}
-            <div className="flex flex-col gap-3.5 rounded-2xl border-2 border-[var(--ink)] bg-white p-5 shadow-[4px_4px_0_#0A0A0A] md:col-span-7">
+            <div className="flex flex-col gap-3.5 rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] p-5 shadow-[4px_4px_0_var(--shadow-ink)] md:col-span-7">
               <div className="border-b border-[var(--line)] pb-3">
                 <p className="font-mono-num text-xs font-extrabold text-[var(--rose)]">
                   PERSONAL &amp; ACADEMIC DETAILS
@@ -341,7 +341,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
         </div>
 
         {/* Sticky Bounded Action Bar (Zero Overflow On Any Screen) */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t-2 border-[var(--ink)] bg-[#FFF0FA] px-5 py-3.5 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-5 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center gap-2.5">
             <a
               href={meta.resumeUrl}

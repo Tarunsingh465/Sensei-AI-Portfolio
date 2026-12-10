@@ -11,6 +11,7 @@ export type SakuraMode = 'hero-footer' | 'all-pages' | 'off';
 interface PixelOverlaysProps {
   motionOn: boolean;
   sakuraMode: SakuraMode;
+  isDark?: boolean;
 }
 
 interface TrailCell {
@@ -70,7 +71,8 @@ const WAVE_COLORS = [
   TOKENS.mint,
 ];
 
-const SAKURA_COLORS = ['#FF9AD5', '#F3ACF0', '#FFBDE6', '#FFE1F3'];
+const SAKURA_COLORS_LIGHT = ['#FF9AD5', '#F3ACF0', '#FFBDE6', '#FFE1F3'];
+const SAKURA_COLORS_DARK = ['#FF9AD5', '#FFD6EE', '#F3ACF0', '#FFF0FA'];
 
 const INTERACTIVE_SELECTOR =
   'a, button, input, select, textarea, [role="button"], canvas, summary, label[for]';
@@ -140,6 +142,7 @@ function drawPixelSakuraSprite(
 export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
   motionOn,
   sakuraMode,
+  isDark = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cursorElRef = useRef<HTMLDivElement | null>(null);
@@ -214,6 +217,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       const kind: GlobalSakuraPetal['kind'] =
         kindRoll < 0.62 ? 'petal' : kindRoll < 0.85 ? 'flower' : 'leaf';
 
+      const palette = isDark ? SAKURA_COLORS_DARK : SAKURA_COLORS_LIGHT;
       return {
         x,
         y: randomY ? Math.random() * h : -20 - Math.random() * 80,
@@ -223,8 +227,8 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
         swayAmp: 10 + Math.random() * 16,
         kind,
         scale: kind === 'flower' ? 4 : 4 + Math.floor(Math.random() * 2),
-        color: SAKURA_COLORS[Math.floor(Math.random() * SAKURA_COLORS.length)],
-        alpha: 0.42 + Math.random() * 0.28,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        alpha: isDark ? 0.54 + Math.random() * 0.28 : 0.42 + Math.random() * 0.28,
       };
     };
 
@@ -235,7 +239,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       }
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const count = w >= 1280 ? 52 : w >= 768 ? 36 : 24;
+      const count = w >= 1280 ? 78 : w >= 768 ? 54 : 36;
       petals = Array.from({ length: count }, () => createPetal(w, h, true));
     };
 
@@ -547,7 +551,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       window.removeEventListener(NEURON_WAVE_EVENT, onNeuronWave);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
-  }, [motionOn, sakuraMode]);
+  }, [motionOn, sakuraMode, isDark]);
 
   return (
     <>

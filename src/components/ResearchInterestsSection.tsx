@@ -7,12 +7,15 @@ interface ResearchInterestsSectionProps {
   interests: ResearchInterest[];
 }
 
-const RESEARCH_THEMES: Record<string, { accent: string; softBg: string }> = {
-  'discrete-optimization': { accent: '#149E6B', softBg: '#ECFDF5' },
-  'ml-drift-reliability': { accent: '#2370E8', softBg: '#EFF6FF' },
-  'robust-explainable-ai': { accent: '#B82E96', softBg: '#FCEBFC' },
-  'statistical-learning': { accent: '#7C5CE6', softBg: '#F3F0FF' },
-  'genai-retrieval': { accent: '#B82E96', softBg: '#FCEBFC' },
+const RESEARCH_THEMES: Record<
+  string,
+  { accent: string; softBg: string; waveHex: string }
+> = {
+  'discrete-optimization': { accent: 'var(--teal)', softBg: 'var(--teal-soft)', waveHex: '#34D399' },
+  'ml-drift-reliability': { accent: 'var(--blue)', softBg: 'var(--blue-soft)', waveHex: '#60A5FA' },
+  'robust-explainable-ai': { accent: 'var(--rose)', softBg: 'var(--accent-soft)', waveHex: '#FF9AD5' },
+  'statistical-learning': { accent: 'var(--violet)', softBg: 'var(--violet-soft)', waveHex: '#A78BFA' },
+  'genai-retrieval': { accent: 'var(--rose)', softBg: 'var(--accent-soft)', waveHex: '#FF9AD5' },
 };
 
 // Crisp 10x10 Pixel-Art Research Area Emblems
@@ -85,8 +88,8 @@ const PixelResearchEmblem: React.FC<{ id: string; accent: string }> = ({
 }) => {
   const rows = RESEARCH_PIXEL_ART[id] ?? RESEARCH_PIXEL_ART['genai-retrieval'];
   const palette: Record<string, string> = {
-    K: '#0A0A0A',
-    S: '#F3ACF0',
+    K: 'var(--ink)',
+    S: 'var(--sakura)',
     A: accent,
   };
   return (
@@ -118,24 +121,24 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
 
   const toggleCard = (
     id: string,
-    accent: string,
+    waveHex: string,
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
-    triggerNeuronWaveFromEvent(e, 'widget', accent);
+    triggerNeuronWaveFromEvent(e, 'widget', waveHex);
     setExpandedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
   const toggleAll = (e: React.MouseEvent<HTMLButtonElement>) => {
-    triggerNeuronWaveFromEvent(e, 'widget', '#F3ACF0');
+    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
     setExpandedIds(allExpanded ? [] : allIds);
   };
 
   return (
     <section
       id="research"
-      className="studio-sec border-b-2 border-[var(--ink)] bg-[var(--surface)]"
+      className="studio-sec border-b-2 border-[var(--border-strong)] bg-[var(--surface)]"
     >
       <div className="studio-wrap">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
@@ -170,8 +173,9 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
           {interests.map((item, idx) => {
             const isOpen = expandedIds.includes(item.id);
             const theme = RESEARCH_THEMES[item.id] ?? {
-              accent: '#B82E96',
-              softBg: '#FCEBFC',
+              accent: 'var(--rose)',
+              softBg: 'var(--accent-soft)',
+              waveHex: '#FF9AD5',
             };
             const isLastOdd =
               interests.length % 2 === 1 && idx === interests.length - 1;
@@ -180,19 +184,19 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
               <div
                 key={item.id}
                 className={`bento-card bento-card-interactive p-6 ${
-                  isOpen ? 'bg-[var(--sodium-soft)]' : 'bg-white'
+                  isOpen ? 'bg-[var(--sodium-soft)]' : 'bg-[var(--surface)]'
                 } ${isLastOdd ? 'md:col-span-2' : ''}`}
               >
                 <button
                   type="button"
-                  onClick={(e) => toggleCard(item.id, theme.accent, e)}
+                  onClick={(e) => toggleCard(item.id, theme.waveHex, e)}
                   aria-expanded={isOpen}
                   aria-controls={`research-panel-${item.id}`}
                   className="flex w-full items-start justify-between gap-4 text-left"
                 >
                   <div className="flex items-start gap-4">
                     <div
-                      className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--ink)] shadow-[2px_2px_0_#0A0A0A]"
+                      className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border-strong)] shadow-[2px_2px_0_var(--shadow-ink)]"
                       style={{ backgroundColor: theme.softBg }}
                     >
                       <PixelResearchEmblem id={item.id} accent={theme.accent} />
@@ -214,10 +218,10 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
 
                   <span
                     aria-hidden="true"
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--ink)] text-xl font-bold transition-colors ${
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border-strong)] text-xl font-bold transition-colors duration-200 ${
                       isOpen
-                        ? 'bg-[var(--ink)] text-[var(--sodium)]'
-                        : 'bg-[var(--sodium)] text-[var(--ink)]'
+                        ? 'bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)]'
+                        : 'bg-[var(--sakura)] text-[#0B1020]'
                     }`}
                   >
                     {isOpen ? '−' : '+'}
@@ -227,7 +231,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                 {isOpen && (
                   <div
                     id={`research-panel-${item.id}`}
-                    className="pixel-reveal mt-5 border-t-2 border-[var(--ink)] pt-4"
+                    className="pixel-reveal mt-5 border-t-2 border-[var(--border-strong)] pt-4"
                   >
                     <p
                       className="t-micro font-bold"

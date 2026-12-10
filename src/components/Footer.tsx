@@ -29,7 +29,7 @@ export const Footer: React.FC<FooterProps> = ({
   const footerSakuraOn = sakuraMode !== 'off';
 
   return (
-    <footer className="relative overflow-hidden bg-[#0A0A0A] text-white">
+    <footer className="relative overflow-hidden bg-[#0A0A0A] text-white dark:bg-[#060914]">
       <div className="pixel-stair-bar relative z-20" aria-hidden="true" />
 
       {/* Subtle Falling Sakura Petals Layer Behind High-Contrast Content */}
@@ -66,7 +66,7 @@ export const Footer: React.FC<FooterProps> = ({
         }`}
       >
         {/* Closing Full-Name Pixelated Heading (TARUN SINGH in Sakura Pink on Jet Ink) */}
-        <div className="flex flex-col justify-between gap-8 border-b border-[#34253B] pb-10 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-8 border-b border-[#34253B] pb-10 dark:border-[#243359] lg:flex-row lg:items-end">
           <div className="max-w-[560px] flex-1">
             <p className="font-mono-num text-sm font-bold tracking-wide text-[#FF9AD5]">
               AI &amp; DATA SCIENCE PORTFOLIO · SAKURA PIXEL EDITION
@@ -126,7 +126,7 @@ export const Footer: React.FC<FooterProps> = ({
 
         {/* High-Contrast Footer Columns with Solid Dark Ink Readability Backing */}
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5">
+          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
             <p className="text-sm font-extrabold text-[#FF9AD5]">Profile</p>
             <p className="mt-2 text-base font-bold text-white">
               {meta.shortName}
@@ -139,7 +139,7 @@ export const Footer: React.FC<FooterProps> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5">
+          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
             <p className="text-sm font-extrabold text-[#FF9AD5]">Sections</p>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2.5">
               {['home', 'skills', 'projects', 'experience', 'research', 'contact'].map(
@@ -160,7 +160,7 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5">
+          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
             <p className="text-sm font-extrabold text-[#FF9AD5]">Links</p>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2.5 text-[15px]">
               <a
@@ -188,7 +188,7 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5">
+          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
             <p className="text-sm font-extrabold text-[#FF9AD5]">
               Sakura Atmosphere
             </p>
@@ -207,8 +207,8 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={() => onChangeSakuraMode(opt.id)}
                   className={`rounded-lg border-2 px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
                     sakuraMode === opt.id
-                      ? 'border-[#FF9AD5] bg-[#FF9AD5] text-[#0A0A0A]'
-                      : 'border-[#64506D] bg-[#0A0A0A] text-[#F2E9F5] hover:border-[#FF9AD5] hover:text-white'
+                      ? 'border-[#FF9AD5] bg-[#FF9AD5] text-[#0B1020]'
+                      : 'border-[#64506D] bg-[#0A0A0A] text-[#F2E9F5] hover:border-[#FF9AD5] hover:text-white dark:border-[#3A5085] dark:bg-[#0B1020]'
                   }`}
                 >
                   {opt.label}
@@ -219,7 +219,7 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Crisp High-Contrast Legal & Contact Bottom Row (Zero Tree Overlap) */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#34253B] pt-6 text-sm font-medium text-[#E5D7EA]">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#34253B] pt-6 text-sm font-medium text-[#E5D7EA] dark:border-[#243359]">
           <p>
             © {new Date().getFullYear()} {meta.displayName} · Powered by{' '}
             {meta.botProjectName}
@@ -237,7 +237,7 @@ export const Footer: React.FC<FooterProps> = ({
       {footerSakuraOn && (
         <div
           aria-hidden="true"
-          className="pointer-events-none relative z-[2] mt-2 h-24 w-full overflow-hidden border-t border-[#24192A] bg-gradient-to-t from-[#1A0E1E] to-transparent sm:h-28"
+          className="pointer-events-none relative z-[2] mt-2 h-24 w-full overflow-hidden border-t border-[#24192A] bg-gradient-to-t from-[#1A0E1E] to-transparent dark:border-[#1E2B4F] dark:from-[#0C142B] sm:h-28"
         >
           <PixelSakuraTree
             darkBg
