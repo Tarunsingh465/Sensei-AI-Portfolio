@@ -12,6 +12,7 @@ import { SakuraFallCanvas } from './SakuraArt';
 interface RecruiterBriefModalProps {
   profile: ProfileReport;
   isOpen: boolean;
+  isDark?: boolean;
   onClose: () => void;
   onOpenFlagship?: (project: FeaturedProject) => void;
   onOpenBot: () => void;
@@ -22,6 +23,7 @@ const THEME_ORDER: PortraitThemeId[] = ['pinkInk', 'neuralBlue', 'neonMint'];
 export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
   profile,
   isOpen,
+  isDark = false,
   onClose,
   onOpenBot,
 }) => {
@@ -165,7 +167,12 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                       })
                     )}
                   </svg>
-                  <SakuraFallCanvas active={!showEnhancedPortrait} density="portrait" />
+                  <SakuraFallCanvas
+                    active={!showEnhancedPortrait}
+                    density="portrait"
+                    darkBg={isDark}
+                    snowfall={isDark}
+                  />
                 </div>
 
                 {/* Layer 2: Enhanced Clean-Shaven Studio Portrait */}

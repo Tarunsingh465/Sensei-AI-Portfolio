@@ -88,7 +88,8 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
               }
               className="rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 font-display text-xs font-bold text-[var(--ink)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
             >
-              Sakura: {sakuraMode === 'all-pages' ? 'All Pages' : 'Hero & Footer'}
+              {isDark ? 'Sakura & Snow' : 'Sakura'}:{' '}
+              {sakuraMode === 'all-pages' ? 'All Pages' : 'Hero & Footer'}
             </button>
           </div>
         </div>

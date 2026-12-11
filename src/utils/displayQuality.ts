@@ -74,20 +74,20 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
       : 8;
   const isSoftwareGpu = detectSoftwareGpu();
 
-  // Compact mobile gets dedicated crisp 1080p CAS WebP for instant load & smooth touch walk
+  // Compact mobile gets dedicated crisp upscaled 1080p WebP for instant load & smooth touch walk
   if (isCompactMobile) {
     return {
       tier: 'mobile-1080p',
-      maxDpr: Math.min(dpr, 2.0),
-      petalCount: 138,
-      minPetalCount: 82,
+      maxDpr: Math.min(dpr, 2.5),
+      petalCount: 152,
+      minPetalCount: 92,
       rayCount: 3,
       birdCount: 6,
-      dustCount: 24,
+      dustCount: 28,
       mistLayers: 2,
-      canopyShimmerStrength: 0.065,
-      archwayHalation: false,
-      grainAlpha: 10,
+      canopyShimmerStrength: 0.07,
+      archwayHalation: true,
+      grainAlpha: 9,
     };
   }
 
@@ -102,30 +102,30 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
     return {
       tier: 'studio-4k',
       maxDpr: Math.min(dpr, 3.0),
-      petalCount: 285,
-      minPetalCount: 156,
+      petalCount: 310,
+      minPetalCount: 168,
       rayCount: 5,
       birdCount: 10,
-      dustCount: 56,
+      dustCount: 62,
       mistLayers: 4,
-      canopyShimmerStrength: 0.1,
+      canopyShimmerStrength: 0.105,
       archwayHalation: true,
-      grainAlpha: 11,
+      grainAlpha: 10,
     };
   }
 
-  // Supersampled 2K (2560x1440) CAS WebP is the enhanced default for every standard desktop & 1080p screen
+  // Supersampled 2K (2560x1440) WebP is the enhanced ultra-sharp default for every standard desktop & 1080p screen
   return {
     tier: 'desktop-2k',
-    maxDpr: Math.min(dpr, 2.25),
-    petalCount: isSoftwareGpu ? 165 : 225,
-    minPetalCount: 112,
+    maxDpr: Math.min(dpr, 2.5),
+    petalCount: isSoftwareGpu ? 175 : 245,
+    minPetalCount: 120,
     rayCount: 4,
     birdCount: 8,
-    dustCount: isSoftwareGpu ? 28 : 40,
+    dustCount: isSoftwareGpu ? 32 : 46,
     mistLayers: 3,
-    canopyShimmerStrength: 0.085,
+    canopyShimmerStrength: 0.09,
     archwayHalation: true,
-    grainAlpha: 12,
+    grainAlpha: 11,
   };
 }

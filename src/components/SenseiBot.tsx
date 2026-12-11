@@ -125,9 +125,10 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
   const [thought, setThought] = useState<string>('');
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
     if (typeof window === 'undefined') return { x: 24, y: 24 };
+    const bottomClearance = window.innerWidth < 1024 ? 174 : 108;
     return {
       x: Math.max(112, window.innerWidth - 96),
-      y: Math.max(96, window.innerHeight - 108),
+      y: Math.max(96, window.innerHeight - bottomClearance),
     };
   });
 
@@ -235,9 +236,10 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
 
   useEffect(() => {
     const clampToViewport = () => {
+      const bottomClearance = window.innerWidth < 1024 ? 174 : 108;
       setPos((prev) => ({
         x: Math.min(Math.max(12, prev.x), Math.max(12, window.innerWidth - 88)),
-        y: Math.min(Math.max(80, prev.y), Math.max(80, window.innerHeight - 108)),
+        y: Math.min(Math.max(80, prev.y), Math.max(80, window.innerHeight - bottomClearance)),
       }));
     };
     clampToViewport();
@@ -272,7 +274,8 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       const vh = window.innerHeight;
       const minX = 120;
       const maxX = Math.max(minX + 24, vw - 98);
-      const bottomY = Math.max(100, vh - 108);
+      const bottomClearance = vw < 1024 ? 174 : 108;
+      const bottomY = Math.max(100, vh - bottomClearance);
       const sideMinY = Math.max(110, vh * 0.5);
 
       const roll = Math.random();

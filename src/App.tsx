@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import bundledProfile from '../profile_report.json';
-import { ToriiGateIntro3D } from './components/ToriiGateIntro3D';
+import { AboutSenseiPage } from './components/AboutSenseiPage';
 import { ExperienceSection } from './components/ExperienceSection';
 import { Footer } from './components/Footer';
 import { Header, type ThemeMode } from './components/Header';
@@ -8,15 +8,17 @@ import { HeroAndAbout } from './components/HeroAndAbout';
 import { PixelOverlays, type SakuraMode } from './components/PixelOverlays';
 import { ProjectCaseStudy } from './components/ProjectCaseStudy';
 import { ProjectsSection } from './components/ProjectsSection';
-import { RecruiterBriefModal } from './components/RecruiterBriefModal';
+import { OfflineIndicator } from './components/PWAControls';
 import { ResearchInterestsSection } from './components/ResearchInterestsSection';
 import { ResumeContact } from './components/ResumeContact';
+import { ScrollReveal } from './components/ScrollReveal';
 import { SenseiBot } from './components/SenseiBot';
 import { TieredSkillsSection } from './components/TieredSkillsSection';
+import { ToriiGateIntro3D } from './components/ToriiGateIntro3D';
 import type { ExperienceItem, FeaturedProject, ProfileReport } from './types/profile';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from './utils/neuronWave';
 
-const INTRO_SESSION_KEY = 'tarun_torii_kyoto_theme_v7';
+const INTRO_SESSION_KEY = 'tarun_torii_kyoto_theme_v8';
 const SAKURA_STORAGE_KEY = 'tarun_sakura_mode_v1';
 const THEME_STORAGE_KEY = 'tarun_theme_mode_v1';
 
@@ -70,16 +72,29 @@ export const App: React.FC = () => {
       return true;
     }
   });
-  const [recruiterBriefOpen, setRecruiterBriefOpen] = useState<boolean>(false);
+
+  // Dedicated sub-pages: Project Case Study OR About Sensei & Journey Page
+  const [selectedProject, setSelectedProject] = useState<FeaturedProject | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const hash = window.location.hash;
+    if (hash.startsWith('#project/')) {
+      const slug = hash.slice('#project/'.length);
+      return (bundledProfile as ProfileReport).featuredProjects.find((p) => p.id === slug) ?? null;
+    }
+    return null;
+  });
+  const [aboutPageOpen, setAboutPageOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.hash === '#about-sensei';
+  });
 
   const [activeNav, setActiveNav] = useState<string>('home');
   const [showTopBtn, setShowTopBtn] = useState<boolean>(false);
-  const [selectedProject, setSelectedProject] = useState<FeaturedProject | null>(null);
 
   const [botOpen, setBotOpen] = useState<boolean>(false);
   const [externalBotPrompt, setExternalBotPrompt] = useState<string | null>(null);
 
-  // Sync dark mode class + native form/scrollbar color-scheme cleanly
+  // Sync dark mode class + color-scheme cleanly
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
@@ -135,7 +150,6 @@ export const App: React.FC = () => {
   }, []);
 
   const handleReplayIntro = useCallback(() => {
-    setRecruiterBriefOpen(false);
     setBotOpen(false);
     setShowIntro(true);
   }, []);
@@ -156,7 +170,7 @@ export const App: React.FC = () => {
         }
       })
       .catch(() => {
-        // Keep bundled verified report silently
+        // Keep bundled verified report silently (also powers offline PWA mode)
       });
     return () => {
       active = false;
@@ -170,9 +184,14 @@ export const App: React.FC = () => {
       if (hash.startsWith('#project/')) {
         const slug = hash.slice('#project/'.length);
         const found = profile.featuredProjects.find((p) => p.id === slug) ?? null;
+        setAboutPageOpen(false);
         setSelectedProject(found);
+      } else if (hash === '#about-sensei') {
+        setSelectedProject(null);
+        setAboutPageOpen(true);
       } else {
         setSelectedProject(null);
+        setAboutPageOpen(false);
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -186,7 +205,11 @@ export const App: React.FC = () => {
       rafPending = true;
       window.requestAnimationFrame(() => {
         rafPending = false;
-        if (!selectedProject) {
+        if (aboutPageOpen) {
+          setActiveNav('about-sensei');
+        } else if (selectedProject) {
+          setActiveNav('projects');
+        } else {
           const sections = ['contact', 'research', 'experience', 'projects', 'skills', 'home'];
           for (const id of sections) {
             const el = document.getElementById(id);
@@ -197,8 +220,6 @@ export const App: React.FC = () => {
               break;
             }
           }
-        } else {
-          setActiveNav('projects');
         }
         setShowTopBtn(window.scrollY > window.innerHeight * 0.85);
       });
@@ -211,14 +232,18 @@ export const App: React.FC = () => {
       window.removeEventListener('scroll', syncScroll);
       window.removeEventListener('resize', syncScroll);
     };
-  }, [selectedProject]);
+  }, [selectedProject, aboutPageOpen]);
 
   const handleNavigate = useCallback(
     (target: string) => {
       const behavior: ScrollBehavior = motionOn ? 'smooth' : 'auto';
-      if (selectedProject) {
+      if (selectedProject || aboutPageOpen) {
         setSelectedProject(null);
-        if (window.location.hash.startsWith('#project/')) {
+        setAboutPageOpen(false);
+        if (
+          window.location.hash.startsWith('#project/') ||
+          window.location.hash === '#about-sensei'
+        ) {
           window.history.replaceState(null, '', target === 'home' ? '#' : `#${target}`);
         }
         window.requestAnimationFrame(() => {
@@ -239,11 +264,30 @@ export const App: React.FC = () => {
         document.getElementById(target)?.scrollIntoView({ behavior });
       }
     },
-    [selectedProject, motionOn]
+    [selectedProject, aboutPageOpen, motionOn]
   );
+
+  const handleOpenAboutPage = useCallback(() => {
+    setSelectedProject(null);
+    setAboutPageOpen(true);
+    window.history.pushState({ view: 'about-sensei' }, '', '#about-sensei');
+    window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
+  }, [motionOn]);
+
+  const handleBackFromAboutPage = useCallback(() => {
+    const behavior: ScrollBehavior = motionOn ? 'smooth' : 'auto';
+    setAboutPageOpen(false);
+    if (window.location.hash === '#about-sensei') {
+      window.history.replaceState(null, '', '#home');
+    }
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior });
+    });
+  }, [motionOn]);
 
   const handleSelectProject = useCallback(
     (project: FeaturedProject) => {
+      setAboutPageOpen(false);
       setSelectedProject(project);
       window.history.pushState({ projectId: project.id }, '', `#project/${project.id}`);
       window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
@@ -287,12 +331,16 @@ export const App: React.FC = () => {
         Skip to content
       </a>
 
-      {/* Once-per-session Adaptive Kyoto Sakura Torii Gate Uphill Approach */}
+      {/* Adaptive Day / Indigo Night Kyoto Mountain Torii Gate Intro with 5 Alternating Wooden Boards */}
       {showIntro && (
-        <ToriiGateIntro3D motionOn={motionOn} onComplete={handleCompleteIntro} />
+        <ToriiGateIntro3D
+          motionOn={motionOn}
+          isDark={isDark}
+          onComplete={handleCompleteIntro}
+        />
       )}
 
-      {/* Box-Free AI Pixel Spark Cursor + Trails + AI Neuron Waves + Optional All-Pages Sakura */}
+      {/* Pixel Spark Cursor (Auto-Disabled on Touch Screens) + Neuron Waves + All-Pages Sakura / Snowfall */}
       <PixelOverlays motionOn={motionOn} sakuraMode={sakuraMode} isDark={isDark} />
 
       <Header
@@ -306,13 +354,24 @@ export const App: React.FC = () => {
         sakuraMode={sakuraMode}
         onChangeSakuraMode={handleChangeSakuraMode}
         onToggleMotion={() => setMotionOn((m) => !m)}
-        onOpenRecruiterBrief={() => setRecruiterBriefOpen(true)}
+        onOpenAboutPage={handleOpenAboutPage}
         onReplayIntro={handleReplayIntro}
         onNavigate={handleNavigate}
       />
 
       <main id="main-content" tabIndex={-1}>
-        {selectedProject ? (
+        {aboutPageOpen ? (
+          <AboutSenseiPage
+            profile={profile}
+            isDark={isDark}
+            motionOn={motionOn}
+            sakuraMode={sakuraMode}
+            onChangeSakuraMode={handleChangeSakuraMode}
+            onBack={handleBackFromAboutPage}
+            onReplayIntro={handleReplayIntro}
+            onOpenBot={() => setBotOpen(true)}
+          />
+        ) : selectedProject ? (
           <ProjectCaseStudy
             project={selectedProject}
             allProjects={profile.featuredProjects}
@@ -333,30 +392,40 @@ export const App: React.FC = () => {
               sakuraMode={sakuraMode}
               onChangeSakuraMode={handleChangeSakuraMode}
               onToggleMotion={() => setMotionOn((m) => !m)}
-              onOpenRecruiterBrief={() => setRecruiterBriefOpen(true)}
+              onOpenAboutPage={handleOpenAboutPage}
               onReplayIntro={handleReplayIntro}
               onExploreProjects={() => handleNavigate('projects')}
               onOpenBot={() => setBotOpen(true)}
             />
-            <TieredSkillsSection skillTiers={profile.skillTiers} />
-            <ProjectsSection
-              featuredProjects={profile.featuredProjects}
-              archiveGroups={profile.archiveGroups}
-              githubUrl={profile.meta.github}
-              onSelectProject={handleSelectProject}
-            />
-            <ExperienceSection
-              experience={profile.experience}
-              certifications={profile.certifications}
-              meta={profile.meta}
-              botName={profile.bot.name}
-              onAskBotAboutExperience={handleAskBotAboutExperience}
-            />
-            <ResearchInterestsSection
-              intro={profile.researchIntro}
-              interests={profile.researchInterests}
-            />
-            <ResumeContact meta={profile.meta} />
+            <ScrollReveal motionOn={motionOn}>
+              <TieredSkillsSection skillTiers={profile.skillTiers} />
+            </ScrollReveal>
+            <ScrollReveal motionOn={motionOn}>
+              <ProjectsSection
+                featuredProjects={profile.featuredProjects}
+                archiveGroups={profile.archiveGroups}
+                githubUrl={profile.meta.github}
+                onSelectProject={handleSelectProject}
+              />
+            </ScrollReveal>
+            <ScrollReveal motionOn={motionOn}>
+              <ExperienceSection
+                experience={profile.experience}
+                certifications={profile.certifications}
+                meta={profile.meta}
+                botName={profile.bot.name}
+                onAskBotAboutExperience={handleAskBotAboutExperience}
+              />
+            </ScrollReveal>
+            <ScrollReveal motionOn={motionOn}>
+              <ResearchInterestsSection
+                intro={profile.researchIntro}
+                interests={profile.researchInterests}
+              />
+            </ScrollReveal>
+            <ScrollReveal motionOn={motionOn}>
+              <ResumeContact meta={profile.meta} />
+            </ScrollReveal>
           </div>
         )}
       </main>
@@ -364,9 +433,10 @@ export const App: React.FC = () => {
       <Footer
         meta={profile.meta}
         motionOn={motionOn}
+        isDark={isDark}
         sakuraMode={sakuraMode}
         onChangeSakuraMode={handleChangeSakuraMode}
-        onOpenRecruiterBrief={() => setRecruiterBriefOpen(true)}
+        onOpenRecruiterBrief={handleOpenAboutPage}
         onReplayIntro={handleReplayIntro}
         onNavigate={handleNavigate}
         onOpenBot={() => setBotOpen(true)}
@@ -379,19 +449,13 @@ export const App: React.FC = () => {
             triggerNeuronWaveFromEvent(e, 'page', '#FF9AD5');
             window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
           }}
-          className="fixed bottom-5 left-5 z-40 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sakura)] px-3.5 py-2 font-display text-sm font-extrabold text-[#0B1020] shadow-[3px_3px_0_var(--shadow-ink)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)]"
+          className="fixed bottom-18 left-4 z-40 min-h-[42px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sakura)] px-3.5 py-2 font-display text-sm font-extrabold text-[#0B1020] shadow-[3px_3px_0_var(--shadow-ink)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)] lg:bottom-5 lg:left-5"
         >
           ↑ Top
         </button>
       )}
 
-      <RecruiterBriefModal
-        profile={profile}
-        isOpen={recruiterBriefOpen}
-        onClose={() => setRecruiterBriefOpen(false)}
-        onOpenFlagship={handleSelectProject}
-        onOpenBot={() => setBotOpen(true)}
-      />
+      <OfflineIndicator />
 
       <SenseiBot
         config={profile.bot}

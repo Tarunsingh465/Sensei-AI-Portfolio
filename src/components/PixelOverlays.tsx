@@ -49,10 +49,12 @@ interface GlobalSakuraPetal {
   vy: number;
   swayPhase: number;
   swayAmp: number;
-  kind: 'petal' | 'flower' | 'leaf';
+  kind: 'petal' | 'flower' | 'leaf' | 'snow-crystal' | 'snow-flurry' | 'snow-speck';
   scale: number;
   color: string;
   alpha: number;
+  twinklePhase: number;
+  twinkleSpeed: number;
 }
 
 const TRAIL_COLORS = [
@@ -73,6 +75,7 @@ const WAVE_COLORS = [
 
 const SAKURA_COLORS_LIGHT = ['#FF9AD5', '#F3ACF0', '#FFBDE6', '#FFE1F3'];
 const SAKURA_COLORS_DARK = ['#FF9AD5', '#FFD6EE', '#F3ACF0', '#FFF0FA'];
+const SNOW_COLORS_DARK = ['#FFFFFF', '#EAF4FF', '#D6E9FF', '#F2ECFF'];
 
 const INTERACTIVE_SELECTOR =
   'a, button, input, select, textarea, [role="button"], canvas, summary, label[for]';
@@ -109,9 +112,52 @@ function drawPixelSakuraSprite(
   const s = p.scale;
 
   ctx.save();
-  ctx.globalAlpha = p.alpha;
 
-  if (p.kind === 'flower') {
+  if (p.kind === 'snow-crystal') {
+    const twinkle =
+      0.66 + 0.34 * Math.sin(now * 0.0028 * p.twinkleSpeed + p.twinklePhase);
+    const haloR = s * 2.1;
+    const grad = ctx.createRadialGradient(
+      px + s * 0.5,
+      py + s * 0.5,
+      0,
+      px + s * 0.5,
+      py + s * 0.5,
+      haloR
+    );
+    grad.addColorStop(0, `rgba(220, 238, 255, ${(0.3 * twinkle).toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(220, 238, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(px - s * 2, py - s * 2, s * 5, s * 5);
+
+    ctx.globalAlpha = p.alpha * twinkle;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(px, py - s, s, s);
+    ctx.fillRect(px - s, py, s, s);
+    ctx.fillRect(px + s, py, s, s);
+    ctx.fillRect(px, py + s, s, s);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(px, py, s, s);
+  } else if (p.kind === 'snow-flurry') {
+    const twinkle =
+      0.72 + 0.28 * Math.sin(now * 0.0024 * p.twinkleSpeed + p.twinklePhase);
+    ctx.globalAlpha = p.alpha * twinkle;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(px, py, s, s);
+    ctx.fillRect(px + s, py + Math.round(s * 0.6), s, s);
+    ctx.fillStyle = '#FFFFFF';
+    const glint = Math.max(2, Math.round(s * 0.5));
+    ctx.fillRect(px, py, glint, glint);
+  } else if (p.kind === 'snow-speck') {
+    const twinkle =
+      0.55 + 0.45 * Math.sin(now * 0.0035 * p.twinkleSpeed + p.twinklePhase);
+    ctx.globalAlpha = p.alpha * twinkle;
+    ctx.fillStyle = '#DCEEFF';
+    ctx.fillRect(px, py, s, s);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(px + 1, py + 1, Math.max(2, s - 2), Math.max(2, s - 2));
+  } else if (p.kind === 'flower') {
+    ctx.globalAlpha = p.alpha;
     // Crisp 5-pixel sakura blossom flower with bright center
     ctx.fillStyle = p.color;
     ctx.fillRect(px, py - s, s, s);
@@ -121,6 +167,7 @@ function drawPixelSakuraSprite(
     ctx.fillStyle = '#B82E96';
     ctx.fillRect(px, py, s, s);
   } else if (p.kind === 'leaf') {
+    ctx.globalAlpha = p.alpha;
     // Crisp slanted pixel sakura leaf
     ctx.fillStyle = '#22C98A';
     ctx.fillRect(px, py, s, s);
@@ -128,12 +175,18 @@ function drawPixelSakuraSprite(
     ctx.fillStyle = '#149E6B';
     ctx.fillRect(px + s, py, s, s);
   } else {
+    ctx.globalAlpha = p.alpha;
     // Slanted 2-block sakura petal with subtle highlight
     ctx.fillStyle = p.color;
     ctx.fillRect(px, py, s, s);
     ctx.fillRect(px + s, py + Math.round(s * 0.6), s, s);
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(px, py, Math.max(2, Math.round(s * 0.45)), Math.max(2, Math.round(s * 0.45)));
+    ctx.fillRect(
+      px,
+      py,
+      Math.max(2, Math.round(s * 0.45)),
+      Math.max(2, Math.round(s * 0.45))
+    );
   }
 
   ctx.restore();
@@ -213,11 +266,28 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       } else if (rollX < 0.68) {
         x = w * 0.78 + Math.random() * (w * 0.22);
       }
-      const kindRoll = Math.random();
-      const kind: GlobalSakuraPetal['kind'] =
-        kindRoll < 0.62 ? 'petal' : kindRoll < 0.85 ? 'flower' : 'leaf';
+      let kind: GlobalSakuraPetal['kind'];
+      let color: string;
+      let alpha: number;
 
-      const palette = isDark ? SAKURA_COLORS_DARK : SAKURA_COLORS_LIGHT;
+      if (isDark && Math.random() < 0.52) {
+        const snowRoll = Math.random();
+        kind =
+          snowRoll < 0.34
+            ? 'snow-crystal'
+            : snowRoll < 0.74
+              ? 'snow-flurry'
+              : 'snow-speck';
+        color = SNOW_COLORS_DARK[Math.floor(Math.random() * SNOW_COLORS_DARK.length)];
+        alpha = 0.56 + Math.random() * 0.3;
+      } else {
+        const kindRoll = Math.random();
+        kind = kindRoll < 0.62 ? 'petal' : kindRoll < 0.85 ? 'flower' : 'leaf';
+        const palette = isDark ? SAKURA_COLORS_DARK : SAKURA_COLORS_LIGHT;
+        color = palette[Math.floor(Math.random() * palette.length)];
+        alpha = isDark ? 0.54 + Math.random() * 0.28 : 0.42 + Math.random() * 0.28;
+      }
+
       return {
         x,
         y: randomY ? Math.random() * h : -20 - Math.random() * 80,
@@ -226,9 +296,14 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
         swayPhase: Math.random() * Math.PI * 2,
         swayAmp: 10 + Math.random() * 16,
         kind,
-        scale: kind === 'flower' ? 4 : 4 + Math.floor(Math.random() * 2),
-        color: palette[Math.floor(Math.random() * palette.length)],
-        alpha: isDark ? 0.54 + Math.random() * 0.28 : 0.42 + Math.random() * 0.28,
+        scale:
+          kind === 'flower' || kind === 'snow-crystal'
+            ? 4
+            : 4 + Math.floor(Math.random() * 2),
+        color,
+        alpha,
+        twinklePhase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.75 + Math.random() * 1.15,
       };
     };
 
@@ -239,7 +314,17 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       }
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const count = w >= 1280 ? 78 : w >= 768 ? 54 : 36;
+      const count = isDark
+        ? w >= 1280
+          ? 104
+          : w >= 768
+            ? 72
+            : 48
+        : w >= 1280
+          ? 78
+          : w >= 768
+            ? 54
+            : 36;
       petals = Array.from({ length: count }, () => createPetal(w, h, true));
     };
 
@@ -462,7 +547,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!isFine) return;
+      if (!isFine || e.pointerType === 'touch') return;
 
       if (!visibleState) {
         visibleState = true;
@@ -500,13 +585,13 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       }
     };
 
-    const onPointerDown = () => {
-      if (!isFine) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!isFine || e.pointerType === 'touch') return;
       setCursorPressed(true);
     };
 
-    const onPointerUp = () => {
-      if (!isFine) return;
+    const onPointerUp = (e: PointerEvent) => {
+      if (!isFine || e.pointerType === 'touch') return;
       setCursorPressed(false);
     };
 
@@ -535,23 +620,33 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
     }
 
     window.addEventListener('resize', handleResize, { passive: true });
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerdown', onPointerDown, { passive: true });
-    window.addEventListener('pointerup', onPointerUp, { passive: true });
-    document.addEventListener('mouseleave', onMouseLeave);
+    if (isFine) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerdown', onPointerDown, { passive: true });
+      window.addEventListener('pointerup', onPointerUp, { passive: true });
+      document.addEventListener('mouseleave', onMouseLeave);
+    }
     window.addEventListener(NEURON_WAVE_EVENT, onNeuronWave);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', onPointerUp);
-      document.removeEventListener('mouseleave', onMouseLeave);
+      if (isFine) {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerdown', onPointerDown);
+        window.removeEventListener('pointerup', onPointerUp);
+        document.removeEventListener('mouseleave', onMouseLeave);
+      }
       window.removeEventListener(NEURON_WAVE_EVENT, onNeuronWave);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
   }, [motionOn, sakuraMode, isDark]);
+
+  const showCustomCursor =
+    motionOn &&
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: fine)').matches;
 
   return (
     <>
@@ -562,8 +657,8 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
         className="pointer-events-none fixed inset-0 z-[260] h-full w-full"
       />
 
-      {/* Sleek Box-Free AI Pixel Spark Pointer (Always highest layer over modals, intro & chat) */}
-      {motionOn && (
+      {/* Sleek Box-Free AI Pixel Spark Pointer (Fine pointers only — disabled on touch screens) */}
+      {showCustomCursor && (
         <div
           ref={cursorElRef}
           aria-hidden="true"

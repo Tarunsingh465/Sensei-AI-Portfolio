@@ -2,15 +2,99 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Tarun Singh — AI &amp; Data Science Portfolio | Sensei-AI</title>
-  <meta name="description" content="Portfolio of Tarun Singh, B.Tech Computer Science (Data Science) student specializing in AI/ML, Generative AI, RAG systems, FastAPI, and Mathematical Optimization, with the Sensei-AI interactive guide." />
+  <meta
+    name="description"
+    content="Explore Tarun Singh's AI, Machine Learning & Data Science portfolio featuring TYRION-2.0 RAG, Turbofan RUL Prediction, offline resume PDF, and Sensei-AI."
+  />
+
+  <!-- OpenGraph Social Share Card -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Tarun Singh Portfolio" />
   <meta property="og:title" content="Tarun Singh — AI &amp; Data Science Portfolio | Sensei-AI" />
-  <meta property="og:description" content="Explore Tarun Singh's featured projects including TYRION-2.0, Turbofan RUL Prediction, Guardian-Sentinel, ThoraxLens, downloadable resume, and Sensei-AI assistant." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%230A0A0A'/%3E%3Crect x='6' y='2' width='4' height='4' fill='%23FF9AD5'/%3E%3Crect x='2' y='6' width='4' height='4' fill='%23FF9AD5'/%3E%3Crect x='10' y='6' width='4' height='4' fill='%23FF9AD5'/%3E%3Crect x='6' y='10' width='4' height='4' fill='%23FF9AD5'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <meta
+    property="og:description"
+    content="Explore Tarun Singh's featured AI/ML systems (TYRION-2.0, Turbofan RUL, Guardian-Sentinel, ThoraxLens), interactive Kyoto showcase, and downloadable resume."
+  />
+  <meta property="og:image" content="/og-card.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Tarun Singh AI & Data Science Portfolio — Kyoto Torii Gate Sakura Twilight Edition" />
+
+  <!-- Twitter / X Social Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Tarun Singh — AI &amp; Data Science Portfolio | Sensei-AI" />
+  <meta
+    name="twitter:description"
+    content="AI/ML, Generative AI & Data Science portfolio of Tarun Singh with interactive case studies, Kyoto Day/Night showcase, and Sensei-AI."
+  />
+  <meta name="twitter:image" content="/og-card.jpg" />
+
+  <!-- PWA & Mobile Safari Meta -->
+  <meta name="theme-color" content="#FFF5FB" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0B1020" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tarun AI" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+
+  <!-- Typography: Playfair Display (Monogram Accent) + Outfit (Display) + Plus Jakarta Sans (Body) + JetBrains Mono (Data) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Schema.org Structured Data (Person + WebSite JSON-LD) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Person",
+          "name": "Tarun Singh",
+          "alternateName": "Tarun",
+          "jobTitle": "AI, Machine Learning & Data Science Engineer",
+          "description": "B.Tech Computer Science (Data Science) undergraduate specializing in Generative AI, hybrid RAG systems, predictive maintenance ensembles, and FastAPI backends.",
+          "email": "mailto:ts12242005@gmail.com",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Indore",
+            "addressRegion": "Madhya Pradesh",
+            "addressCountry": "IN"
+          },
+          "alumniOf": {
+            "@type": "CollegeOrUniversity",
+            "name": "Institute of Engineering and Science, IPS Academy Indore"
+          },
+          "sameAs": [
+            "https://github.com/Tarunsingh465",
+            "https://www.linkedin.com/in/tarun-singh-597843319"
+          ],
+          "knowsAbout": [
+            "Artificial Intelligence",
+            "Machine Learning",
+            "Generative AI",
+            "Retrieval-Augmented Generation",
+            "Data Science",
+            "FastAPI",
+            "Mathematical Optimization"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "name": "Tarun Singh — AI & Data Science Portfolio",
+          "description": "Interactive portfolio showcasing Tarun Singh's AI/ML case studies, downloadable resume, and Sensei-AI assistant."
+        }
+      ]
+    }
+  </script>
+
+  <!-- Sync initial Light/Dark theme & canonical/OG URL dynamically without FOUC -->
   <script>
     (function () {
       try {
@@ -23,6 +107,15 @@
               : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.classList.toggle('dark', isDark);
         document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        var canonicalHref = window.location.origin + window.location.pathname;
+        var link = document.createElement('link');
+        link.rel = 'canonical';
+        link.href = canonicalHref;
+        document.head.appendChild(link);
+        var ogUrl = document.createElement('meta');
+        ogUrl.setAttribute('property', 'og:url');
+        ogUrl.content = canonicalHref;
+        document.head.appendChild(ogUrl);
       } catch (e) {}
     })();
   </script>

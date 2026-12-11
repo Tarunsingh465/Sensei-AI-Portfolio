@@ -8,6 +8,7 @@ import { PixelSakuraBranch, PixelSakuraTree, SakuraFallCanvas } from './SakuraAr
 interface FooterProps {
   meta: ProfileMeta;
   motionOn: boolean;
+  isDark: boolean;
   sakuraMode: SakuraMode;
   onChangeSakuraMode: (mode: SakuraMode) => void;
   onOpenRecruiterBrief: () => void;
@@ -19,6 +20,7 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({
   meta,
   motionOn,
+  isDark,
   sakuraMode,
   onChangeSakuraMode,
   onOpenRecruiterBrief,
@@ -32,13 +34,14 @@ export const Footer: React.FC<FooterProps> = ({
     <footer className="relative overflow-hidden bg-[#0A0A0A] text-white dark:bg-[#060914]">
       <div className="pixel-stair-bar relative z-20" aria-hidden="true" />
 
-      {/* Subtle Falling Sakura Petals Layer Behind High-Contrast Content */}
+      {/* Falling Sakura Petals (Blended with Pixel Snowfall in Dark Mode) Behind High-Contrast Content */}
       {footerSakuraOn && (
         <SakuraFallCanvas
           active={motionOn && footerSakuraOn}
           density="footer"
           darkBg
-          className="z-[1] opacity-55"
+          snowfall={isDark}
+          className={`z-[1] ${isDark ? 'opacity-75' : 'opacity-55'}`}
         />
       )}
 
@@ -190,7 +193,7 @@ export const Footer: React.FC<FooterProps> = ({
 
           <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
             <p className="text-sm font-extrabold text-[#FF9AD5]">
-              Sakura Atmosphere
+              {isDark ? 'Sakura & Snowfall' : 'Sakura Atmosphere'}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {(
