@@ -963,7 +963,11 @@ async function startServer(): Promise<void> {
   } else {
     const distDir = resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api/')) {
+        next();
+        return;
+      }
       res.sendFile(resolve(distDir, 'index.html'));
     });
   }
