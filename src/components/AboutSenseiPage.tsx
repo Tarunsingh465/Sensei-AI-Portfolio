@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import senseiCleanPortraitUrl from '../assets/images/sensei_clean_portrait_1796842402329.jpg';
-import { MOUNTAIN_WOODEN_BOARDS } from '../data/mountainTrailBoards';
 import {
   PORTRAIT_THEMES,
   TARUN_PIXEL_PORTRAIT,
@@ -10,7 +9,6 @@ import type { ProfileReport } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
 import type { SakuraMode } from './PixelOverlays';
 import { PixelSakuraBranch, SakuraFallCanvas } from './SakuraArt';
-import { ScrollReveal } from './ScrollReveal';
 
 interface AboutSenseiPageProps {
   profile: ProfileReport;
@@ -317,59 +315,6 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
             </div>
           </div>
         </div>
-
-        {/* Dedicated Kyoto Mountain Wooden-Board Journey Gallery */}
-        <ScrollReveal motionOn={motionOn} className="mt-12">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="t-micro font-bold text-[var(--rose)]">
-                Kyoto Trail Stations · 01 — 05
-              </p>
-              <h2 className="t-h2 mt-1.5 text-[var(--ink)]">
-                Wooden Signboard Gallery &amp; AI Milestones
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={onReplayIntro}
-              className="link-clean text-sm font-bold"
-            >
-              Experience Uphill Walk Again ↗
-            </button>
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {MOUNTAIN_WOODEN_BOARDS.map((board, idx) => (
-              <ScrollReveal key={board.id} motionOn={motionOn} delayMs={idx * 55}>
-                <div className="bento-card flex h-full flex-col overflow-hidden">
-                  <div className="relative h-48 w-full overflow-hidden border-b-2 border-[var(--border-strong)] bg-[var(--surface-dark)]">
-                    <img
-                      src={board.imageSrc}
-                      alt={board.imageAlt}
-                      referrerPolicy="no-referrer"
-                      className={`h-full w-full object-cover transition-transform duration-500 hover:scale-105 ${
-                        board.isPortrait ? 'object-top' : 'object-center'
-                      }`}
-                    />
-                    <span className="absolute top-3 right-3 flex h-7 w-7 items-center justify-center rounded-md border border-[#98312a] bg-[#FFF5FB]/92 text-xs font-bold text-[#98312a] shadow-sm">
-                      {board.stampKanji}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <p className="font-mono-num text-xs font-bold text-[var(--rose)]">
-                      {board.kicker} · {board.side === 'right' ? 'Right Trail' : 'Left Trail'}
-                    </p>
-                    <h3 className="t-lead mt-1 text-[var(--ink)]">{board.title}</h3>
-                    <p className="mt-0.5 text-xs font-semibold text-[var(--ink-muted)]">
-                      {board.japaneseSubtitle}
-                    </p>
-                    <p className="t-small mt-3 text-[var(--ink-muted)]">{board.fact}</p>
-                  </div>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-        </ScrollReveal>
       </div>
     </article>
   );

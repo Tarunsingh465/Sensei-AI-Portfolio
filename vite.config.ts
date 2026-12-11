@@ -17,6 +17,7 @@ export default defineConfig({
         'pwa-maskable-512x512.png',
         'og-card.jpg',
         'assets/aistudio/*.pdf',
+        'audio/*.mp3',
       ],
       manifest: {
         id: '/',
@@ -77,6 +78,20 @@ export default defineConfig({
               expiration: {
                 maxEntries: 16,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /\/audio\/.*\.mp3$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'kyoto-ambient-audio-cache',
+              expiration: {
+                maxEntries: 8,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
               },
               cacheableResponse: {
                 statuses: [0, 200],

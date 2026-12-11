@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   JAPANESE_TUNES,
   japaneseAmbientAudio,
-  type AmbientVolume,
   type JapaneseTuneId,
 } from '../utils/japaneseAmbientAudio';
 
@@ -13,7 +12,7 @@ interface AmbientMusicControlProps {
   forceDark?: boolean;
 }
 
-const SpeakerWaveIcon: React.FC<{ muted: boolean }> = ({ muted }) =>
+const SpeakerIcon: React.FC<{ muted: boolean; low: boolean }> = ({ muted, low }) =>
   muted ? (
     <svg
       width="16"
@@ -44,9 +43,66 @@ const SpeakerWaveIcon: React.FC<{ muted: boolean }> = ({ muted }) =>
     >
       <path d="M11 5 6 9H2v6h4l5 4V5Z" />
       <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+      {!low && <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />}
     </svg>
   );
+
+const SoundBarSlider: React.FC<{
+  volumePercent: number;
+  muted: boolean;
+  darkSurface: boolean;
+  onChangePercent: (pct: number) => void;
+  onToggleMute: () => void;
+}> = ({ volumePercent, muted, darkSurface, onChangePercent, onToggleMute }) => {
+  const displayPct = muted ? 0 : volumePercent;
+  const fillGradient = darkSurface
+    ? `linear-gradient(90deg, #FF9AD5 0%, #FBBF24 ${displayPct}%, rgba(255,255,255,0.16) ${displayPct}%, rgba(255,255,255,0.16) 100%)`
+    : `linear-gradient(90deg, #B82E96 0%, #FF7BC6 ${displayPct}%, rgba(15,23,42,0.16) ${displayPct}%, rgba(15,23,42,0.16) 100%)`;
+
+  return (
+    <div className="flex items-center gap-2.5">
+      <button
+        type="button"
+        onClick={onToggleMute}
+        aria-label={muted ? 'Unmute ambient sound' : 'Mute ambient sound'}
+        title={muted ? 'Unmute sound' : 'Mute sound'}
+        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+          darkSurface
+            ? 'border-[#3A5085] bg-[#131C33] text-[#FF9AD5] hover:border-[#FF9AD5] hover:bg-[#FF9AD5] hover:text-[#0B1020]'
+            : 'border-[var(--border-strong)] bg-[var(--sodium-soft)] text-[var(--rose)] hover:border-[var(--rose)] hover:bg-[var(--sakura)] hover:text-[#0B1020]'
+        }`}
+      >
+        <SpeakerIcon muted={muted} low={displayPct < 45} />
+      </button>
+
+      <div className="relative flex flex-1 items-center">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={displayPct}
+          aria-label="Ambient sound volume"
+          onChange={(e) => onChangePercent(Number(e.target.value))}
+          style={{ background: fillGradient }}
+          className={`h-2 w-full cursor-pointer appearance-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#FF9AD5] [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 ${
+            darkSurface
+              ? '[&::-webkit-slider-thumb]:border-[#0B1020] [&::-webkit-slider-thumb]:bg-[#FFF5FB] [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(255,154,213,0.75)] [&::-moz-range-thumb]:border-[#0B1020] [&::-moz-range-thumb]:bg-[#FFF5FB]'
+              : '[&::-webkit-slider-thumb]:border-[#0A0A0A] [&::-webkit-slider-thumb]:bg-[#FF9AD5] [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgba(0,0,0,0.28)] [&::-moz-range-thumb]:border-[#0A0A0A] [&::-moz-range-thumb]:bg-[#FF9AD5]'
+          }`}
+        />
+      </div>
+
+      <span
+        className={`w-9 shrink-0 text-right font-mono-num text-[11px] font-bold tabular-nums ${
+          darkSurface ? 'text-[#FFE6F4]' : 'text-[var(--ink)]'
+        }`}
+      >
+        {displayPct}%
+      </span>
+    </div>
+  );
+};
 
 export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
   variant = 'popover',
@@ -61,8 +117,7 @@ export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
     const unsub = japaneseAmbientAudio.subscribe(() => {
       setAudioState(japaneseAmbientAudio.getState());
     });
-    // Attempt immediate low-volume ambient playback; gracefully unlocks on first tap if suspended
-    if (japaneseAmbientAudio.getState().volume !== 'off') {
+    if (!japaneseAmbientAudio.getState().muted) {
       void japaneseAmbientAudio.start();
     }
     return unsub;
@@ -88,44 +143,42 @@ export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
 
   const activeTune =
     JAPANESE_TUNES.find((t) => t.id === audioState.tune) ?? JAPANESE_TUNES[0];
-  const isMuted = audioState.volume === 'off';
+  const isMuted = audioState.muted;
 
   const handleSelectTune = (id: JapaneseTuneId) => {
     japaneseAmbientAudio.setTune(id);
   };
 
-  const handleSelectVol = (vol: AmbientVolume) => {
-    japaneseAmbientAudio.setVolume(vol);
+  const handleChangeVolumePercent = (pct: number) => {
+    japaneseAmbientAudio.setVolume(pct / 100);
+  };
+
+  const handleToggleMute = () => {
+    japaneseAmbientAudio.toggleMute();
   };
 
   if (variant === 'inline') {
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold text-[#FF9AD5]">
               Kyoto Ambient Sound · {activeTune.japanese}
             </p>
             <p className="text-xs text-[#B8C3DE]">{activeTune.title}</p>
           </div>
-          <div className="inline-flex items-center gap-1 rounded-xl border border-[#3A5085] bg-[#131C33] p-1">
-            {(['off', 'low', 'medium'] as AmbientVolume[]).map((vol) => (
-              <button
-                key={vol}
-                type="button"
-                aria-pressed={audioState.volume === vol}
-                onClick={() => handleSelectVol(vol)}
-                className={`min-h-[34px] rounded-lg px-2.5 text-xs font-bold capitalize transition-colors ${
-                  audioState.volume === vol
-                    ? 'bg-[#FF9AD5] text-[#0B1020]'
-                    : 'text-[#E6ECF9] hover:text-[#FF9AD5]'
-                }`}
-              >
-                {vol === 'medium' ? 'Med' : vol}
-              </button>
-            ))}
-          </div>
+          <span className="font-mono-num text-[11px] font-bold text-[#B8C3DE] tabular-nums">
+            {isMuted ? 'Muted' : `${audioState.volumePercent}%`}
+          </span>
         </div>
+
+        <SoundBarSlider
+          volumePercent={audioState.volumePercent}
+          muted={isMuted}
+          darkSurface
+          onChangePercent={handleChangeVolumePercent}
+          onToggleMute={handleToggleMute}
+        />
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {JAPANESE_TUNES.map((t) => {
@@ -167,8 +220,8 @@ export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
         }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`Japanese ambient music (${isMuted ? 'Muted' : activeTune.title})`}
-        title={`Kyoto Music: ${isMuted ? 'Off' : activeTune.title}`}
+        aria-label={`Japanese ambient sound (${isMuted ? 'Muted' : `${activeTune.title}, ${audioState.volumePercent}%`})`}
+        title={`Kyoto Sound: ${isMuted ? 'Muted' : `${activeTune.title} (${audioState.volumePercent}%)`}`}
         className={`inline-flex h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 font-display text-xs font-bold whitespace-nowrap shrink-0 transition-all duration-200 ${
           forceDark
             ? 'border-white/25 bg-[#0D1326]/80 text-white hover:border-[#FF9AD5] hover:text-[#FF9AD5]'
@@ -184,63 +237,42 @@ export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
                 : 'text-[var(--rose)] dark:text-[#FF9AD5]'
           }
         >
-          <SpeakerWaveIcon muted={isMuted} />
+          <SpeakerIcon muted={isMuted} low={audioState.volumePercent < 45} />
         </span>
-        <span className="hidden xl:inline">{isMuted ? 'Muted' : 'Tunes'}</span>
+        <span className="hidden xl:inline">{isMuted ? 'Muted' : 'Sound'}</span>
       </button>
 
       {open && (
         <div
           role="dialog"
-          aria-label="Choose Japanese ambient tune and volume"
-          className={`absolute right-0 mt-2.5 w-[296px] rounded-2xl border-2 p-4 shadow-2xl z-[160] ${
+          aria-label="Choose Japanese ambient soundscape and volume"
+          className={`absolute right-0 mt-2.5 w-[312px] rounded-2xl border-2 p-4 shadow-2xl z-[160] ${
             forceDark
               ? 'border-[#3A5085] bg-[#0B1020]/96 text-[#F6F2F8]'
               : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[5px_5px_0_var(--shadow-ink)]'
           }`}
         >
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
-            <div>
+          <div className="space-y-2.5 border-b border-[var(--line)] pb-3.5">
+            <div className="flex items-center justify-between gap-2">
               <p className="font-mono-num text-[11px] font-bold text-[var(--rose)]">
-                KYOTO AMBIENT TUNES
+                KYOTO AMBIENT SOUND
               </p>
-              <p
-                className={`text-xs font-medium ${
+              <span
+                className={`text-[11px] font-semibold ${
                   forceDark ? 'text-[#B8C3DE]' : 'text-[var(--ink-muted)]'
                 }`}
               >
-                Piano, koto, flute &amp; wind chimes
-              </p>
+                Royalty-free real audio
+              </span>
             </div>
-            <div
-              className={`inline-flex items-center gap-0.5 rounded-lg border p-0.5 ${
-                forceDark
-                  ? 'border-[#3A5085] bg-[#131C33]'
-                  : 'border-[var(--border-strong)] bg-[var(--sodium-soft)]'
-              }`}
-              role="group"
-              aria-label="Ambient volume"
-            >
-              {(['off', 'low', 'medium'] as AmbientVolume[]).map((vol) => (
-                <button
-                  key={vol}
-                  type="button"
-                  aria-pressed={audioState.volume === vol}
-                  onClick={() => handleSelectVol(vol)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-bold capitalize transition-colors ${
-                    audioState.volume === vol
-                      ? forceDark
-                        ? 'bg-[#FF9AD5] text-[#0B1020]'
-                        : 'bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)]'
-                      : forceDark
-                        ? 'text-[#E6ECF9] hover:text-[#FF9AD5]'
-                        : 'text-[var(--ink)] hover:bg-[var(--sakura-light)]'
-                  }`}
-                >
-                  {vol === 'medium' ? 'Med' : vol}
-                </button>
-              ))}
-            </div>
+
+            <SoundBarSlider
+              volumePercent={audioState.volumePercent}
+              muted={isMuted}
+              darkSurface={forceDark}
+              onChangePercent={handleChangeVolumePercent}
+              onToggleMute={handleToggleMute}
+            />
           </div>
 
           <div className="mt-3 space-y-1.5">

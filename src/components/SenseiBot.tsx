@@ -3,13 +3,14 @@ import { ROBOT_SPRITES, TOKENS } from '../data/glyphs';
 import type { BotConfig } from '../types/profile';
 import {
   loadSavedSoundLevel,
-  playDragWiggle,
-  playDropLand,
   playHappyClick,
   playHoverChirp,
   playReplyPop,
+  playRobotSighRelief,
   playVolumePreview,
   saveSoundLevel,
+  startRobotDragProtest,
+  stopRobotDragProtest,
   unlockAudioOnGesture,
   type SoundLevel,
 } from '../utils/chiptuneAudio';
@@ -47,21 +48,25 @@ const SOUND_LEVELS: { id: SoundLevel; label: string }[] = [
   { id: 'high', label: 'High' },
 ];
 
-const DRAG_QUIPS = [
-  'Whoa! Watch my neural weights!',
-  'Careful—my gradient is exploding!',
-  'Wheee! Zero-gravity inference!',
-  'Hey! Hold my embeddings steady!',
-  'Take me to TYRION-2.0!',
-  'My loss function is panicking!',
+const AI_DRAG_JOKES = [
+  'Why did the neural network go to therapy? It had way too many deep issues and kept getting stuck in local minima!',
+  'Why did the Data Scientist break up with the bar chart? Zero correlation — and it was clearly seeing other distributions!',
+  'Why did the overfitted model bomb its job interview? It memorized every practice question and panicked the second one word changed!',
+  'How do you know an AI model is bluffing? It delivers a totally made-up answer with 99.8% confidence!',
+  'Why did the SQL query sit alone at the coffee shop? Because it could not find anyone to INNER JOIN!',
+  'Why do Data Scientists never get lost hiking? They always follow the steepest gradient descent downhill!',
+  'Why did the Random Forest win employee of the month? When one decision tree messed up, 99 others politely outvoted it!',
+  'Why was the outlier politely asked to leave the Data Science party? It was acting way too far from the mean!',
+  'Why did the RAG chatbot carry a backpack full of sticky notes? So it could cite its sources instead of hallucinating!',
+  'What do you call a Machine Learning model that will not stop rambling? An over-trained transformer missing its stop token!',
 ];
 
-const DROP_QUIPS = [
-  'Safe landing! Loss converged to 0.0.',
-  '10/10 toss. Hire Tarun!',
-  'Recalibrating attention heads...',
-  'Phew! Zero NaNs on impact.',
-  'Nice spot! Good sakura breeze here.',
+const SIGH_RELIEF_NOTES = [
+  '*robo-sigh* Phewww... okay, my gradients survived that ride!',
+  '*exhales steam* Phew! Put me down gently next time, please!',
+  '*happy robo-sigh* Ahhh, solid ground! Zero NaNs on impact.',
+  '*venting relief* Phewww! My attention heads finally stopped spinning.',
+  '*soft robo-sigh* Crisis averted — loss converged back to 0.0!',
 ];
 
 function renderFormattedText(text: string): React.ReactNode {
@@ -119,7 +124,8 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
   const [soundLevel, setSoundLevel] = useState<SoundLevel>(() => loadSavedSoundLevel());
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [dragReaction, setDragReaction] = useState('');
+  const [dragJoke, setDragJoke] = useState('');
+  const [sighNote, setSighNote] = useState('');
   const [spriteFrame, setSpriteFrame] = useState<SpriteFrame>('idle');
   const [facingLeft, setFacingLeft] = useState(false);
   const [thought, setThought] = useState<string>('');
@@ -197,6 +203,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      stopRobotDragProtest();
       if (reactionTimerRef.current) window.clearTimeout(reactionTimerRef.current);
     };
   }, []);
@@ -396,14 +403,15 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       suppressClickRef.current = true;
       setIsDragging(true);
       setSpriteFrame('dragged');
+      setSighNote('');
       if (reactionTimerRef.current) {
         window.clearTimeout(reactionTimerRef.current);
         reactionTimerRef.current = null;
       }
-      const quip = DRAG_QUIPS[dragQuipIdxRef.current % DRAG_QUIPS.length];
+      const joke = AI_DRAG_JOKES[dragQuipIdxRef.current % AI_DRAG_JOKES.length];
       dragQuipIdxRef.current += 1;
-      setDragReaction(quip);
-      playDragWiggle(soundLevelRef.current);
+      setDragJoke(joke);
+      startRobotDragProtest(() => soundLevelRef.current);
     }
 
     if (dm.startedDrag) {
@@ -436,21 +444,24 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       dm.startedDrag = false;
       setIsDragging(false);
       setSpriteFrame('happy');
-      playDropLand(soundLevelRef.current);
+      stopRobotDragProtest();
+      playRobotSighRelief(soundLevelRef.current);
       triggerNeuronWave({
         x: Math.round(posRef.current.x + 33),
         y: Math.round(posRef.current.y + 33),
         variant: 'widget',
         accent: '#FF9AD5',
       });
-      const landQuip = DROP_QUIPS[dropQuipIdxRef.current % DROP_QUIPS.length];
+      const relief = SIGH_RELIEF_NOTES[dropQuipIdxRef.current % SIGH_RELIEF_NOTES.length];
       dropQuipIdxRef.current += 1;
-      setDragReaction(landQuip);
+      setSighNote(relief);
       if (reactionTimerRef.current) window.clearTimeout(reactionTimerRef.current);
+      // Hold full AI joke + relieved sigh caption briefly so visitors can finish reading comfortably
       reactionTimerRef.current = window.setTimeout(() => {
-        setDragReaction('');
+        setDragJoke('');
+        setSighNote('');
         setSpriteFrame('idle');
-      }, 3200);
+      }, 4600);
       window.setTimeout(() => {
         suppressClickRef.current = false;
       }, 80);
@@ -665,8 +676,11 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           ? 'Vol: Med'
           : 'Vol: High';
 
-  const activeBubbleText =
-    dragReaction || (isHovered ? `Chat or drag ${config.name}!` : thought);
+  const idleBubbleText = isHovered ? `Chat or drag ${config.name}!` : thought;
+  const showThoughtCloud = Boolean(dragJoke);
+  const alignCloudRight =
+    pos.x > (typeof window !== 'undefined' ? window.innerWidth * 0.52 : 520);
+  const placeCloudBelow = pos.y < 210;
 
   return (
     <div data-sensei-bot="true">
@@ -678,21 +692,104 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           }}
           className="fixed top-0 left-0 z-[75] select-none will-change-transform"
         >
-          {activeBubbleText && (
+          {/* Full AI & Data Science Joke Fluffy Thought Cloud (when dragging & held briefly with sigh on drop) */}
+          {showThoughtCloud ? (
             <div
               role="status"
-              className={`pointer-events-none absolute -top-12 max-w-[270px] truncate whitespace-nowrap rounded-xl border-2 border-[var(--border-strong)] px-3 py-1.5 text-sm font-bold shadow-[3px_3px_0_#FF9AD5] ${
-                isDragging
-                  ? 'bg-[#0B1020] text-[#FF9AD5]'
-                  : 'bg-[var(--surface)] text-[var(--ink)]'
-              } ${
-                pos.x > (typeof window !== 'undefined' ? window.innerWidth * 0.55 : 520)
-                  ? 'right-0'
-                  : 'left-0'
-              }`}
+              aria-live="polite"
+              className={`pointer-events-none absolute z-[78] w-[268px] sm:w-[310px] ${
+                alignCloudRight ? 'right-0' : 'left-0'
+              } ${placeCloudBelow ? 'top-[106px]' : 'bottom-[88px]'}`}
             >
-              {activeBubbleText}
+              {/* Trailing Thought Cloud Dots Connecting to Robot */}
+              {placeCloudBelow && (
+                <div
+                  aria-hidden="true"
+                  className={`mb-1.5 flex flex-col gap-1 px-6 ${
+                    alignCloudRight ? 'items-end' : 'items-start'
+                  }`}
+                >
+                  <span className="block h-2 w-2 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[1px_1px_0_#FF9AD5]" />
+                  <span className="block h-3.5 w-3.5 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]" />
+                </div>
+              )}
+
+              {/* Sculpted Thought Cloud Body */}
+              <div
+                className={`relative rounded-[28px] border-2 border-[var(--border-strong)] px-4 py-3 text-left whitespace-normal break-words shadow-[4px_4px_0_#FF9AD5] transition-colors duration-200 ${
+                  isDragging
+                    ? 'bg-[#0B1020] text-[#FFF7FB] dark:bg-[#131932]'
+                    : 'bg-[var(--surface)] text-[var(--ink)]'
+                }`}
+              >
+                {/* Decorative top cloud puffs */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute -top-2.5 left-7 h-5 w-10 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
+                    isDragging ? 'bg-[#0B1020] dark:bg-[#131932]' : 'bg-[var(--surface)]'
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`absolute -top-3.5 left-16 h-6 w-14 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
+                    isDragging ? 'bg-[#0B1020] dark:bg-[#131932]' : 'bg-[var(--surface)]'
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`absolute -top-2 right-8 h-4 w-9 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
+                    isDragging ? 'bg-[#0B1020] dark:bg-[#131932]' : 'bg-[var(--surface)]'
+                  }`}
+                />
+
+                {/* Expressive Robot Noise Header */}
+                <div className="relative z-10 mb-1.5 flex items-center justify-between gap-2">
+                  <span
+                    className={`text-[11px] font-extrabold tracking-wider uppercase ${
+                      isDragging ? 'text-[#FF9AD5]' : 'text-[var(--rose)]'
+                    }`}
+                  >
+                    {isDragging ? '♪ BEEP-BWEEP! PUT ME DOWN!' : '☁ WHEW... AI JOKE DELIVERED'}
+                  </span>
+                </div>
+
+                {/* Clear Full AI & Data Science Joke (Zero Truncation) */}
+                <p className="relative z-10 text-[13.5px] leading-snug font-semibold">
+                  {dragJoke}
+                </p>
+
+                {/* Post-Drop Robotic Sigh of Relief Footer */}
+                {!isDragging && sighNote && (
+                  <p className="relative z-10 mt-2 border-t border-[var(--border-strong)]/20 pt-1.5 text-[12px] leading-snug font-bold italic text-[var(--ink-muted)]">
+                    {sighNote}
+                  </p>
+                )}
+              </div>
+
+              {/* Trailing Thought Cloud Dots Below Cloud Pointing to Robot */}
+              {!placeCloudBelow && (
+                <div
+                  aria-hidden="true"
+                  className={`mt-1.5 flex flex-col gap-1 px-6 ${
+                    alignCloudRight ? 'items-end' : 'items-start'
+                  }`}
+                >
+                  <span className="block h-3.5 w-3.5 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]" />
+                  <span className="block h-2 w-2 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[1px_1px_0_#FF9AD5]" />
+                </div>
+              )}
             </div>
+          ) : (
+            idleBubbleText && (
+              <div
+                role="status"
+                className={`pointer-events-none absolute -top-12 max-w-[270px] truncate whitespace-nowrap rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--ink)] shadow-[3px_3px_0_#FF9AD5] ${
+                  alignCloudRight ? 'right-0' : 'left-0'
+                }`}
+              >
+                {idleBubbleText}
+              </div>
+            )
           )}
 
           <div className="relative flex flex-col items-end">
@@ -935,7 +1032,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               onChange={(e) => setInput(e.target.value)}
               disabled={isLoading}
               maxLength={600}
-              placeholder="Ask about TYRION-2.0, research, resume..."
+              placeholder="Ask about Tarun, CS/AI, anime, or Japan..."
               className="h-11 flex-1 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-3.5 text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--sakura)]"
             />
             <button

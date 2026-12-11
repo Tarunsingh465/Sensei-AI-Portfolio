@@ -177,27 +177,242 @@ export function playEnvelopeOpen(level: SoundLevel): void {
   );
 }
 
+let dragProtestInterval: number | null = null;
+let dragProtestStep = 0;
+
+/**
+ * Play one expressive, cute-annoying protesting robot chirp phrase (R2/tamagotchi-style).
+ */
+function playRobotProtestPhrase(level: SoundLevel, step: number): void {
+  const peakGain = GAIN_MAP[level];
+  if (peakGain <= 0) return;
+
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const fire = () => {
+    try {
+      const now = ctx.currentTime + 0.005;
+      const variant = step % 4;
+
+      if (variant === 0) {
+        // Rapid squeaky panic warble: "wee-oop-beep!"
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(720, now);
+        osc.frequency.exponentialRampToValueAtTime(1240, now + 0.065);
+        osc.frequency.exponentialRampToValueAtTime(610, now + 0.13);
+        osc.frequency.exponentialRampToValueAtTime(1080, now + 0.21);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peakGain * 0.72, now + 0.014);
+        gain.gain.setValueAtTime(peakGain * 0.65, now + 0.17);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else if (variant === 1) {
+        // Indignant protesting double-chirp: "hey! put-me-down!"
+        const notes = [
+          { f0: 940, f1: 1360, t: 0, d: 0.075 },
+          { f0: 880, f1: 590, t: 0.095, d: 0.095 },
+        ];
+        for (const n of notes) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(n.f0, now + n.t);
+          osc.frequency.exponentialRampToValueAtTime(n.f1, now + n.t + n.d);
+          gain.gain.setValueAtTime(0.0001, now + n.t);
+          gain.gain.exponentialRampToValueAtTime(peakGain * 0.68, now + n.t + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.t);
+          osc.stop(now + n.t + n.d + 0.01);
+        }
+      } else if (variant === 2) {
+        // Annoyed servo whirr + tiny high squeak: "bzz-weeep!"
+        const osc = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(640, now);
+        osc.frequency.exponentialRampToValueAtTime(1180, now + 0.18);
+
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(28, now);
+        lfoGain.gain.setValueAtTime(95, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1450, now);
+        filter.Q.value = 2.0;
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peakGain * 0.78, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 0.22);
+        lfo.stop(now + 0.22);
+      } else {
+        // Ticklish wobbling robo-protest: "bwee-bwoo-bwee!"
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(860, now);
+        osc.frequency.exponentialRampToValueAtTime(1260, now + 0.06);
+        osc.frequency.exponentialRampToValueAtTime(720, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(1340, now + 0.19);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peakGain * 0.85, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+    } catch {
+      // Ignore audio scheduling errors
+    }
+  };
+
+  if (ctx.state === 'suspended') {
+    void ctx.resume().then(fire).catch(() => {});
+  } else {
+    fire();
+  }
+}
+
+/**
+ * Starts a rhythmic cute-annoying protesting robot sound loop while dragging Sensei-AI.
+ */
+export function startRobotDragProtest(getLevel: () => SoundLevel): void {
+  stopRobotDragProtest();
+  dragProtestStep = 0;
+  playRobotProtestPhrase(getLevel(), dragProtestStep++);
+  dragProtestInterval = window.setInterval(() => {
+    playRobotProtestPhrase(getLevel(), dragProtestStep++);
+  }, 390);
+}
+
+/**
+ * Immediately stops the protesting robot drag sound loop.
+ */
+export function stopRobotDragProtest(): void {
+  if (dragProtestInterval !== null) {
+    window.clearInterval(dragProtestInterval);
+    dragProtestInterval = null;
+  }
+}
+
+/**
+ * Expressive robotic sigh of relief ("hhhaaah-phewww~") when Sensei-AI is safely released.
+ */
+export function playRobotSighRelief(level: SoundLevel): void {
+  stopRobotDragProtest();
+  const peakGain = GAIN_MAP[level];
+  if (peakGain <= 0) return;
+
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const fireSigh = () => {
+    try {
+      const now = ctx.currentTime + 0.01;
+
+      // 1) Soft filtered breathy robo-exhale ("hhhaaaahhh...")
+      const sampleRate = ctx.sampleRate;
+      const exhaleDur = 0.62;
+      const noiseLen = Math.floor(sampleRate * exhaleDur);
+      const buffer = ctx.createBuffer(1, noiseLen, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < noiseLen; i += 1) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = buffer;
+
+      const breathFilter = ctx.createBiquadFilter();
+      breathFilter.type = 'bandpass';
+      breathFilter.frequency.setValueAtTime(1900, now);
+      breathFilter.frequency.exponentialRampToValueAtTime(440, now + exhaleDur);
+      breathFilter.Q.value = 2.6;
+
+      const breathGain = ctx.createGain();
+      breathGain.gain.setValueAtTime(0.0001, now);
+      breathGain.gain.linearRampToValueAtTime(peakGain * 0.72, now + 0.09);
+      breathGain.gain.exponentialRampToValueAtTime(0.0001, now + exhaleDur);
+
+      noiseSrc.connect(breathFilter);
+      breathFilter.connect(breathGain);
+      breathGain.connect(ctx.destination);
+      noiseSrc.start(now);
+      noiseSrc.stop(now + exhaleDur + 0.02);
+
+      // 2) Warm descending robo-vocal relief glide ("pheewww~")
+      const voiceOsc = ctx.createOscillator();
+      const voiceGain = ctx.createGain();
+      voiceOsc.type = 'triangle';
+      voiceOsc.frequency.setValueAtTime(560, now + 0.02);
+      voiceOsc.frequency.exponentialRampToValueAtTime(340, now + 0.24);
+      voiceOsc.frequency.exponentialRampToValueAtTime(220, now + 0.54);
+
+      voiceGain.gain.setValueAtTime(0.0001, now + 0.02);
+      voiceGain.gain.linearRampToValueAtTime(peakGain * 0.78, now + 0.1);
+      voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.56);
+
+      voiceOsc.connect(voiceGain);
+      voiceGain.connect(ctx.destination);
+      voiceOsc.start(now + 0.02);
+      voiceOsc.stop(now + 0.58);
+
+      // 3) Subtle settled happy micro-chirp at the end of the sigh
+      const settle1 = ctx.createOscillator();
+      const settleGain = ctx.createGain();
+      settle1.type = 'sine';
+      settle1.frequency.setValueAtTime(392, now + 0.55);
+      settle1.frequency.setValueAtTime(523.25, now + 0.61);
+      settleGain.gain.setValueAtTime(0.0001, now + 0.55);
+      settleGain.gain.linearRampToValueAtTime(peakGain * 0.42, now + 0.57);
+      settleGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.71);
+      settle1.connect(settleGain);
+      settleGain.connect(ctx.destination);
+      settle1.start(now + 0.55);
+      settle1.stop(now + 0.72);
+    } catch {
+      // Ignore audio scheduling errors
+    }
+  };
+
+  if (ctx.state === 'suspended') {
+    void ctx.resume().then(fireSigh).catch(() => {});
+  } else {
+    fireSigh();
+  }
+}
+
 /** Cute surprised 8-bit wiggle chirp when picking up & dragging Sensei-AI. */
 export function playDragWiggle(level: SoundLevel): void {
-  playSequence(
-    [
-      { freq: 587.33, startOffset: 0, duration: 0.055, wave: 'square' },
-      { freq: 783.99, startOffset: 0.055, duration: 0.055, wave: 'square' },
-      { freq: 659.25, startOffset: 0.11, duration: 0.07, wave: 'square' },
-    ],
-    level
-  );
+  playRobotProtestPhrase(level, 0);
 }
 
 /** Bouncy 8-bit landing plop when dropping Sensei-AI onto a new spot. */
 export function playDropLand(level: SoundLevel): void {
-  playSequence(
-    [
-      { freq: 440.0, startOffset: 0, duration: 0.06, wave: 'triangle' },
-      { freq: 659.25, startOffset: 0.055, duration: 0.09, wave: 'triangle' },
-    ],
-    level
-  );
+  playRobotSighRelief(level);
 }
 
 /** Rapid fluttering 8-bit ninja-star disc spin SFX as the envelope rockets toward the screen. */

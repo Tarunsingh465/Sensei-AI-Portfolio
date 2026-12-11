@@ -596,19 +596,19 @@
   ],
   "bot": {
     "name": "Sensei-AI",
-    "greeting": "Hi! I'm Sensei-AI, Tarun's interactive pixel guide. Ask me about TYRION-2.0, his turbofan RUL and DL-IDS projects, his skills, research interests, or experience.",
+    "greeting": "Hey there! I'm Sensei-AI, Tarun's interactive guide. Ask me anything about Tarun, his 17 AI/ML & engineering projects, internships, or Computer Science concepts — and if you're curious about his anime or Japanese learning journey, just ask!",
     "idleThoughts": [
       "Ask about TYRION-2.0!",
-      "I'm Sensei-AI — click me!",
-      "Explore Tarun's research",
-      "Want Tarun's resume summary?",
+      "Drag me for an AI joke!",
+      "Explore Tarun's 17 projects",
+      "Want a CS or ML breakdown?",
       "Ask about Turbofan RUL!"
     ],
     "starterPrompts": [
-      "Tell me about TYRION-2.0 and its evaluation results.",
-      "What are Tarun's research interests?",
-      "What did Tarun work on at AlphaInfo Lab and Alfido Tech?",
-      "Summarize Tarun's featured ML, Vision, and Security projects."
+      "Walk me through TYRION-2.0 and Tarun's flagship AI projects.",
+      "What did Tarun build at AlphaInfo Lab and Alfido Tech?",
+      "Explain RAG or Conformal Prediction in simple terms.",
+      "Tell me about Tarun's anime & Japanese learning journey!"
     ]
   }
 }
