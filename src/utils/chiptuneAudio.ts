@@ -1,6 +1,6 @@
 export type SoundLevel = 'mute' | 'low' | 'medium' | 'high';
 
-const STORAGE_KEY = 'sensei_ai_sound_level';
+const STORAGE_KEY = 'sensei_ai_sound_level_v2';
 
 const GAIN_MAP: Record<SoundLevel, number> = {
   mute: 0,
@@ -25,7 +25,7 @@ function getAudioContext(): AudioContext | null {
 }
 
 export function loadSavedSoundLevel(): SoundLevel {
-  if (typeof window === 'undefined') return 'medium';
+  if (typeof window === 'undefined') return 'low';
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === 'mute' || saved === 'low' || saved === 'medium' || saved === 'high') {
@@ -34,7 +34,7 @@ export function loadSavedSoundLevel(): SoundLevel {
   } catch {
     // Ignore storage errors in restricted environments
   }
-  return 'medium';
+  return 'low';
 }
 
 export function saveSoundLevel(level: SoundLevel): void {

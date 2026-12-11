@@ -224,11 +224,11 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
   const [phase, setPhase] = useState<PortalPhase>('walking');
   const [sceneReady, setSceneReady] = useState<boolean>(false);
   const [progressPct, setProgressPct] = useState<number>(0);
-  const [autoWalk, setAutoWalk] = useState<boolean>(true);
+  const [autoWalk, setAutoWalk] = useState<boolean>(false);
   const [gyroState, setGyroState] = useState<'idle' | 'active' | 'needs-permission'>('idle');
 
   const phaseRef = useRef<PortalPhase>('walking');
-  const autoWalkRef = useRef<boolean>(true);
+  const autoWalkRef = useRef<boolean>(false);
   const touchHoldRef = useRef<{ forward: boolean; backward: boolean }>({
     forward: false,
     backward: false,
@@ -1134,20 +1134,20 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           }}
         />
 
-        {/* Minimal Top Bar with Nature Sound Selector & Skip */}
+        {/* Minimal Top Bar with Nature Sound Selector & Skip (Clean on Phone, Tablet & Desktop) */}
         <div
-          className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 px-4 py-3.5 sm:px-8 sm:py-5 transition-opacity duration-500 ${
+          className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:gap-3 sm:px-8 sm:py-5 transition-opacity duration-500 ${
             showPortalBloom ? 'opacity-0' : 'opacity-100'
           }`}
         >
           <div
-            className="rounded-2xl border border-white/20 px-3.5 py-2 text-left shadow-xl backdrop-blur-sm sm:px-4"
+            className="min-w-0 rounded-2xl border border-white/20 px-3 py-1.5 text-left shadow-xl backdrop-blur-sm sm:px-4 sm:py-2"
             style={{ backgroundColor: 'rgba(18, 14, 13, 0.72)' }}
           >
-            <p className="text-[10px] font-semibold tracking-[0.2em] text-[#FF9AD5] uppercase">
-              Kyoto Mountain Path · 桜の参道
+            <p className="truncate text-[9.5px] font-semibold tracking-[0.18em] text-[#FF9AD5] uppercase sm:text-[10px]">
+              Tarun&apos;s Entrance · 桜の参道
             </p>
-            <p className="font-display mt-0.5 text-sm font-semibold text-white">
+            <p className="font-display mt-0.5 truncate text-xs font-semibold text-white sm:text-sm">
               Tarun&apos;s Portfolio{' '}
               <span className="hidden ml-1.5 text-xs font-normal text-[#f5dce4]/85 sm:inline">
                 タルンのポートフォリオ
@@ -1155,12 +1155,12 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
             </p>
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <AmbientMusicControl variant="popover" forceDark />
             <button
               type="button"
               onClick={handleSkip}
-              className="min-h-[40px] rounded-xl border border-white/25 px-3.5 py-2 text-xs font-semibold tracking-wide text-white whitespace-nowrap transition-all hover:border-[#ff9ad5] hover:bg-[#ff9ad5] hover:text-[#0B1020] sm:px-4"
+              className="min-h-[40px] rounded-xl border border-white/25 px-3 py-2 text-xs font-semibold tracking-wide text-white whitespace-nowrap transition-all hover:border-[#ff9ad5] hover:bg-[#ff9ad5] hover:text-[#0B1020] sm:px-4"
               style={{ backgroundColor: 'rgba(18, 14, 13, 0.78)' }}
             >
               Skip →
@@ -1168,19 +1168,57 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </div>
         </div>
 
-        {/* Clean Responsive Bottom Navigation Dock + Mobile/Tablet Forward/Back Arrows & Gyro */}
+        {/* Clean Responsive Bottom Navigation Dock + Floating "Scroll to enter" Cue Above Dock */}
         <div
-          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-3 pb-4 sm:px-5 sm:pb-6 transition-all duration-500 ${
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2.5 px-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-5 sm:pb-6 transition-all duration-500 ${
             showPortalBloom ? 'translate-y-6 opacity-0' : 'translate-y-0 opacity-100'
           }`}
         >
+          {/* Clean "Scroll to enter" Prompt Above Bottom Dock (Torii Gate Stays 100% Clear) */}
           <div
-            className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-white/20 px-3.5 py-3 text-white shadow-2xl backdrop-blur-md sm:px-5 sm:py-3.5"
-            style={{ backgroundColor: 'rgba(16, 13, 12, 0.82)' }}
+            className={`transition-all duration-500 ${
+              progressPct < 2 && !autoWalk
+                ? 'translate-y-0 opacity-100'
+                : 'pointer-events-none translate-y-2 opacity-0'
+            }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div
+              className="inline-flex items-center gap-2.5 rounded-full border border-[#FF9AD5]/55 px-4 py-2 text-xs font-bold tracking-wide text-white shadow-[0_8px_28px_rgba(10,8,8,0.55)] backdrop-blur-md sm:px-5 sm:py-2.5 sm:text-[13px]"
+              style={{ backgroundColor: 'rgba(16, 12, 13, 0.84)' }}
+            >
+              {/* Laptop / Desktop Mouse Scroll Cue */}
+              <span
+                aria-hidden="true"
+                className="hidden h-5 w-3.5 items-start justify-center rounded-full border border-[#FF9AD5] p-0.5 md:inline-flex"
+              >
+                <span className="h-1.5 w-1 animate-bounce rounded-full bg-[#FF9AD5]" />
+              </span>
+              <span className="hidden md:inline">
+                Scroll to enter{' '}
+                <span className="font-medium text-[#f5dce4]/80">· or press Walk In</span>
+              </span>
+
+              {/* Phone & Tablet Swipe / Tap Cue */}
+              <span
+                aria-hidden="true"
+                className="inline-flex animate-bounce text-sm font-black text-[#FF9AD5] md:hidden"
+              >
+                ↑
+              </span>
+              <span className="inline md:hidden">
+                Scroll / Swipe up to enter{' '}
+                <span className="font-medium text-[#f5dce4]/80">· or tap Walk In</span>
+              </span>
+            </div>
+          </div>
+
+          <div
+            className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-white/20 px-3 py-2.5 text-white shadow-2xl backdrop-blur-md sm:px-5 sm:py-3.5"
+            style={{ backgroundColor: 'rgba(16, 13, 12, 0.84)' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-2.5">
               {/* Desktop hint */}
-              <div className="hidden items-center gap-1.5 text-xs text-white/90 md:flex">
+              <div className="hidden items-center gap-1.5 text-xs text-white/90 lg:flex">
                 <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 font-semibold text-[#fce5ec]">
                   Scroll
                 </span>
@@ -1188,15 +1226,15 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                 <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 font-semibold text-[#fce5ec]">
                   ↑ ↓
                 </span>
-                <span className="ml-0.5 text-white/85">speed or rewind · Move mouse to look</span>
+                <span className="ml-0.5 text-white/85">to walk · Move mouse to look</span>
               </div>
 
-              {/* Mobile & Tablet Touchscreen Forward / Backward Arrows + Gyro Look */}
-              <div className="flex flex-1 items-center justify-between gap-2 md:flex-initial">
-                <div className="flex items-center gap-2">
+              {/* Laptop, Tablet & Phone Controls: Back / Forward + Optional Walk In Button + Gyro */}
+              <div className="flex flex-1 items-center justify-between gap-2 lg:flex-initial">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <button
                     type="button"
-                    aria-label="Step backward down the mountain path"
+                    aria-label="Step backward down the path"
                     onPointerDown={() => {
                       touchHoldRef.current.backward = true;
                       setAutoWalk(false);
@@ -1211,15 +1249,15 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                       touchHoldRef.current.backward = false;
                     }}
                     onClick={() => stepJumpRef.current?.(-0.075)}
-                    className="inline-flex h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-bold text-white active:scale-95 hover:border-[#FF9AD5] hover:bg-[#FF9AD5] hover:text-[#0B1020]"
+                    className="inline-flex h-[42px] min-w-[42px] items-center justify-center gap-1 rounded-xl border border-white/25 bg-white/10 px-2.5 text-xs font-bold text-white active:scale-95 hover:border-[#FF9AD5] hover:bg-[#FF9AD5] hover:text-[#0B1020] sm:h-[44px] sm:px-3"
                   >
                     <span aria-hidden="true">↓</span>
-                    <span>Back</span>
+                    <span className="hidden xs:inline sm:inline">Back</span>
                   </button>
 
                   <button
                     type="button"
-                    aria-label="Walk forward up the mountain path"
+                    aria-label="Step forward up the path"
                     onPointerDown={() => {
                       touchHoldRef.current.forward = true;
                       unlockAudioOnGesture();
@@ -1235,21 +1273,21 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                       touchHoldRef.current.forward = false;
                     }}
                     onClick={() => stepJumpRef.current?.(0.075)}
-                    className="inline-flex h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-[#FF9AD5]/70 bg-[#FF9AD5]/20 px-3.5 text-xs font-bold text-[#FFE6F4] active:scale-95 hover:bg-[#FF9AD5] hover:text-[#0B1020]"
+                    className="inline-flex h-[42px] min-w-[42px] items-center justify-center gap-1 rounded-xl border border-[#FF9AD5]/65 bg-[#FF9AD5]/15 px-3 text-xs font-bold text-[#FFE6F4] active:scale-95 hover:bg-[#FF9AD5] hover:text-[#0B1020] sm:h-[44px] sm:px-3.5"
                   >
-                    <span>Forward</span>
+                    <span>Step</span>
                     <span aria-hidden="true">↑</span>
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   {gyroState === 'needs-permission' && (
                     <button
                       type="button"
                       onClick={() => void handleRequestGyroPermission()}
-                      className="inline-flex h-[44px] items-center justify-center rounded-xl border border-[#60A5FA]/60 bg-[#60A5FA]/15 px-3 text-xs font-bold text-[#DBEAFE] whitespace-nowrap hover:bg-[#60A5FA] hover:text-[#0B1020]"
+                      className="inline-flex h-[42px] items-center justify-center rounded-xl border border-[#60A5FA]/60 bg-[#60A5FA]/15 px-2.5 text-xs font-bold text-[#DBEAFE] whitespace-nowrap hover:bg-[#60A5FA] hover:text-[#0B1020] sm:h-[44px] sm:px-3"
                     >
-                      Tilt Look
+                      Tilt
                     </button>
                   )}
 
@@ -1260,26 +1298,27 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                       void japaneseAmbientAudio.start();
                       setAutoWalk((v) => !v);
                     }}
-                    className={`inline-flex h-[44px] items-center justify-center rounded-xl px-3.5 text-xs font-bold whitespace-nowrap transition-all ${
+                    className={`inline-flex h-[42px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap transition-all active:scale-95 sm:h-[44px] sm:px-4 ${
                       autoWalk
-                        ? 'bg-[#ff9ad5] text-[#0B1020] shadow-[0_0_16px_rgba(255,154,213,0.42)]'
-                        : 'border border-white/25 bg-white/10 text-white hover:border-[#ff9ad5]'
+                        ? 'border border-white/30 bg-white/15 text-white hover:border-[#ff9ad5]'
+                        : 'bg-[#ff9ad5] text-[#0B1020] shadow-[0_0_18px_rgba(255,154,213,0.45)] hover:bg-[#ffb6e0]'
                     }`}
                   >
-                    {autoWalk ? 'Pause' : 'Auto Walk'}
+                    <span aria-hidden="true">{autoWalk ? '❚❚' : '▶'}</span>
+                    <span>{autoWalk ? 'Pause' : 'Walk In'}</span>
                   </button>
                 </div>
               </div>
             </div>
 
             {/* Mountain Summit Ascent Progress Bar */}
-            <div className="mt-2.5 flex items-center gap-3">
+            <div className="mt-2.5 flex items-center gap-2.5 sm:gap-3">
               <span className="truncate text-[11px] font-medium tracking-wide text-[#f4d8e2]/90">
-                {progressPct < 18
-                  ? 'Ascending Kyoto Sakura Trail'
+                {progressPct < 2 && !autoWalk
+                  ? 'Ready at Entrance · Scroll or Walk In'
                   : progressPct < 72
                     ? "Tarun's Portfolio · タルンのポートフォリオ"
-                    : 'Mountain Summit Torii Gate'}
+                    : 'Entering Torii Gate'}
               </span>
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
                 <div
@@ -1290,7 +1329,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                   }}
                 />
               </div>
-              <span className="w-12 text-right font-mono-num text-[11px] font-semibold text-white/90">
+              <span className="w-10 text-right font-mono-num text-[11px] font-semibold text-white/90 sm:w-12">
                 {progressPct < 98 ? `${progressPct}%` : 'Gate'}
               </span>
             </div>

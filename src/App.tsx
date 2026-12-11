@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import bundledProfile from '../profile_report.json';
 import { AboutSenseiPage } from './components/AboutSenseiPage';
+import { CommandPalette } from './components/CommandPalette';
 import { ExperienceSection } from './components/ExperienceSection';
 import { Footer } from './components/Footer';
 import { Header, type ThemeMode } from './components/Header';
@@ -93,6 +94,19 @@ export const App: React.FC = () => {
 
   const [botOpen, setBotOpen] = useState<boolean>(false);
   const [externalBotPrompt, setExternalBotPrompt] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
+
+  // Global Ctrl+K / Cmd+K shortcut to toggle Quick Command Palette
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Sync dark mode class + color-scheme cleanly
   useEffect(() => {
@@ -322,6 +336,13 @@ export const App: React.FC = () => {
     setBotOpen(true);
   }, []);
 
+  const handleAskBotPrompt = useCallback((prompt?: string) => {
+    if (prompt && prompt.trim()) {
+      setExternalBotPrompt(prompt.trim());
+    }
+    setBotOpen(true);
+  }, []);
+
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <a
@@ -356,6 +377,7 @@ export const App: React.FC = () => {
         onToggleMotion={() => setMotionOn((m) => !m)}
         onOpenAboutPage={handleOpenAboutPage}
         onReplayIntro={handleReplayIntro}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
         onNavigate={handleNavigate}
       />
 
@@ -382,6 +404,7 @@ export const App: React.FC = () => {
             onBack={handleBackFromCaseStudy}
             onSelectProject={handleSelectProject}
             onAskBotAboutProject={handleAskBotAboutProject}
+            onAskBotPrompt={handleAskBotPrompt}
           />
         ) : (
           <div className="pixel-reveal">
@@ -456,6 +479,19 @@ export const App: React.FC = () => {
       )}
 
       <OfflineIndicator />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        profile={profile}
+        isDark={isDark}
+        onSelectProject={handleSelectProject}
+        onNavigate={handleNavigate}
+        onOpenAboutPage={handleOpenAboutPage}
+        onToggleTheme={handleToggleTheme}
+        onReplayIntro={handleReplayIntro}
+        onAskBot={handleAskBotPrompt}
+      />
 
       <SenseiBot
         config={profile.bot}

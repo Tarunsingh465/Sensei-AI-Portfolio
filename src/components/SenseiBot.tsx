@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ROBOT_SPRITES, TOKENS } from '../data/glyphs';
+import {
+  LONG_DRAG_TARUN_COMPLAINTS,
+  LONG_DRAG_TARUN_RELIEF_JOKES,
+  SHORT_AI_RELIEF_JOKES,
+  ShuffledJokeDeck,
+} from '../data/robotReliefJokes';
 import type { BotConfig } from '../types/profile';
 import {
   loadSavedSoundLevel,
@@ -39,6 +45,7 @@ const SPRITE_COLORS: Record<string, string> = {
   P: TOKENS.paper,
   B: TOKENS.blue,
   M: TOKENS.mint,
+  C: TOKENS.tear,
 };
 
 const SOUND_LEVELS: { id: SoundLevel; label: string }[] = [
@@ -48,26 +55,8 @@ const SOUND_LEVELS: { id: SoundLevel; label: string }[] = [
   { id: 'high', label: 'High' },
 ];
 
-const AI_DRAG_JOKES = [
-  'Why did the neural network go to therapy? It had way too many deep issues and kept getting stuck in local minima!',
-  'Why did the Data Scientist break up with the bar chart? Zero correlation — and it was clearly seeing other distributions!',
-  'Why did the overfitted model bomb its job interview? It memorized every practice question and panicked the second one word changed!',
-  'How do you know an AI model is bluffing? It delivers a totally made-up answer with 99.8% confidence!',
-  'Why did the SQL query sit alone at the coffee shop? Because it could not find anyone to INNER JOIN!',
-  'Why do Data Scientists never get lost hiking? They always follow the steepest gradient descent downhill!',
-  'Why did the Random Forest win employee of the month? When one decision tree messed up, 99 others politely outvoted it!',
-  'Why was the outlier politely asked to leave the Data Science party? It was acting way too far from the mean!',
-  'Why did the RAG chatbot carry a backpack full of sticky notes? So it could cite its sources instead of hallucinating!',
-  'What do you call a Machine Learning model that will not stop rambling? An over-trained transformer missing its stop token!',
-];
-
-const SIGH_RELIEF_NOTES = [
-  '*robo-sigh* Phewww... okay, my gradients survived that ride!',
-  '*exhales steam* Phew! Put me down gently next time, please!',
-  '*happy robo-sigh* Ahhh, solid ground! Zero NaNs on impact.',
-  '*venting relief* Phewww! My attention heads finally stopped spinning.',
-  '*soft robo-sigh* Crisis averted — loss converged back to 0.0!',
-];
+const LONG_DRAG_TEASE_MS = 10_000;
+const RELIEF_CLOUD_HOLD_MS = 4_000;
 
 function renderFormattedText(text: string): React.ReactNode {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
@@ -124,8 +113,8 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
   const [soundLevel, setSoundLevel] = useState<SoundLevel>(() => loadSavedSoundLevel());
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [dragJoke, setDragJoke] = useState('');
-  const [sighNote, setSighNote] = useState('');
+  const [isCrying, setIsCrying] = useState(false);
+  const [cloudMessage, setCloudMessage] = useState('');
   const [spriteFrame, setSpriteFrame] = useState<SpriteFrame>('idle');
   const [facingLeft, setFacingLeft] = useState(false);
   const [thought, setThought] = useState<string>('');
@@ -183,12 +172,20 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     lastClientX: 0,
   });
   const suppressClickRef = useRef(false);
-  const dragQuipIdxRef = useRef(0);
-  const dropQuipIdxRef = useRef(0);
+  const shortReliefDeckRef = useRef<ShuffledJokeDeck>(new ShuffledJokeDeck(SHORT_AI_RELIEF_JOKES));
+  const longComplaintDeckRef = useRef<ShuffledJokeDeck>(
+    new ShuffledJokeDeck(LONG_DRAG_TARUN_COMPLAINTS)
+  );
+  const longReliefDeckRef = useRef<ShuffledJokeDeck>(
+    new ShuffledJokeDeck(LONG_DRAG_TARUN_RELIEF_JOKES)
+  );
+  const longDragTriggeredRef = useRef(false);
+  const longDragTimerRef = useRef<number | null>(null);
+  const sniffleTimerRef = useRef<number | null>(null);
   const reactionTimerRef = useRef<number | null>(null);
 
   const isActuallyRoaming =
-    roamingEnabled && motionOn && !isOpen && !isHovered && !isDragging;
+    roamingEnabled && motionOn && !isOpen && !isHovered && !isDragging && !isCrying;
 
   useEffect(() => {
     const unlock = () => unlockAudioOnGesture();
@@ -205,6 +202,8 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       abortRef.current?.abort();
       stopRobotDragProtest();
       if (reactionTimerRef.current) window.clearTimeout(reactionTimerRef.current);
+      if (longDragTimerRef.current) window.clearTimeout(longDragTimerRef.current);
+      if (sniffleTimerRef.current) window.clearTimeout(sniffleTimerRef.current);
     };
   }, []);
 
@@ -254,7 +253,20 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     return () => window.removeEventListener('resize', clampToViewport);
   }, []);
 
+  // Animate crying teardrops frame-by-frame whenever Sensei-AI is crying (>10s teasing drag)
   useEffect(() => {
+    if (!isCrying) return;
+    setSpriteFrame('cryingA');
+    let toggle = false;
+    const id = window.setInterval(() => {
+      toggle = !toggle;
+      setSpriteFrame(toggle ? 'cryingB' : 'cryingA');
+    }, 260);
+    return () => window.clearInterval(id);
+  }, [isCrying]);
+
+  useEffect(() => {
+    if (isCrying) return;
     if (isDragging) {
       setSpriteFrame('dragged');
       return;
@@ -401,24 +413,40 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     if (!dm.startedDrag && Math.hypot(dx, dy) >= 6) {
       dm.startedDrag = true;
       suppressClickRef.current = true;
+      longDragTriggeredRef.current = false;
       setIsDragging(true);
+      setIsCrying(false);
       setSpriteFrame('dragged');
-      setSighNote('');
+      // No thought cloud during normal short drags (<10s) — only cute protesting robot sounds
+      setCloudMessage('');
       if (reactionTimerRef.current) {
         window.clearTimeout(reactionTimerRef.current);
         reactionTimerRef.current = null;
       }
-      const joke = AI_DRAG_JOKES[dragQuipIdxRef.current % AI_DRAG_JOKES.length];
-      dragQuipIdxRef.current += 1;
-      setDragJoke(joke);
+      if (sniffleTimerRef.current) {
+        window.clearTimeout(sniffleTimerRef.current);
+        sniffleTimerRef.current = null;
+      }
+      if (longDragTimerRef.current) {
+        window.clearTimeout(longDragTimerRef.current);
+      }
+      // After 10 seconds of continuous dragging, trigger crying pixel sprite + Tarun complaint cloud
+      longDragTimerRef.current = window.setTimeout(() => {
+        if (!dragMetaRef.current.startedDrag) return;
+        longDragTriggeredRef.current = true;
+        setIsCrying(true);
+        setCloudMessage(longComplaintDeckRef.current.next());
+      }, LONG_DRAG_TEASE_MS);
+
       startRobotDragProtest(() => soundLevelRef.current);
     }
 
     if (dm.startedDrag) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
+      const bottomPad = vw < 1024 ? 156 : 104;
       const nextX = Math.min(Math.max(10, dm.origX + dx), Math.max(10, vw - 84));
-      const nextY = Math.min(Math.max(76, dm.origY + dy), Math.max(76, vh - 104));
+      const nextY = Math.min(Math.max(76, dm.origY + dy), Math.max(76, vh - bottomPad));
       if (Math.abs(e.clientX - dm.lastClientX) > 2) {
         setFacingLeft(e.clientX < dm.lastClientX);
         dm.lastClientX = e.clientX;
@@ -442,8 +470,14 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
 
     if (dm.startedDrag) {
       dm.startedDrag = false;
+      const wasLongDrag = longDragTriggeredRef.current;
+      longDragTriggeredRef.current = false;
+      if (longDragTimerRef.current) {
+        window.clearTimeout(longDragTimerRef.current);
+        longDragTimerRef.current = null;
+      }
+
       setIsDragging(false);
-      setSpriteFrame('happy');
       stopRobotDragProtest();
       playRobotSighRelief(soundLevelRef.current);
       triggerNeuronWave({
@@ -452,16 +486,29 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
         variant: 'widget',
         accent: '#FF9AD5',
       });
-      const relief = SIGH_RELIEF_NOTES[dropQuipIdxRef.current % SIGH_RELIEF_NOTES.length];
-      dropQuipIdxRef.current += 1;
-      setSighNote(relief);
+
+      if (wasLongDrag) {
+        // Keep crying sniffle briefly after long >10s tease, then dry tears into happy face
+        setCloudMessage(longReliefDeckRef.current.next());
+        if (sniffleTimerRef.current) window.clearTimeout(sniffleTimerRef.current);
+        sniffleTimerRef.current = window.setTimeout(() => {
+          setIsCrying(false);
+          setSpriteFrame('happy');
+        }, 1600);
+      } else {
+        setIsCrying(false);
+        setSpriteFrame('happy');
+        setCloudMessage(shortReliefDeckRef.current.next());
+      }
+
       if (reactionTimerRef.current) window.clearTimeout(reactionTimerRef.current);
-      // Hold full AI joke + relieved sigh caption briefly so visitors can finish reading comfortably
+      // Display the fluffy thought cloud sigh-of-relief joke cleanly for 4 seconds
       reactionTimerRef.current = window.setTimeout(() => {
-        setDragJoke('');
-        setSighNote('');
+        setCloudMessage('');
+        setIsCrying(false);
         setSpriteFrame('idle');
-      }, 4600);
+      }, RELIEF_CLOUD_HOLD_MS);
+
       window.setTimeout(() => {
         suppressClickRef.current = false;
       }, 80);
@@ -676,11 +723,12 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           ? 'Vol: Med'
           : 'Vol: High';
 
-  const idleBubbleText = isHovered ? `Chat or drag ${config.name}!` : thought;
-  const showThoughtCloud = Boolean(dragJoke);
+  const idleBubbleText =
+    isDragging || cloudMessage ? '' : isHovered ? `Chat or drag ${config.name}!` : thought;
+  const showThoughtCloud = Boolean(cloudMessage);
   const alignCloudRight =
-    pos.x > (typeof window !== 'undefined' ? window.innerWidth * 0.52 : 520);
-  const placeCloudBelow = pos.y < 210;
+    pos.x > (typeof window !== 'undefined' ? window.innerWidth * 0.5 : 420);
+  const placeCloudBelow = pos.y < 180;
 
   return (
     <div data-sensei-bot="true">
@@ -692,16 +740,16 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           }}
           className="fixed top-0 left-0 z-[75] select-none will-change-transform"
         >
-          {/* Full AI & Data Science Joke Fluffy Thought Cloud (when dragging & held briefly with sigh on drop) */}
+          {/* Compact Fluffy Thought Cloud: 4s Sigh-of-Relief Jokes on Drop OR >10s Crying Tarun Complaint */}
           {showThoughtCloud ? (
             <div
               role="status"
               aria-live="polite"
-              className={`pointer-events-none absolute z-[78] w-[268px] sm:w-[310px] ${
+              className={`pointer-events-none absolute z-[78] w-[246px] max-w-[calc(100vw-24px)] sm:w-[274px] ${
                 alignCloudRight ? 'right-0' : 'left-0'
-              } ${placeCloudBelow ? 'top-[106px]' : 'bottom-[88px]'}`}
+              } ${placeCloudBelow ? 'top-[102px]' : 'bottom-[86px]'}`}
             >
-              {/* Trailing Thought Cloud Dots Connecting to Robot */}
+              {/* Trailing Thought Cloud Dots (when cloud flips below robot near top edge) */}
               {placeCloudBelow && (
                 <div
                   aria-hidden="true"
@@ -710,63 +758,45 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                   }`}
                 >
                   <span className="block h-2 w-2 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[1px_1px_0_#FF9AD5]" />
-                  <span className="block h-3.5 w-3.5 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]" />
+                  <span className="block h-3 w-3 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]" />
                 </div>
               )}
 
-              {/* Sculpted Thought Cloud Body */}
+              {/* Sculpted Fluffy Thought Cloud */}
               <div
                 className={`relative rounded-[28px] border-2 border-[var(--border-strong)] px-4 py-3 text-left whitespace-normal break-words shadow-[4px_4px_0_#FF9AD5] transition-colors duration-200 ${
-                  isDragging
-                    ? 'bg-[#0B1020] text-[#FFF7FB] dark:bg-[#131932]'
+                  isCrying
+                    ? 'bg-[#0B1020] text-[#E6F4FF] dark:bg-[#131D38]'
                     : 'bg-[var(--surface)] text-[var(--ink)]'
                 }`}
               >
-                {/* Decorative top cloud puffs */}
+                {/* Decorative Cloud Puffs */}
                 <span
                   aria-hidden="true"
-                  className={`absolute -top-2.5 left-7 h-5 w-10 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
-                    isDragging ? 'bg-[#0B1020] dark:bg-[#131932]' : 'bg-[var(--surface)]'
+                  className={`absolute -top-2.5 left-6 h-5 w-9 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
+                    isCrying ? 'bg-[#0B1020] dark:bg-[#131D38]' : 'bg-[var(--surface)]'
                   }`}
                 />
                 <span
                   aria-hidden="true"
-                  className={`absolute -top-3.5 left-16 h-6 w-14 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
-                    isDragging ? 'bg-[#0B1020] dark:bg-[#131932]' : 'bg-[var(--surface)]'
+                  className={`absolute -top-3.5 left-14 h-6 w-14 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
+                    isCrying ? 'bg-[#0B1020] dark:bg-[#131D38]' : 'bg-[var(--surface)]'
                   }`}
                 />
                 <span
                   aria-hidden="true"
-                  className={`absolute -top-2 right-8 h-4 w-9 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
-                    isDragging ? 'bg-[#0B1020] dark:bg-[#131932]' : 'bg-[var(--surface)]'
+                  className={`absolute -top-2 right-7 h-4 w-9 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
+                    isCrying ? 'bg-[#0B1020] dark:bg-[#131D38]' : 'bg-[var(--surface)]'
                   }`}
                 />
 
-                {/* Expressive Robot Noise Header */}
-                <div className="relative z-10 mb-1.5 flex items-center justify-between gap-2">
-                  <span
-                    className={`text-[11px] font-extrabold tracking-wider uppercase ${
-                      isDragging ? 'text-[#FF9AD5]' : 'text-[var(--rose)]'
-                    }`}
-                  >
-                    {isDragging ? '♪ BEEP-BWEEP! PUT ME DOWN!' : '☁ WHEW... AI JOKE DELIVERED'}
-                  </span>
-                </div>
-
-                {/* Clear Full AI & Data Science Joke (Zero Truncation) */}
-                <p className="relative z-10 text-[13.5px] leading-snug font-semibold">
-                  {dragJoke}
+                {/* Cute Short Relief or >10s Crying Complaint Joke */}
+                <p className="relative z-10 text-[13.5px] leading-snug font-bold">
+                  {cloudMessage}
                 </p>
-
-                {/* Post-Drop Robotic Sigh of Relief Footer */}
-                {!isDragging && sighNote && (
-                  <p className="relative z-10 mt-2 border-t border-[var(--border-strong)]/20 pt-1.5 text-[12px] leading-snug font-bold italic text-[var(--ink-muted)]">
-                    {sighNote}
-                  </p>
-                )}
               </div>
 
-              {/* Trailing Thought Cloud Dots Below Cloud Pointing to Robot */}
+              {/* Trailing Thought Cloud Dots Connecting Down to Robot */}
               {!placeCloudBelow && (
                 <div
                   aria-hidden="true"
@@ -774,7 +804,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                     alignCloudRight ? 'items-end' : 'items-start'
                   }`}
                 >
-                  <span className="block h-3.5 w-3.5 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]" />
+                  <span className="block h-3 w-3 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]" />
                   <span className="block h-2 w-2 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[1px_1px_0_#FF9AD5]" />
                 </div>
               )}
@@ -783,7 +813,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
             idleBubbleText && (
               <div
                 role="status"
-                className={`pointer-events-none absolute -top-12 max-w-[270px] truncate whitespace-nowrap rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--ink)] shadow-[3px_3px_0_#FF9AD5] ${
+                className={`pointer-events-none absolute -top-12 max-w-[min(250px,calc(100vw-24px))] truncate whitespace-nowrap rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--ink)] shadow-[3px_3px_0_#FF9AD5] ${
                   alignCloudRight ? 'right-0' : 'left-0'
                 }`}
               >
@@ -804,14 +834,30 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               onMouseLeave={() => setIsHovered(false)}
               aria-label={`Open or drag ${config.name}, Tarun's AI portfolio guide`}
               title="Click to chat, or drag me anywhere!"
-              className={`group relative flex h-[68px] w-[68px] touch-none items-center justify-center rounded-2xl border-2 border-[var(--border-strong)] p-1.5 transition-transform duration-150 ${
-                isDragging
-                  ? 'scale-110 bg-[#FFD6EE] shadow-[7px_7px_0_var(--shadow-ink)] dark:bg-[#35224A]'
-                  : 'bg-[var(--surface)] shadow-[4px_4px_0_var(--shadow-ink)] hover:scale-105 hover:bg-[var(--sodium-soft)] hover:shadow-[4px_4px_0_#FF9AD5]'
+              className={`group relative flex h-[64px] w-[64px] touch-none items-center justify-center rounded-2xl border-2 border-[var(--border-strong)] p-1.5 transition-transform duration-150 sm:h-[68px] sm:w-[68px] ${
+                isCrying
+                  ? 'scale-110 border-[#5CC8FF] bg-[#DBEAFE] shadow-[6px_6px_0_#2370E8] dark:bg-[#17284B]'
+                  : isDragging
+                    ? 'scale-110 bg-[#FFD6EE] shadow-[7px_7px_0_var(--shadow-ink)] dark:bg-[#35224A]'
+                    : 'bg-[var(--surface)] shadow-[4px_4px_0_var(--shadow-ink)] hover:scale-105 hover:bg-[var(--sodium-soft)] hover:shadow-[4px_4px_0_#FF9AD5]'
               }`}
             >
-              <div className={isDragging ? 'bot-drag-wiggle' : 'bot-bob'}>
-                <PixelRobotSprite frame={spriteFrame} size={48} flipX={facingLeft} />
+              {/* Animated sparkling pixel teardrops overflowing while crying (>10s drag) */}
+              {isCrying && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-1 top-5 h-2 w-2 animate-bounce rounded-xs bg-[#5CC8FF] shadow-[0_0_6px_#5CC8FF]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-1 top-6 h-2 w-2 animate-bounce rounded-xs bg-[#2370E8] shadow-[0_0_6px_#5CC8FF]"
+                    style={{ animationDelay: '130ms' }}
+                  />
+                </>
+              )}
+              <div className={isDragging || isCrying ? 'bot-drag-wiggle' : 'bot-bob'}>
+                <PixelRobotSprite frame={spriteFrame} size={46} flipX={facingLeft} />
               </div>
               <span className="sr-only">Chat with or drag {config.name}</span>
             </button>

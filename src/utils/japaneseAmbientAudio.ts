@@ -47,9 +47,9 @@ export const JAPANESE_TUNES: JapaneseTuneMeta[] = [
 ];
 
 const LS_TUNE_KEY = 'tarun-ambient-tune-v3';
-const LS_VOL_KEY = 'tarun-ambient-volume-v2';
+const LS_VOL_KEY = 'tarun-ambient-volume-v3';
 const LS_MUTED_KEY = 'tarun-ambient-muted-v2';
-const DEFAULT_VOLUME = 0.22; // Low ambient default on the continuous sound bar
+const DEFAULT_VOLUME = 0.18; // Gentle low ambient default on the continuous sound bar
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));

@@ -12,6 +12,7 @@ export const TOKENS = {
   lavender: '#7C5CE6',
   coral: '#E11D48',
   mint: '#22C98A',
+  tear: '#5CC8FF',
 } as const;
 
 export const TRACK_PALETTE = [
@@ -165,6 +166,34 @@ export const ROBOT_SPRITES = {
     '..KKKKKKKK..',
     '..K......K..',
     '.KK......KK.',
+    '............',
+  ],
+  cryingA: [
+    '.....CC.....',
+    '.....SS.....',
+    'K.KKKKKKKK.K',
+    'KKSSSSSSSSKK',
+    '.KSKKKKKKSK.',
+    '.KSKCKKCKSK.',
+    '.KSKCKKCKSK.',
+    '.KSSCKKCSSK.',
+    '..KKBKKBKK..',
+    '..KC....CK..',
+    '.KK......KK.',
+    '............',
+  ],
+  cryingB: [
+    '.....BB.....',
+    '.....SS.....',
+    'K.KKKKKKKK.K',
+    'KKSSSSSSSSKK',
+    '.KSKKKKKKSK.',
+    '.KSKPKKPKSK.',
+    '.KSKCKKCKSK.',
+    '.KSSBKKBSSK.',
+    '..KKCKKCKK..',
+    '..K.C..C.K..',
+    '.KK.B..B.KK.',
     '............',
   ],
   throwPose: [

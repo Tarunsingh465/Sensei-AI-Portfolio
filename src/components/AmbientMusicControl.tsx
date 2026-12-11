@@ -246,7 +246,7 @@ export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
         <div
           role="dialog"
           aria-label="Choose Japanese ambient soundscape and volume"
-          className={`absolute right-0 mt-2.5 w-[312px] rounded-2xl border-2 p-4 shadow-2xl z-[160] ${
+          className={`absolute -right-14 mt-2.5 w-[min(312px,calc(100vw-24px))] rounded-2xl border-2 p-3.5 shadow-2xl z-[160] sm:right-0 sm:p-4 ${
             forceDark
               ? 'border-[#3A5085] bg-[#0B1020]/96 text-[#F6F2F8]'
               : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[5px_5px_0_var(--shadow-ink)]'

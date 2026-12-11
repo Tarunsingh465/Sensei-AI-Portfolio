@@ -2,6 +2,7 @@ import React from 'react';
 import { PROJECT_VISUALS } from '../data/projectVisuals';
 import type { FeaturedProject } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import { InteractivePipelineDiagram } from './InteractivePipelineDiagram';
 import type { SakuraMode } from './PixelOverlays';
 import { PixelSakuraBranch } from './SakuraArt';
 
@@ -15,6 +16,7 @@ interface ProjectCaseStudyProps {
   onBack: () => void;
   onSelectProject: (project: FeaturedProject) => void;
   onAskBotAboutProject: (project: FeaturedProject) => void;
+  onAskBotPrompt?: (prompt: string) => void;
 }
 
 export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
@@ -27,6 +29,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
   onBack,
   onSelectProject,
   onAskBotAboutProject,
+  onAskBotPrompt,
 }) => {
   const currentIdx = allProjects.findIndex((p) => p.id === project.id);
   const prevProject = currentIdx > 0 ? allProjects[currentIdx - 1] : null;
@@ -149,6 +152,14 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Interactive Clickable System Architecture Pipeline */}
+        <InteractivePipelineDiagram
+          projectId={project.id}
+          projectTitle={project.title}
+          botName={botName}
+          onAskBotAboutStage={onAskBotPrompt}
+        />
 
         {/* Highlights + Stack Grid */}
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">

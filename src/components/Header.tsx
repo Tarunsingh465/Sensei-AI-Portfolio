@@ -21,6 +21,7 @@ interface HeaderProps {
   onToggleMotion: () => void;
   onOpenAboutPage: () => void;
   onReplayIntro: () => void;
+  onOpenCommandPalette: () => void;
   onNavigate: (target: string) => void;
 }
 
@@ -204,7 +205,7 @@ const InteractiveToriiBrand: React.FC<{
           ? 'transform 110ms cubic-bezier(0.16, 1, 0.3, 1)'
           : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1)',
       }}
-      className="group relative flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl px-1.5 py-1 text-left whitespace-nowrap will-change-transform focus-visible:outline-none"
+      className="group relative flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-1 py-1 text-left whitespace-nowrap will-change-transform focus-visible:outline-none sm:gap-2.5 sm:px-1.5"
     >
       <MinimalGlowingToriiIcon isDark={isDark} active={isFlipped} />
 
@@ -215,7 +216,7 @@ const InteractiveToriiBrand: React.FC<{
       >
         {/* English Cinzel Classical Engraved Display Layer */}
         <span
-          className={`col-start-1 row-start-1 font-cinzel-brand bg-clip-text text-[18.5px] font-bold tracking-[0.065em] text-transparent transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:text-[20.5px] ${
+          className={`col-start-1 row-start-1 font-cinzel-brand bg-clip-text text-[16.5px] font-bold tracking-[0.055em] text-transparent transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:text-[20.5px] sm:tracking-[0.065em] ${
             isDark
               ? 'bg-gradient-to-r from-[#FFF8FC] via-[#FFE2F2] to-[#FBD38D] drop-shadow-[0_0_10px_rgba(255,154,213,0.22)]'
               : 'bg-gradient-to-r from-[#0A0A0A] via-[#3A1632] to-[#9E217E]'
@@ -279,6 +280,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleMotion,
   onOpenAboutPage,
   onReplayIntro,
+  onOpenCommandPalette,
   onNavigate,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -346,8 +348,35 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Sound Control + Light/Dark Switch + Free PWA Install + Primary CTA */}
-          <div className="flex shrink-0 items-center gap-2">
+          {/* Zone 3: Quick Search (Ctrl+K) + Sound Control + Light/Dark Switch + Free PWA Install + Primary CTA */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              aria-label="Quick search portfolio (Ctrl+K)"
+              title="Quick search (Ctrl+K / ⌘K)"
+              className="hidden h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-2.5 font-display text-xs font-bold text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020] sm:inline-flex"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="text-[var(--rose)] dark:text-[#FF9AD5]"
+              >
+                <circle cx="11" cy="11" r="7.5" />
+                <path d="m20 20-3.8-3.8" />
+              </svg>
+              <kbd className="hidden rounded border border-current/30 px-1 py-0.5 font-mono-num text-[10px] leading-none font-extrabold xl:inline">
+                Ctrl K
+              </kbd>
+            </button>
+
             <AmbientMusicControl variant="popover" />
 
             <button
@@ -596,6 +625,17 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Utility & Offline Install Actions */}
               <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenCommandPalette();
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-[#FF9AD5]/70 bg-[#23193C] px-4 py-2 font-display text-sm font-bold text-[#FF9AD5] transition-colors hover:bg-[#FF9AD5] hover:text-[#0B1020]"
+                >
+                  <span>Quick Search</span>
+                  <span className="font-mono-num text-[11px] opacity-80">Ctrl+K</span>
+                </button>
                 <PWAInstallButton />
                 <button
                   type="button"
