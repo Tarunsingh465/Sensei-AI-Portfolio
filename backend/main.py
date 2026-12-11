@@ -5,8 +5,9 @@ Parity-matched Python FastAPI backend exposing the exact same REST & SSE contrac
 as the live preview server:
   - GET  /api/health
   - GET  /api/profile
-  - POST /api/chat     (Fast free-tier Gemini 3.1 Flash Lite + caching + rate limiting + SSE)
-  - POST /api/contact  (Pydantic-validated inquiry submission)
+  - POST /api/chat           (Fast free-tier Gemini 3.5 Flash Lite + caching + rate limiting + SSE)
+  - POST /api/contact/polish (Consent-first AI draft polisher for the contact box)
+  - POST /api/contact        (Pydantic-validated inquiry submission)
 
 Run locally:
   pip install -r backend/requirements.txt
@@ -37,7 +38,7 @@ load_dotenv()
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PROFILE_PATH = ROOT_DIR / "profile_report.json"
-CHAT_MODEL = "gemini-3.1-flash-lite"
+CHAT_MODEL = "gemini-3.5-flash-lite"
 
 CACHE_TTL_SEC = 3600
 CACHE_MAX_ENTRIES = 150
@@ -79,11 +80,18 @@ class ChatResponse(BaseModel):
     model: str
 
 
+class PolishRequest(BaseModel):
+    draft: str = Field(..., min_length=10, max_length=2000)
+    topic: str = Field(default="General Inquiry", max_length=80)
+    name: str = Field(default="", max_length=80)
+
+
 class ContactRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
     email: EmailStr
     topic: str = Field(default="General Inquiry", max_length=80)
     message: str = Field(..., min_length=10, max_length=2000)
+    website: str = Field(default="", max_length=100)
 
 
 class ContactResponse(BaseModel):
@@ -115,15 +123,14 @@ def build_compact_system_instruction(profile: dict) -> str:
     tiers = profile.get("skillTiers", [])
 
     lines = [
-        "You are Sensei-AI, a fast, friendly pixel-robot guide on Tarun's portfolio website.",
+        "You are Sensei-AI, Tarun's smart, personable AI mentor and interactive assistant on his portfolio website.",
         "Rules:",
-        '1. ALWAYS refer to the portfolio owner as "Tarun" (never use his last name unless explicitly asked for his full name).',
-        "2. Be super concise and snappy: 2-3 short sentences (or up to 5 brief one-line '- ' bullets), under ~75 words unless asked for deep detail.",
-        "3. Write clean plain text only — do not use Markdown bold asterisks (**) or headings (#).",
-        "4. Answer strictly from the verified facts below; never invent links, metrics, or credentials.",
-        "5. Tarun has NO published research papers yet. Present his 5 Research Interests strictly as undergraduate study/exploration.",
-        "6. Clearly distinguish advanced mathematical study topics (Newton's Method, Lagrangian Duality, Semidefinite Programming, Submodular Optimization, DPPs) from work experience.",
-        "7. If a detail is not listed, say so briefly and point to Tarun's downloadable Resume PDF or Contact form.",
+        '1. ALWAYS refer to the portfolio owner as "Tarun" (only use "Tarun Singh" if explicitly asked).',
+        "2. Focus primarily on Tarun's 17 projects, internships, education, skills, and CS/AI/ML concepts. Do NOT mention Kyoto or Japan unless the user explicitly asks about Japan, anime, Japanese language, or hobbies.",
+        "3. Match the user's tone (professional for recruiters, playful for casual visitors). If someone is rude, kindly say we are here to spread love, not hate, and crack a quick lighthearted joke.",
+        "4. Write clean plain text only — no Markdown bold asterisks (**) or headings (#). Aim for 60-120 words.",
+        "5. Answer strictly from verified facts below; Tarun has 0 published research papers yet, and advanced optimization topics are mathematical study areas, not commercial experience.",
+        "6. Reply in English by default; switch to natural Japanese script only when explicitly asked to speak Japanese.",
         "",
         f"OWNER: Tarun (full name only if asked: {meta.get('displayName', 'Tarun Singh')})",
         f"EDUCATION: {meta.get('degree', '')}, {meta.get('institution', '')}, Graduation {meta.get('graduationYear', '')}, CGPA {meta.get('cgpa', '')}",
@@ -332,15 +339,64 @@ async def chat_with_sensei_ai(payload: ChatRequest, request: Request):
         ) from exc
 
 
+@app.post("/api/contact/polish")
+async def polish_contact_draft(payload: PolishRequest, request: Request) -> dict[str, str]:
+    ip = request.client.host if request.client else "local"
+    allowed, wait_sec = check_rate_limit(ip)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Please wait {wait_sec}s before polishing another draft.",
+        )
+
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="GEMINI_API_KEY is not configured in the server environment.",
+        )
+
+    client = genai.Client(api_key=api_key)
+    prompt = f"Topic: {payload.topic}\nVisitor: {payload.name}\nDraft:\n{payload.draft.strip()}"
+    config = types.GenerateContentConfig(
+        system_instruction=(
+            "Rewrite ONLY the visitor's contact message draft into a clean, natural, polite message "
+            "addressed to Tarun. Preserve their exact intent and facts without inventing new details. "
+            "Return plain text body only (no subject line, no markdown, no surrounding quotes)."
+        ),
+        thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.MINIMAL),
+    )
+    try:
+        response = client.models.generate_content(model=CHAT_MODEL, contents=prompt, config=config)
+        polished = (response.text or "").strip()
+        if not polished:
+            raise HTTPException(status_code=502, detail="Model returned an empty polish response.")
+        return {"polished": polished[:2000], "model": CHAT_MODEL}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Could not reach Gemini right now.") from exc
+
+
 @app.post("/api/contact", response_model=ContactResponse, status_code=201)
 async def submit_contact(payload: ContactRequest) -> ContactResponse:
     inquiry_id = f"INQ-{hex(int(time.time() * 1000))[2:].upper()}"
     received_at = datetime.now(timezone.utc).isoformat()
+    if payload.website.strip():
+        return ContactResponse(
+            ok=True,
+            id=inquiry_id,
+            receivedAt=received_at,
+            message="Thank you! Your message has been received.",
+        )
+
+    clean_name = re.sub(r"[\r\n\x00-\x1f]+", " ", payload.name).strip()
+    clean_topic = re.sub(r"[\r\n\x00-\x1f]+", " ", payload.topic).strip() or "General Inquiry"
     record = {
         "id": inquiry_id,
-        "name": payload.name.strip(),
+        "name": clean_name,
         "email": str(payload.email),
-        "topic": payload.topic.strip() or "General Inquiry",
+        "topic": clean_topic,
         "message": payload.message.strip(),
         "receivedAt": received_at,
     }

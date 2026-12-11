@@ -472,7 +472,7 @@ export const App: React.FC = () => {
             triggerNeuronWaveFromEvent(e, 'page', '#FF9AD5');
             window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
           }}
-          className="fixed bottom-18 left-4 z-40 min-h-[42px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sakura)] px-3.5 py-2 font-display text-sm font-extrabold text-[#0B1020] shadow-[3px_3px_0_var(--shadow-ink)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)] lg:bottom-5 lg:left-5"
+          className="fixed bottom-[calc(68px+env(safe-area-inset-bottom,0px))] left-4 z-40 min-h-[44px] touch-manipulation rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sakura)] px-3.5 py-2 font-display text-sm font-extrabold text-[#0B1020] shadow-[3px_3px_0_var(--shadow-ink)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)] lg:bottom-5 lg:left-5"
         >
           ↑ Top
         </button>

@@ -88,7 +88,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             <a
               href={githubUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="btn-secondary btn-sm self-start md:self-auto"
             >
               All Repositories on GitHub ↗
@@ -131,7 +131,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       Industrial Knowledge RAG &amp; Decision Support System
                     </p>
                     <p className="t-body mt-3.5">
-                      Hybrid RAG platform pairing Gemini 3,072-dim embeddings, Pinecone, BM25 fusion, and verified abstention guardrails.
+                      {flagship.summary}
                     </p>
 
                     <div className="bento-well mt-4 grid grid-cols-2 gap-4 p-4">
@@ -169,7 +169,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     <a
                       href={flagship.githubUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="btn-pink"
                     >
                       GitHub ↗
@@ -241,7 +241,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       <a
                         href={project.githubUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="link-clean text-[15px]"
                       >
                         GitHub ↗
@@ -351,13 +351,13 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               </button>
             </div>
           ) : (
-            <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-7 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
               {visibleArchiveProjects.map((proj) => {
                 const isOpen = expandedArchive.includes(proj.number);
                 return (
                   <div
                     key={proj.number}
-                    className={`bento-card bento-card-interactive flex flex-col justify-between p-5 ${
+                    className={`bento-card bento-card-interactive flex h-full flex-col justify-between p-5 ${
                       isOpen ? 'bg-[var(--sodium-soft)]' : 'bg-[var(--surface)]'
                     }`}
                   >
@@ -370,7 +370,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                           <a
                             href={proj.githubUrl}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="link-clean text-sm"
                           >
                             GitHub ↗

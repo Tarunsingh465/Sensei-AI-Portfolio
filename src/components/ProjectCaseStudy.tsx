@@ -143,7 +143,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
                 <a
                   href={project.githubUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="btn-pink"
                 >
                   View on GitHub ↗
@@ -234,8 +234,8 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
         </div>
 
         {/* Prev / Next Navigation */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t-2 border-[var(--border-strong)] pt-6">
-          <div>
+        <div className="mt-8 flex flex-col justify-between gap-4 border-t-2 border-[var(--border-strong)] pt-6 sm:flex-row sm:items-center">
+          <div className="min-w-0">
             {prevProject && (
               <button
                 type="button"
@@ -243,13 +243,13 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
                   triggerNeuronWaveFromEvent(e, 'page', '#FF9AD5');
                   onSelectProject(prevProject);
                 }}
-                className="link-clean text-[16px]"
+                className="link-clean text-left text-[15px] sm:text-[16px]"
               >
                 ← {prevProject.number}. {prevProject.title}
               </button>
             )}
           </div>
-          <div>
+          <div className="min-w-0 sm:text-right">
             {nextProject && (
               <button
                 type="button"
@@ -257,7 +257,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
                   triggerNeuronWaveFromEvent(e, 'page', '#FF9AD5');
                   onSelectProject(nextProject);
                 }}
-                className="link-clean text-[16px]"
+                className="link-clean text-left text-[15px] sm:text-right sm:text-[16px]"
               >
                 {nextProject.number}. {nextProject.title} →
               </button>

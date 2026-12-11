@@ -18,29 +18,29 @@
     "publishedPapersCount": 0,
     "heroCaption": "AI / Machine Learning, Generative AI & Data Science Engineering",
     "heroSubLines": [
-      "Building grounded RAG systems, predictive time-series models,",
-      "and FastAPI inference pipelines rooted in mathematics and optimization."
+      "Building grounded RAG systems, calibrated forecasting models,",
+      "and FastAPI inference services backed by mathematics and statistics."
     ]
   },
   "about": {
-    "headline": "AI/ML and Generative AI at the core, Data Science as the practical foundation, and Mathematics & Optimization as the technical depth.",
+    "headline": "Grounded in mathematics and statistics, focused on building reliable AI/ML, Generative AI, and Data Science systems.",
     "paragraphs": [
-      "I am Tarun, a B.Tech Computer Science (Data Science) student at the Institute of Engineering and Science, IPS Academy Indore (Expected Graduation: 2027, CGPA: 8.3). My work spans hybrid Retrieval-Augmented Generation systems, predictive maintenance ensembles, deep learning intrusion detection, and FastAPI backends.",
-      "Across my roles as a Software Engineer Trainee at AlphaInfo Lab and Data Science Intern at Alfido Tech, I focus on turning mathematical foundations and statistical analysis into clean, unit-tested Python modules and reproducible models. While I have not published formal research papers yet, I actively study convex optimization, uncertainty quantification, and explainable deep learning alongside my engineering projects."
+      "I am Tarun, a B.Tech Computer Science (Data Science) student at the Institute of Engineering and Science, IPS Academy Indore (Class of 2027, CGPA 8.3). My projects focus on practical engineering problems—hybrid Retrieval-Augmented Generation with abstention checks, calibrated remaining-useful-life forecasting, deep learning intrusion detection, and FastAPI inference services.",
+      "Through my roles as a Software Engineer Trainee at AlphaInfo Lab and Data Science Intern at Alfido Tech, I work on translating linear algebra, probability, and statistical analysis into clean, unit-tested Python code and reproducible models. I have not published formal research papers yet, and I treat convex optimization, uncertainty quantification, and explainable deep learning as ongoing undergraduate study alongside hands-on engineering."
     ]
   },
   "stats": [
-    { "value": "17", "label": "Projects across GenAI, ML, NLP, Vision & Backend" },
-    { "value": "05", "label": "Featured flagship AI & engineering systems" },
+    { "value": "17", "label": "End-to-end builds across GenAI, ML, NLP, Vision & APIs" },
+    { "value": "05", "label": "Flagship AI & systems case studies" },
     { "value": "8.3", "label": "B.Tech CS (Data Science) CGPA · IPS Academy" },
-    { "value": "2027", "label": "Expected graduation year" },
+    { "value": "2027", "label": "Expected B.Tech graduation" },
     { "value": "1100+", "label": "Day Duolingo streak (learning Japanese)" }
   ],
   "skillTiers": [
     {
       "id": "primary",
       "tierLabel": "Core Specializations · Primary",
-      "tierDescription": "Primary engineering and modeling domains backed directly by deployed systems, internships, and end-to-end projects.",
+      "tierDescription": "Core modeling and engineering areas backed directly by internships, evaluations, and deployed systems.",
       "categories": [
         {
           "id": "ai-ml",
@@ -48,7 +48,7 @@
           "badge": "Primary",
           "title": "AI & Machine Learning",
           "trackColor": "#D873B3",
-          "summary": "End-to-end tabular modeling, anomaly detection, ensemble benchmarking, and rigorous evaluation pipelines.",
+          "summary": "Leakage-free tabular pipelines, ensemble benchmarking, anomaly detection, and disciplined metric evaluation.",
           "groups": [
             { "heading": "Machine Learning", "items": ["Supervised Learning", "Unsupervised Learning", "Classification", "Regression", "Clustering", "Ensemble Learning"] },
             { "heading": "Advanced ML", "items": ["Anomaly Detection", "Feature Engineering", "Feature Selection", "Imbalanced Learning"] },
@@ -64,7 +64,7 @@
           "badge": "Primary",
           "title": "Deep Learning",
           "trackColor": "#A98BF7",
-          "summary": "Neural network architectures across sequence modeling, attention mechanisms, autoencoders, and transfer learning.",
+          "summary": "Sequence models, attention blocks, representation autoencoders, and transfer learning in PyTorch and TensorFlow.",
           "groups": [
             { "heading": "Neural Network Fundamentals", "items": ["Perceptrons", "Forward Propagation", "Backpropagation", "Activation Functions", "Loss Functions"] },
             { "heading": "Architectures", "items": ["ANN", "CNN", "RNN", "LSTM", "GRU", "Autoencoders"] },
@@ -79,7 +79,7 @@
           "badge": "Primary",
           "title": "Generative AI & NLP",
           "trackColor": "#2BA676",
-          "summary": "Production RAG architectures with hybrid retrieval, reranking, structured outputs, guardrails, and verified abstention.",
+          "summary": "Grounded RAG pipelines with dense-lexical retrieval, rank fusion, structured outputs, and abstention checks.",
           "groups": [
             { "heading": "LLMs", "items": ["Large Language Models", "Transformer Architecture", "LLM Integration"] },
             { "heading": "RAG Systems", "items": ["Document Ingestion", "Chunking", "Embeddings", "Semantic Search", "Hybrid Retrieval", "Reranking", "Retrieval Evaluation"] },
@@ -94,7 +94,7 @@
           "badge": "Primary",
           "title": "Data Science & Analytics",
           "trackColor": "#2370E8",
-          "summary": "Statistical exploration, outlier and segment analysis, feature engineering, and business visualization.",
+          "summary": "Exploratory data analysis, distributional checks, outlier diagnosis, feature engineering, and clear reporting.",
           "groups": [
             { "heading": "Data Preparation", "items": ["Data Cleaning", "Data Transformation", "Missing Value Handling", "Outlier Detection"] },
             { "heading": "Exploratory Analysis", "items": ["EDA", "Univariate Analysis", "Bivariate Analysis", "Multivariate Analysis"] },
@@ -109,7 +109,7 @@
     {
       "id": "foundation",
       "tierLabel": "Core Specializations · Foundation",
-      "tierDescription": "Mathematical and optimization depth underlying modeling, numerical computation, and ongoing theoretical study.",
+      "tierDescription": "Mathematical, statistical, and optimization foundations supporting numerical computing and ongoing study.",
       "categories": [
         {
           "id": "math-stats",
@@ -117,7 +117,7 @@
           "badge": "Foundation",
           "title": "Mathematics, Statistics & Probability",
           "trackColor": "#F3ACF0",
-          "summary": "Vectorized linear algebra, statistical inference, probability theory, and numerical stability.",
+          "summary": "Vectorized linear algebra, probability theory, hypothesis testing, and numerically stable computation.",
           "groups": [
             { "heading": "Linear Algebra", "items": ["Vectors", "Matrices", "Matrix Multiplication", "Eigenvalues", "Eigenvectors", "Matrix Decomposition", "Norms", "Linear Transformations"] },
             { "heading": "Calculus", "items": ["Limits", "Differentiation", "Partial Derivatives", "Gradients", "Chain Rule"] },
@@ -133,7 +133,7 @@
           "badge": "Foundation",
           "title": "Optimization",
           "trackColor": "#22C98A",
-          "summary": "Gradient-based and convex optimization methods, alongside advanced topics pursued as areas of mathematical study.",
+          "summary": "Gradient and convex optimization fundamentals, plus advanced optimization theory studied independently.",
           "studyDisclaimer": "Advanced topics such as Newton's Method, Lagrangian Duality, Semidefinite Programming, Submodular Optimization, and Determinantal Point Processes (DPPs) are presented as areas of mathematical study rather than commercial project experience.",
           "groups": [
             { "heading": "Classical Optimization", "items": ["Linear Programming", "Quadratic Programming", "Discrete Optimization"] },
@@ -148,7 +148,7 @@
     {
       "id": "supporting",
       "tierLabel": "Supporting Specializations",
-      "tierDescription": "Applied computer vision and backend infrastructure capabilities supporting model serving, explainability, and deployment.",
+      "tierDescription": "Applied computer vision and backend infrastructure used to serve, explain, and containerize ML workflows.",
       "categories": [
         {
           "id": "computer-vision",
@@ -156,7 +156,7 @@
           "badge": "Supporting",
           "title": "Computer Vision",
           "trackColor": "#A98BF7",
-          "summary": "CNN-based visual recognition, transfer learning, and Grad-CAM explainability.",
+          "summary": "Convolutional image modeling, transfer learning, and Grad-CAM spatial attribution in PyTorch and OpenCV.",
           "groups": [
             { "heading": "Core Capabilities", "items": ["Image Processing", "Image Classification", "CNN-Based Vision Models", "Transfer Learning", "Object Detection Fundamentals", "Grad-CAM and Explainable Vision"] },
             { "heading": "Tools", "items": ["OpenCV", "PyTorch"] }
@@ -168,7 +168,7 @@
           "badge": "Supporting",
           "title": "AI Engineering & Data Infrastructure",
           "trackColor": "#2370E8",
-          "summary": "FastAPI inference services, relational and vector databases, containerization, and retrieval pipelines.",
+          "summary": "Typed FastAPI inference APIs, relational and vector stores, Redis caching, and Dockerized deployment.",
           "groups": [
             { "heading": "Programming", "items": ["Python", "SQL", "OOP", "Asynchronous Programming"] },
             { "heading": "Backend Engineering", "items": ["REST APIs", "FastAPI", "Flask", "Pydantic"] },
@@ -189,22 +189,22 @@
       "category": "Generative AI · RAG",
       "track": "llm",
       "status": "Deployed · Flagship Project",
-      "summary": "Production hybrid RAG and decision-support platform combining 3,072-dimensional Gemini embeddings, Pinecone, CPU-based BM25, Reciprocal Rank Fusion, and verified abstention guardrails.",
+      "summary": "Hybrid RAG decision-support system pairing 3,072-dim Gemini embeddings, Pinecone, CPU-based BM25, Reciprocal Rank Fusion, and explicit abstention guardrails.",
       "highlights": [
-        "Built a Generative AI (RAG) pipeline with 500–1,500-character chunking and dual indexing using 3,072-dimensional Gemini embeddings and Pinecone.",
-        "Developed hybrid retrieval using Pinecone, CPU-based BM25, and Reciprocal Rank Fusion (RRF, k = 60) with relevance thresholds and inline citations.",
-        "Evaluated 50 questions across 10 documents (35/15 split), achieving 11/11 retrieval success and 4/4 correct abstentions.",
-        "Validated with 53/53 passing tests, 1,000-resample bootstrap analysis, and zero duplicate IDs across 255 indexed records.",
-        "Deployed Streamlit frontend on Community Cloud and Dockerized FastAPI backend on Render with Supabase PostgreSQL."
+        "Designed a structured RAG ingestion pipeline with 500–1,500-character chunking and dual indexing via 3,072-dimensional Gemini embeddings and Pinecone.",
+        "Combined dense vector lookup (Pinecone) with lexical BM25 through Reciprocal Rank Fusion (RRF, k = 60), relevance cutoffs, and inline source citations.",
+        "Evaluated on 50 questions across 10 documents (35/15 split), recording 11/11 retrieval hits and 4/4 accurate abstentions on unsupported queries.",
+        "Verified reliability with 53/53 passing tests, 1,000-resample bootstrap analysis, and zero duplicate IDs across 255 indexed chunks.",
+        "Shipped a Streamlit interface on Community Cloud backed by a Dockerized FastAPI service on Render and Supabase PostgreSQL."
       ],
       "metrics": [
-        "11/11 retrieval success & 4/4 correct abstentions (50-question eval across 10 documents)",
-        "53/53 automated tests passing with 1,000-resample bootstrap validation",
-        "Zero duplicate IDs across 255 records with 3,072-dim Gemini embeddings + BM25 RRF (k = 60)"
+        "11/11 retrieval success & 4/4 accurate abstentions across a 50-question, 10-document evaluation set",
+        "53/53 automated tests passing alongside 1,000-resample bootstrap stability checks",
+        "Zero duplicate IDs across 255 indexed records using 3,072-dim Gemini embeddings + BM25 RRF (k = 60)"
       ],
       "stack": ["Generative AI", "RAG", "Gemini Embeddings", "Pinecone", "BM25", "Reciprocal Rank Fusion", "FastAPI", "Streamlit", "Docker", "Supabase PostgreSQL"],
       "githubUrl": "https://github.com/Tarunsingh465",
-      "hasLiveDemoNote": "Deployed on Streamlit Community Cloud + Render FastAPI backend (see GitHub profile for live links)"
+      "hasLiveDemoNote": "Deployed via Streamlit Community Cloud + Render FastAPI backend (links on GitHub)"
     },
     {
       "id": "turbofan-rul",
@@ -213,17 +213,17 @@
       "category": "Machine Learning · Time-Series",
       "track": "ml",
       "status": "Featured Project",
-      "summary": "End-to-end Remaining Useful Life (RUL) forecasting pipeline on NASA's C-MAPSS turbofan benchmark with multi-regime normalization, deep/tabular ensembling, and conformal uncertainty quantification.",
+      "summary": "Remaining Useful Life (RUL) forecasting pipeline on NASA C-MAPSS featuring 6-regime sensor normalization, hybrid ensembling, and conformal uncertainty bounds.",
       "highlights": [
-        "Built an end-to-end RUL prediction pipeline on NASA's C-MAPSS dataset (4 sub-datasets, 709+ engines, 21 sensors), achieving 11–13 cycle RMSE and 2–5 cycle error within 30 cycles of failure across all datasets.",
-        "Engineered 6-regime sensor normalization (validated via silhouette score) with strict engine-level train/test splitting; benchmarked an ensemble of XGBoost, HistGradientBoosting, LSTM, and CNN-LSTM-Attention selected per dataset.",
-        "Implemented uncertainty quantification via conformalized quantile regression, improving interval coverage from 0.54 to 0.89, plus a risk-adjusted variant cutting unsafe late predictions by 35%.",
-        "Validated distributional assumptions and deployed a Streamlit dashboard with FastAPI inference for fleet health monitoring."
+        "Built an end-to-end RUL pipeline across all 4 NASA C-MAPSS sub-datasets (709+ engines, 21 sensors), reaching 11–13 cycle RMSE and 2–5 cycle error within 30 cycles of failure.",
+        "Applied silhouette-validated 6-regime sensor normalization with strict engine-level train/test splits to prevent leakage; benchmarked XGBoost, HistGradientBoosting, LSTM, and CNN-LSTM-Attention per subset.",
+        "Added conformalized quantile regression to lift prediction interval coverage from 0.54 to 0.89, plus a risk-adjusted objective reducing unsafe late predictions by 35%.",
+        "Checked distributional assumptions and packaged a Streamlit fleet-health dashboard served by FastAPI."
       ],
       "metrics": [
         "11–13 cycle RMSE across all 4 NASA C-MAPSS sub-datasets (709+ engines, 21 sensors)",
-        "2–5 cycle error within the critical 30-cycle window before failure",
-        "Conformal quantile coverage improved from 0.54 to 0.89; 35% fewer unsafe late predictions"
+        "2–5 cycle error within the critical 30-cycle pre-failure window",
+        "Conformal interval coverage raised from 0.54 to 0.89; 35% fewer unsafe late predictions"
       ],
       "stack": ["NASA C-MAPSS", "XGBoost", "HistGradientBoosting", "LSTM", "CNN-LSTM-Attention", "Conformal Quantile Regression", "FastAPI", "Streamlit"],
       "githubUrl": "https://github.com/Tarunsingh465"
@@ -235,16 +235,16 @@
       "category": "Deep Learning · Network Security",
       "track": "vision",
       "status": "Featured Project",
-      "summary": "Autonomous Deep Learning Intrusion Detection & Prevention System (DL-IDS) combining supervised multi-class attack detection, consensus zero-day anomaly scoring, SHAP explainability, and tiered containment playbooks.",
+      "summary": "Deep Learning IDS/IPS combining multi-class attack classification, 3-model zero-day anomaly consensus, SHAP explanations, and tiered containment playbooks.",
       "highlights": [
-        "Engineered an autonomous IDS/IPS on the CIC-IDS2017 dataset (78 network flow features covering multi-class attack vectors including DDoS, PortScan, and Infiltration) combining Deep Learning classification with automated label normalization.",
-        "Designed an unsupervised Zero-Day Anomaly Detection Engine combining a Deep Autoencoder, Isolation Forest, and One-Class SVM with consensus voting to flag novel exploits.",
-        "Integrated SHAP explainability, IP reputation tracking, and automated containment playbooks with tiered enforcement (Monitor → Temp Ban → Block)."
+        "Built a supervised IDS/IPS on CIC-IDS2017 (78 network flow features covering DDoS, PortScan, Infiltration, and benign traffic) with automated label normalization.",
+        "Added an unsupervised zero-day detection layer pairing a Deep Autoencoder, Isolation Forest, and One-Class SVM via consensus voting to flag unseen traffic patterns.",
+        "Integrated SHAP feature attribution, IP reputation tracking, and tiered response playbooks (Monitor → Temp Ban → Block)."
       ],
       "metrics": [
-        "78 CIC-IDS2017 network flow features across multi-class attack vectors (DDoS, PortScan, Infiltration)",
-        "3-model consensus zero-day engine: Deep Autoencoder + Isolation Forest + One-Class SVM",
-        "Automated tiered containment playbooks: Monitor → Temp Ban → Block"
+        "78 CIC-IDS2017 flow features spanning multi-class attack vectors (DDoS, PortScan, Infiltration)",
+        "3-model zero-day consensus: Deep Autoencoder + Isolation Forest + One-Class SVM",
+        "Tiered containment playbooks: Monitor → Temp Ban → Block with SHAP attribution"
       ],
       "stack": ["Deep Learning", "Autoencoders", "Isolation Forest", "One-Class SVM", "SHAP", "CIC-IDS2017", "Network Security"],
       "githubUrl": "https://github.com/Tarunsingh465"
@@ -256,11 +256,11 @@
       "category": "Automation · Backend Engineering",
       "track": "data",
       "status": "Featured Project",
-      "summary": "Automated Python and Playwright workflow for inspecting IP reputation status, tracking listing history in SQLite, and streamlining blocklist delisting operations.",
+      "summary": "Python and Playwright automation workflow that audits IP reputation status, logs historical listing states in SQLite, and streamlines delisting submissions.",
       "highlights": [
-        "Built browser-driven IP reputation verification and automated delisting workflows using Python and Playwright.",
-        "Structured reputation checks and historical status logs inside SQLite to track IP listing state cleanly.",
-        "Designed modular automation routines focused on reliable IP reputation analysis and repeatable execution."
+        "Automated browser-based IP reputation checks and blocklist delisting workflows using Python and Playwright.",
+        "Stored listing snapshots and audit history in SQLite to monitor IP status transitions cleanly over time.",
+        "Structured modular, retry-aware routines designed for consistent, repeatable reputation analysis."
       ],
       "metrics": [],
       "stack": ["Python", "Playwright", "IP Reputation Analysis", "Automation", "SQLite"],
@@ -273,11 +273,11 @@
       "category": "Computer Vision · Explainable AI",
       "track": "vision",
       "status": "Featured Project",
-      "summary": "PyTorch DenseNet-121 multi-label chest radiograph classifier paired with Grad-CAM visual attribution maps for interpretable thoracic imaging analysis.",
+      "summary": "PyTorch DenseNet-121 multi-label chest X-ray classifier paired with Grad-CAM attribution maps to make convolutional predictions visually inspectable.",
       "highlights": [
-        "Implemented multi-label thoracic pathology classification in PyTorch leveraging transfer learning on DenseNet-121.",
-        "Integrated Grad-CAM visual heatmaps to highlight spatial regions driving convolutional predictions for model interpretability.",
-        "Structured image preprocessing and CNN evaluation routines for medical imaging analysis."
+        "Built a multi-label thoracic pathology classifier in PyTorch using transfer learning on a pretrained DenseNet-121 backbone.",
+        "Integrated Grad-CAM heatmaps to visualize the spatial regions influencing each convolutional prediction.",
+        "Structured repeatable radiograph preprocessing and evaluation routines for interpretable medical imaging study."
       ],
       "metrics": [],
       "stack": ["PyTorch", "DenseNet-121", "CNN", "Multi-label Classification", "Grad-CAM"],
@@ -292,55 +292,55 @@
         {
           "number": "06",
           "title": "Customer Churn Prediction",
-          "summary": "Customer retention analysis and supervised classification pipeline.",
+          "summary": "Supervised churn modeling focused on class-imbalance handling and precision-recall trade-offs.",
           "bullets": [
-            "Explored behavioral and account attributes to uncover key drivers behind customer attrition.",
-            "Built and evaluated supervised classification workflows with clean preprocessing and feature encoding.",
-            "Focused on precision-recall balance to surface high-risk accounts for retention analysis."
+            "Analyzed account tenure, usage, and service features to identify key attrition signals.",
+            "Built a clean Scikit-learn preprocessing and classification workflow with consistent feature encoding.",
+            "Prioritized precision-recall balance over raw accuracy to surface high-risk customers reliably."
           ],
           "stack": ["Python", "Scikit-learn", "Classification", "Feature Engineering"]
         },
         {
           "number": "07",
           "title": "Flight Price Prediction",
-          "summary": "Random Forest regression and predictive fare analytics.",
+          "summary": "Random Forest regression on 10,683 airline records achieving 0.872 R² on held-out test data.",
           "bullets": [
-            "Built a Random Forest Regression pipeline on 10,683 flight records across 12 airlines (80:20 held-out test split).",
-            "Achieved 0.872 R², INR 647 MAE, and INR 1,648 RMSE through temporal and route feature engineering.",
-            "Evaluated fare variability across carriers, stopovers, and departure windows."
+            "Trained a Random Forest pipeline on 10,683 flight records across 12 airlines using an 80:20 held-out test split.",
+            "Reached 0.872 R², INR 647 MAE, and INR 1,648 RMSE via temporal, stopover, and route feature engineering.",
+            "Compared fare dispersion across carriers, layover counts, and departure windows."
           ],
           "stack": ["Random Forest", "Regression", "Scikit-learn", "Pandas"]
         },
         {
           "number": "08",
           "title": "House Price Prediction",
-          "summary": "Regression-based property valuation workflow.",
+          "summary": "End-to-end tabular regression workflow benchmarking property valuation error metrics.",
           "bullets": [
-            "Cleaned property records, handled missing attributes, and engineered location and size features.",
-            "Trained and compared regression models using RMSE and MAE evaluation benchmarks.",
-            "Analyzed feature correlations to interpret primary property valuation drivers."
+            "Imputed missing property fields and engineered location, size, and structural features.",
+            "Benchmarked candidate regression models against RMSE and MAE validation metrics.",
+            "Audited feature correlations and collinearity to interpret key valuation drivers."
           ],
           "stack": ["Python", "Regression", "Scikit-learn", "EDA"]
         },
         {
           "number": "09",
           "title": "ML-Based Network Intrusion Detection System",
-          "summary": "CICIDS2017 Random Forest traffic classification system.",
+          "summary": "Classical Random Forest baseline on CIC-IDS2017 for multi-class network traffic classification.",
           "bullets": [
-            "Processed CICIDS2017 network traffic records and normalized attack labels for supervised learning.",
-            "Trained Random Forest classifiers to distinguish benign traffic from multi-class intrusion patterns.",
-            "Evaluated class-level precision, recall, and F1 performance across imbalanced attack categories."
+            "Cleaned CIC-IDS2017 flow logs and standardized attack labels for supervised classification.",
+            "Trained Random Forest baselines separating benign traffic from multi-class intrusion signatures.",
+            "Measured per-class precision, recall, and F1 across heavily imbalanced attack categories."
           ],
           "stack": ["CICIDS2017", "Random Forest", "Scikit-learn", "Network Security"]
         },
         {
           "number": "10",
           "title": "Industrial-RUL",
-          "summary": "Sensor-based remaining useful life prediction modeling.",
+          "summary": "Multivariate sensor degradation modeling for remaining equipment cycle estimation.",
           "bullets": [
-            "Engineered degradation indicators from multivariate industrial sensor time series.",
-            "Structured training and validation splits to estimate remaining equipment operating cycles cleanly.",
-            "Benchmarked tabular regression performance on sensor health trajectories."
+            "Derived rolling degradation indicators from multivariate industrial sensor time series.",
+            "Used clean unit-level validation splits to estimate remaining operating cycles without leakage.",
+            "Benchmarked tabular regression baselines across equipment health trajectories."
           ],
           "stack": ["Python", "Time-Series", "Regression", "Sensor Analytics"]
         }
@@ -353,22 +353,22 @@
         {
           "number": "11",
           "title": "BERT-Based Text Analysis",
-          "summary": "Transformer-based contextual text representation and analysis.",
+          "summary": "Contextual transformer embeddings for semantic similarity and text classification.",
           "bullets": [
-            "Applied pretrained BERT tokenization and contextual embeddings to capture semantic nuance beyond bag-of-words.",
-            "Structured transformer text encoding workflows for downstream classification and similarity analysis.",
-            "Evaluated contextual representation behavior across varied phrasing and sentence structures."
+            "Used pretrained BERT tokenization and contextual hidden states to capture meaning beyond bag-of-words.",
+            "Built reusable PyTorch / Hugging Face encoding workflows for similarity and classification tasks.",
+            "Evaluated representation stability across paraphrases and varied sentence structures."
           ],
           "stack": ["BERT", "Transformers", "Hugging Face", "PyTorch"]
         },
         {
           "number": "12",
           "title": "NLP Text Analysis / Movie Review Analysis",
-          "summary": "Text preprocessing, tokenization, and sentiment-oriented analysis.",
+          "summary": "Classical text preprocessing, vectorization, and sentiment modeling pipeline.",
           "bullets": [
-            "Built text cleaning, normalization, and tokenization pipelines for unstructured movie review corpora.",
-            "Transformed textual reviews into numerical feature representations for sentiment modeling.",
-            "Evaluated sentiment classification accuracy and inspected common linguistic edge cases."
+            "Built repeatable cleaning, normalization, and tokenization routines for unstructured movie reviews.",
+            "Converted review corpora into structured numerical representations for sentiment classification.",
+            "Evaluated model accuracy and inspected misclassified sarcasm and negation edge cases."
           ],
           "stack": ["NLP", "Tokenization", "Sentiment Analysis", "Python"]
         }
@@ -381,33 +381,33 @@
         {
           "number": "13",
           "title": "Red Wine Quality Analysis",
-          "summary": "Statistical analysis, correlation, and quality-related feature exploration.",
+          "summary": "Distributional analysis, correlation mapping, and physicochemical quality exploration.",
           "bullets": [
-            "Performed univariate, bivariate, and multivariate statistical exploration across physicochemical wine measurements.",
-            "Mapped feature covariance and correlation matrices to identify attributes most linked with quality ratings.",
-            "Visualized distributions and outlier patterns with Matplotlib and Seaborn."
+            "Ran univariate, bivariate, and multivariate checks across physicochemical wine measurements.",
+            "Mapped covariance and correlation structures to isolate features most aligned with quality scores.",
+            "Visualized skewness, distributions, and outliers using Matplotlib and Seaborn."
           ],
           "stack": ["Pandas", "NumPy", "SciPy", "Matplotlib", "Seaborn"]
         },
         {
           "number": "14",
           "title": "Google Play Store App Data Analysis",
-          "summary": "App ratings, reviews, categories, installs, and pricing analysis.",
+          "summary": "Catalog cleaning and category-level analysis of ratings, installs, and pricing tiers.",
           "bullets": [
-            "Cleaned noisy app store metadata including install brackets, pricing strings, and missing rating fields.",
-            "Analyzed rating distributions, review volumes, and install concentration across app categories.",
-            "Compared free vs. paid pricing tiers to highlight category-level market patterns."
+            "Normalized noisy app metadata including install brackets, currency strings, and missing ratings.",
+            "Analyzed rating distributions, review volume skew, and install concentration by category.",
+            "Contrasted free vs. paid pricing models to summarize category-level market patterns."
           ],
           "stack": ["EDA", "Pandas", "Data Cleaning", "Seaborn"]
         },
         {
           "number": "15",
           "title": "Chocolate Sales Analysis",
-          "summary": "Sales analytics, product performance, and Power BI visualization.",
+          "summary": "Transaction-level revenue analytics, segment comparisons, and Power BI reporting.",
           "bullets": [
-            "Aggregated transaction-level sales records to track revenue, unit volume, and regional performance.",
-            "Identified top-performing products and seasonal trends through structured segment analysis.",
-            "Designed interactive Power BI dashboards to communicate business KPIs clearly."
+            "Aggregated transaction records to monitor revenue, unit volume, and regional performance.",
+            "Isolated top-performing SKUs and seasonal demand shifts via structured segment analysis.",
+            "Built clean Power BI views communicating core business KPIs for non-technical readers."
           ],
           "stack": ["Power BI", "Sales Analytics", "Data Visualization", "EDA"]
         }
@@ -420,11 +420,11 @@
         {
           "number": "16",
           "title": "AIRA — Aviation Intelligence & Flight Monitoring Platform",
-          "summary": "FastAPI, Redis, PostgreSQL, and flight-data integration backend.",
+          "summary": "Asynchronous FastAPI service pairing PostgreSQL persistence with Redis query caching.",
           "bullets": [
-            "Built an asynchronous FastAPI service integrating structured aviation and flight-monitoring data flows.",
-            "Combined PostgreSQL persistence with Redis caching to keep flight status queries fast and responsive.",
-            "Designed typed REST API endpoints using Pydantic models for reliable backend data contracts."
+            "Built an async FastAPI backend ingesting and serving structured flight-monitoring records.",
+            "Layered Redis caching over PostgreSQL to keep recurring flight-status queries fast.",
+            "Defined strict Pydantic request and response schemas for clean API contracts."
           ],
           "stack": ["FastAPI", "Redis", "PostgreSQL", "Pydantic", "Python"],
           "githubUrl": "https://github.com/Tarunsingh465"
@@ -432,11 +432,11 @@
         {
           "number": "17",
           "title": "Employee Management System",
-          "summary": "Structured employee record management application.",
+          "summary": "Relational CRUD application emphasizing clean schema design and input validation.",
           "bullets": [
-            "Implemented CRUD workflows for organizing, updating, and querying employee records cleanly.",
-            "Structured relational data modeling and input validation for consistent record management.",
-            "Designed maintainable backend logic following clean OOP and modular Python practices."
+            "Implemented structured CRUD workflows for creating, updating, and querying employee records.",
+            "Enforced relational schema constraints and server-side input checks for data integrity.",
+            "Organized backend logic with modular OOP Python structure for straightforward maintenance."
           ],
           "stack": ["Python", "SQL", "CRUD", "Backend"],
           "githubUrl": "https://github.com/Tarunsingh465"
@@ -453,11 +453,11 @@
       "org": "AlphaInfo Lab",
       "location": "Engineering",
       "bullets": [
-        "Engineered vectorized linear algebra routines in Python and NumPy (matrix decompositions, norms, and transformations) to optimize numerical computation workflows.",
-        "Translated core mathematical foundations—including eigenvalues, probability distributions, and optimization primitives—into reusable, unit-tested Python modules.",
-        "Developed Python implementations of mathematical concepts relevant to computational modeling and quantum algorithms."
+        "Implemented vectorized linear algebra routines in Python and NumPy (matrix decompositions, norms, and linear transformations) to improve numerical throughput.",
+        "Translated core mathematical primitives—eigenvalues, probability distributions, and optimization routines—into modular, unit-tested Python libraries.",
+        "Built clean Python prototypes for mathematical formulations supporting computational modeling and quantum algorithm workflows."
       ],
-      "highlights": ["Python & NumPy", "Vectorized Linear Algebra", "Unit-Tested Math Modules", "Computational Modeling"]
+      "highlights": ["Python & NumPy", "Vectorized Linear Algebra", "Unit-Tested Modules", "Computational Modeling"]
     },
     {
       "id": "exp-alfido",
@@ -467,11 +467,11 @@
       "org": "Alfido Tech",
       "location": "Internship",
       "bullets": [
-        "Applied descriptive statistics (mean, median, standard deviation, quartiles, and IQR) to analyze restaurant pricing and distributions, identify outliers, and compare segment-level trends.",
-        "Performed regional and segment-wise analytics to investigate pricing tiers, customer rating patterns, and demand variations.",
-        "Built a Random Forest Regression pipeline on 10,683 flight records across 12 airlines, achieving 0.872 R², INR 647 MAE, and INR 1,648 RMSE on a held-out test set (80:20 split)."
+        "Used descriptive statistics (mean, median, standard deviation, quartiles, and IQR) to audit restaurant pricing distributions, flag outliers, and compare segment behavior.",
+        "Analyzed regional and tier-level datasets to uncover patterns across pricing brackets, customer ratings, and demand variability.",
+        "Built a Random Forest Regression pipeline on 10,683 flight records across 12 airlines, achieving 0.872 R², INR 647 MAE, and INR 1,648 RMSE on an 80:20 held-out test split."
       ],
-      "highlights": ["Descriptive Statistics & IQR", "Random Forest (0.872 R²)", "10,683 Flight Records", "Segment Analytics"]
+      "highlights": ["Statistical EDA & IQR", "Random Forest (0.872 R²)", "10,683 Flight Records", "Segment Analytics"]
     },
     {
       "id": "edu-ips",
@@ -481,8 +481,8 @@
       "org": "Institute of Engineering and Science, IPS Academy Indore",
       "location": "Indore, MP",
       "bullets": [
-        "Pursuing B.Tech in Computer Science with specialization in Data Science (Current CGPA: 8.3).",
-        "Building strong technical depth across AI/ML, Generative AI, Deep Learning, Data Science, Mathematics, Statistics, and Optimization."
+        "Pursuing a B.Tech in Computer Science specializing in Data Science (Current CGPA: 8.3).",
+        "Developing hands-on depth across Machine Learning, Generative AI, Deep Learning, Statistics, and Mathematical Optimization."
       ],
       "highlights": ["CGPA: 8.3", "Data Science Specialization", "Class of 2027"]
     }
@@ -493,52 +493,52 @@
       "kind": "Certification",
       "title": "Python & Data Science Training",
       "org": "Universal Informatics, Indore",
-      "detail": "Completed hands-on certification in Python programming and foundational Data Science workflows."
+      "detail": "Hands-on training covering core Python programming and applied Data Science workflows."
     },
     {
       "id": "cert-2",
       "kind": "Certification",
       "title": "Python & SQL Certification",
-      "org": "IIT Bombay (Spoken Tutorial Program)",
-      "detail": "Earned verified certification in Python and SQL through IIT Bombay's Spoken Tutorial program."
+      "org": "IIT Bombay (Spoken Tutorial)",
+      "detail": "Verified certification in Python programming and relational SQL through IIT Bombay."
     },
     {
       "id": "cert-3",
       "kind": "Language & Discipline",
       "title": "1100+ Day Duolingo Streak",
       "org": "English & Japanese",
-      "detail": "Maintained an 1100+ day learning streak; proficient in English and actively learning Japanese."
+      "detail": "Over 1,100 consecutive days of daily practice; fluent in English and steadily learning Japanese."
     },
     {
       "id": "cert-4",
       "kind": "Leadership & Literature",
-      "title": "Co-Author of Abhivyakti & VP of Poetry Club",
-      "org": "Campus Literature & Poetry Club",
+      "title": "Co-Author of Abhivyakti & Club VP",
+      "org": "Campus Poetry Club",
       "detail": "Co-authored the Hindi poetry anthology Abhivyakti and served as Vice President of the Poetry Club."
     }
   ],
-  "researchIntro": "My research interests focus on understanding the mathematical and computational foundations of Artificial Intelligence and Data Science. I actively explore optimization methods, machine learning reliability, statistical techniques, and emerging AI architectures through independent study and practical experimentation.",
+  "researchIntro": "My technical reading centers on the mathematical and statistical foundations that make machine learning systems dependable in practice. Through independent undergraduate study and small Python experiments, I explore optimization theory, distribution shift, explainability, and grounded retrieval.",
   "researchInterests": [
     {
       "id": "discrete-optimization",
       "number": "01",
       "title": "Discrete & Mathematical Optimization",
       "trackColor": "#22C98A",
-      "summary": "Studying discrete optimization, combinatorial optimization, convex optimization, and optimization techniques for outlier detection.",
+      "summary": "Convex, combinatorial, and discrete formulations—including optimization perspectives on outlier detection.",
       "focusAreas": [
         "Discrete Optimization",
         "Combinatorial Optimization",
         "Convex Optimization",
         "Optimization for Outlier Detection"
       ],
-      "explorationNote": "Exploring mathematical formulations, convexity properties, and algorithmic trade-offs through independent undergraduate study and Python prototyping."
+      "explorationNote": "Studying convexity properties, duality intuition, and algorithmic trade-offs via undergraduate coursework and clean NumPy prototypes."
     },
     {
       "id": "ml-drift-reliability",
       "number": "02",
       "title": "Machine Learning Model Drift & Reliability",
       "trackColor": "#D873B3",
-      "summary": "Investigating concept drift, data drift, model monitoring, performance degradation, and adaptation strategies.",
+      "summary": "How covariate shift, concept drift, and silent degradation affect deployed models over time.",
       "focusAreas": [
         "Concept Drift",
         "Data Drift",
@@ -546,14 +546,14 @@
         "Performance Degradation",
         "Adaptation Strategies"
       ],
-      "explorationNote": "Studying how shifting feature and target distributions degrade deployed models over time, and investigating practical monitoring and recalibration methods."
+      "explorationNote": "Examining statistical drift tests, monitoring signals, and lightweight recalibration workflows for long-lived predictive pipelines."
     },
     {
       "id": "robust-explainable-ai",
       "number": "03",
       "title": "Robust & Explainable AI",
       "trackColor": "#A98BF7",
-      "summary": "Exploring explainable ML, SHAP, noise robustness, model validation, and reliable anomaly detection.",
+      "summary": "SHAP attribution, Grad-CAM visual grounding, noise stress-testing, and consensus anomaly scoring.",
       "focusAreas": [
         "Explainable ML",
         "SHAP",
@@ -561,14 +561,14 @@
         "Model Validation",
         "Reliable Anomaly Detection"
       ],
-      "explorationNote": "Investigating post-hoc attribution methods, stress-testing models under noisy inputs, and studying consensus anomaly detection behavior."
+      "explorationNote": "Testing how post-hoc explanations behave under perturbed inputs and comparing ensemble consensus vs. single-model anomaly flags."
     },
     {
       "id": "statistical-learning",
       "number": "04",
       "title": "Statistical Learning & Data Science",
       "trackColor": "#2370E8",
-      "summary": "Studying statistical inference, probability distributions, hypothesis testing, feature selection, and uncertainty analysis.",
+      "summary": "Statistical inference, resampling diagnostics, feature selection, and calibrated uncertainty bounds.",
       "focusAreas": [
         "Statistical Inference",
         "Probability Distributions",
@@ -576,14 +576,14 @@
         "Feature Selection",
         "Uncertainty Analysis"
       ],
-      "explorationNote": "Exploring distributional assumptions, resampling methods, and uncertainty calibration to ground predictive modeling in rigorous statistical reasoning."
+      "explorationNote": "Exploring bootstrap stability, distributional assumptions, and conformal intervals to pair point predictions with honest uncertainty."
     },
     {
       "id": "genai-retrieval",
       "number": "05",
       "title": "Generative AI & Retrieval Systems",
       "trackColor": "#2BA676",
-      "summary": "Investigating RAG, hybrid retrieval, embeddings, retrieval ranking, and LLM evaluation.",
+      "summary": "Dense-lexical hybrid retrieval, rank fusion, relevance cutoffs, and grounded LLM evaluation.",
       "focusAreas": [
         "Retrieval-Augmented Generation (RAG)",
         "Hybrid Retrieval",
@@ -591,24 +591,24 @@
         "Retrieval Ranking",
         "LLM Evaluation"
       ],
-      "explorationNote": "Exploring dense-lexical fusion strategies, relevance thresholding, abstention behavior, and structured evaluation frameworks for grounded LLM systems."
+      "explorationNote": "Investigating dense-BM25 fusion weights, abstention calibration, and repeatable retrieval test suites to minimize unsupported generations."
     }
   ],
   "bot": {
     "name": "Sensei-AI",
-    "greeting": "Hey there! I'm Sensei-AI, Tarun's interactive guide. Ask me anything about Tarun, his 17 AI/ML & engineering projects, internships, or Computer Science concepts — and if you're curious about his anime or Japanese learning journey, just ask!",
+    "greeting": "Hey there! I'm Sensei-AI, Tarun's portfolio assistant. Ask me about Tarun's 17 AI/ML & Data Science projects, internships, or any ML/CS concept — and if you're curious about his hobbies or Japanese streak, just ask!",
     "idleThoughts": [
       "Ask about TYRION-2.0!",
-      "Drag me for an AI joke!",
-      "Explore Tarun's 17 projects",
-      "Want a CS or ML breakdown?",
+      "Drop me for a relief joke!",
+      "Explore Tarun's 17 builds",
+      "Want an ML or RAG breakdown?",
       "Ask about Turbofan RUL!"
     ],
     "starterPrompts": [
       "Walk me through TYRION-2.0 and Tarun's flagship AI projects.",
       "What did Tarun build at AlphaInfo Lab and Alfido Tech?",
-      "Explain RAG or Conformal Prediction in simple terms.",
-      "Tell me about Tarun's anime & Japanese learning journey!"
+      "Explain hybrid RAG or Conformal Prediction simply.",
+      "How does Tarun evaluate model reliability?"
     ]
   }
 }

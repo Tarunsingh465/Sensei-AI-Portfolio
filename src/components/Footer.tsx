@@ -128,7 +128,7 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* High-Contrast Footer Columns with Solid Dark Ink Readability Backing */}
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
             <p className="text-sm font-extrabold text-[#FF9AD5]">Profile</p>
             <p className="mt-2 text-base font-bold text-white">
@@ -169,7 +169,7 @@ export const Footer: React.FC<FooterProps> = ({
               <a
                 href={meta.github}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="font-semibold text-white underline decoration-[#FF9AD5] decoration-2 underline-offset-4 hover:text-[#FF9AD5]"
               >
                 GitHub ↗
@@ -177,7 +177,7 @@ export const Footer: React.FC<FooterProps> = ({
               <a
                 href={meta.linkedin}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="font-semibold text-white underline decoration-[#FF9AD5] decoration-2 underline-offset-4 hover:text-[#FF9AD5]"
               >
                 LinkedIn ↗

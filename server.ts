@@ -1,4 +1,5 @@
 import express from 'express';
+import nodemailer from 'nodemailer';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 const CHAT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_CONTACT_EMAIL = 'ts12242005@gmail.com';
 
 interface ChatTurn {
   role: 'user' | 'assistant';
@@ -21,6 +23,8 @@ interface ContactRecord {
   topic: string;
   message: string;
   receivedAt: string;
+  deliveryMethod: string;
+  delivered: boolean;
 }
 
 interface CacheEntry {
@@ -29,10 +33,17 @@ interface CacheEntry {
 }
 
 interface RateBucket {
-  minuteWindowStart: number;
-  minuteCount: number;
+  shortWindowStart: number;
+  shortCount: number;
   hourWindowStart: number;
   hourCount: number;
+}
+
+interface DeliveryResult {
+  delivered: boolean;
+  method: 'resend' | 'smtp' | 'formsubmit' | 'mailto-fallback';
+  needsActivation?: boolean;
+  detail?: string;
 }
 
 const inquiries: ContactRecord[] = [];
@@ -43,10 +54,11 @@ const responseCache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 const CACHE_MAX_ENTRIES = 150;
 
-// Gentle per-IP rate limiter for live uncached Gemini calls
-const rateBuckets = new Map<string, RateBucket>();
-const MAX_LIVE_PER_MINUTE = 10;
-const MAX_LIVE_PER_HOUR = 50;
+// Bounded per-IP rate limiters (auto-pruned to prevent unbounded memory growth)
+const MAX_RATE_BUCKETS = 2000;
+const chatRateBuckets = new Map<string, RateBucket>();
+const polishRateBuckets = new Map<string, RateBucket>();
+const contactRateBuckets = new Map<string, RateBucket>();
 
 // Cached profile report & compact system prompt (auto-refreshes if file changes)
 let cachedProfileMtime = 0;
@@ -65,6 +77,33 @@ function loadProfileReport(): Record<string, unknown> {
   cachedProfileMtime = mtime;
   cachedSystemInstruction = buildCompactSystemInstruction(parsed);
   return parsed;
+}
+
+function getContactRecipientEmail(): string {
+  const envEmail = process.env.CONTACT_TO_EMAIL?.trim();
+  if (envEmail && isValidEmail(envEmail)) return envEmail;
+  try {
+    const profile = loadProfileReport();
+    const meta = (profile.meta ?? {}) as Record<string, unknown>;
+    const profileEmail = typeof meta.email === 'string' ? meta.email.trim() : '';
+    if (profileEmail && isValidEmail(profileEmail)) return profileEmail;
+  } catch {
+    // Fall back to default recipient
+  }
+  return DEFAULT_CONTACT_EMAIL;
+}
+
+function stripHeaderBreaks(input: string): string {
+  return input.replace(/[\r\n\0\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function buildCompactDigest(profile: Record<string, unknown>): string {
@@ -204,7 +243,6 @@ function getCachedReply(key: string): string | null {
     responseCache.delete(key);
     return null;
   }
-  // Refresh LRU order
   responseCache.delete(key);
   responseCache.set(key, hit);
   return hit.reply;
@@ -221,40 +259,65 @@ function setCachedReply(key: string, reply: string): void {
   });
 }
 
-function checkRateLimit(clientKey: string): { allowed: boolean; retryAfterSec?: number } {
+function checkRateLimit(
+  buckets: Map<string, RateBucket>,
+  clientKey: string,
+  shortWindowMs: number,
+  maxShort: number,
+  maxHour: number
+): { allowed: boolean; retryAfterSec?: number } {
   const now = Date.now();
-  const existing = rateBuckets.get(clientKey);
+
+  // Prune stale buckets if map approaches cap
+  if (buckets.size >= MAX_RATE_BUCKETS) {
+    for (const [key, b] of buckets.entries()) {
+      if (now - b.hourWindowStart >= 3_600_000) {
+        buckets.delete(key);
+      }
+      if (buckets.size < MAX_RATE_BUCKETS * 0.75) break;
+    }
+    if (buckets.size >= MAX_RATE_BUCKETS) {
+      const oldest = buckets.keys().next().value;
+      if (oldest) buckets.delete(oldest);
+    }
+  }
+
+  const existing = buckets.get(clientKey);
   const bucket: RateBucket = existing ?? {
-    minuteWindowStart: now,
-    minuteCount: 0,
+    shortWindowStart: now,
+    shortCount: 0,
     hourWindowStart: now,
     hourCount: 0,
   };
 
-  if (now - bucket.minuteWindowStart >= 60_000) {
-    bucket.minuteWindowStart = now;
-    bucket.minuteCount = 0;
+  if (now - bucket.shortWindowStart >= shortWindowMs) {
+    bucket.shortWindowStart = now;
+    bucket.shortCount = 0;
   }
   if (now - bucket.hourWindowStart >= 3_600_000) {
     bucket.hourWindowStart = now;
     bucket.hourCount = 0;
   }
 
-  if (bucket.minuteCount >= MAX_LIVE_PER_MINUTE) {
-    const wait = Math.max(5, Math.ceil((60_000 - (now - bucket.minuteWindowStart)) / 1000));
-    rateBuckets.set(clientKey, bucket);
+  if (bucket.shortCount >= maxShort) {
+    const wait = Math.max(5, Math.ceil((shortWindowMs - (now - bucket.shortWindowStart)) / 1000));
+    buckets.set(clientKey, bucket);
     return { allowed: false, retryAfterSec: wait };
   }
-  if (bucket.hourCount >= MAX_LIVE_PER_HOUR) {
+  if (bucket.hourCount >= maxHour) {
     const wait = Math.max(60, Math.ceil((3_600_000 - (now - bucket.hourWindowStart)) / 1000));
-    rateBuckets.set(clientKey, bucket);
+    buckets.set(clientKey, bucket);
     return { allowed: false, retryAfterSec: wait };
   }
 
-  bucket.minuteCount += 1;
+  bucket.shortCount += 1;
   bucket.hourCount += 1;
-  rateBuckets.set(clientKey, bucket);
+  buckets.set(clientKey, bucket);
   return { allowed: true };
+}
+
+function getClientIp(req: express.Request): string {
+  return (req.ip || req.socket?.remoteAddress || 'local').slice(0, 64);
 }
 
 let sharedAiClient: GoogleGenAI | null = null;
@@ -279,12 +342,216 @@ function getGeminiClient(): GoogleGenAI | null {
 }
 
 function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return /^[^\s@<>(),;:"[\]\\]+@[^\s@<>(),;:"[\]\\]+\.[^\s@<>(),;:"[\]\\]{2,}$/.test(email);
+}
+
+function buildContactEmailHtml(record: {
+  id: string;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+  receivedAt: string;
+}): string {
+  const safeId = escapeHtml(record.id);
+  const safeName = escapeHtml(record.name);
+  const safeEmail = escapeHtml(record.email);
+  const safeTopic = escapeHtml(record.topic);
+  const safeMessage = escapeHtml(record.message).replace(/\n/g, '<br />');
+  const safeTime = escapeHtml(record.receivedAt);
+
+  return [
+    '<div style="font-family: -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif; color: #0f172a; max-width: 600px; line-height: 1.6;">',
+    `<h2 style="margin: 0 0 12px; color: #b82e96;">New Portfolio Message (${safeId})</h2>`,
+    `<p style="margin: 4px 0;"><strong>From:</strong> ${safeName} (&lt;${safeEmail}&gt;)</p>`,
+    `<p style="margin: 4px 0;"><strong>Topic:</strong> ${safeTopic}</p>`,
+    `<p style="margin: 4px 0;"><strong>Received:</strong> ${safeTime}</p>`,
+    '<hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />',
+    `<p style="white-space: pre-wrap; margin: 0;">${safeMessage}</p>`,
+    '</div>',
+  ].join('\n');
+}
+
+function buildContactEmailText(record: {
+  id: string;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+  receivedAt: string;
+}): string {
+  return [
+    `New Portfolio Inquiry (${record.id})`,
+    `From: ${record.name} <${record.email}>`,
+    `Topic: ${record.topic}`,
+    `Received: ${record.receivedAt}`,
+    '',
+    record.message,
+  ].join('\n');
+}
+
+async function deliverContactEmail(
+  record: {
+    id: string;
+    name: string;
+    email: string;
+    topic: string;
+    message: string;
+    receivedAt: string;
+  },
+  requestOrigin: string
+): Promise<DeliveryResult> {
+  const toEmail = getContactRecipientEmail();
+  const safeSubject = stripHeaderBreaks(`[Portfolio] ${record.topic} — from ${record.name}`);
+  const textBody = buildContactEmailText(record);
+  const htmlBody = buildContactEmailHtml(record);
+
+  // Tier 1: Resend API (when RESEND_API_KEY is configured in server secrets)
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  if (resendKey) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
+    try {
+      const fromAddress =
+        stripHeaderBreaks(process.env.CONTACT_FROM_EMAIL?.trim() || '') ||
+        'Tarun Portfolio <onboarding@resend.dev>';
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [toEmail],
+          reply_to: record.email,
+          subject: safeSubject,
+          text: textBody,
+          html: htmlBody,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        return { delivered: true, method: 'resend' };
+      }
+      const errText = await res.text().catch(() => '');
+      console.error('[Contact] Resend delivery failed:', res.status, errText.slice(0, 200));
+    } catch (err) {
+      clearTimeout(timer);
+      console.error('[Contact] Resend network error:', err instanceof Error ? err.message : err);
+    }
+  }
+
+  // Tier 2: Gmail / Custom SMTP via Nodemailer (when SMTP_USER & SMTP_PASS are configured)
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.trim();
+  if (smtpUser && smtpPass) {
+    try {
+      const host = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
+      const port = Number(process.env.SMTP_PORT) || 465;
+      const transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 12_000,
+      });
+
+      const safeFromName = stripHeaderBreaks(record.name).replace(/["\\<>]/g, '').slice(0, 80) || 'Portfolio Visitor';
+      await transporter.sendMail({
+        from: `"${safeFromName} via Portfolio" <${smtpUser}>`,
+        to: toEmail,
+        replyTo: record.email,
+        subject: safeSubject,
+        text: textBody,
+        html: htmlBody,
+      });
+      return { delivered: true, method: 'smtp' };
+    } catch (err) {
+      console.error('[Contact] SMTP delivery failed:', err instanceof Error ? err.message : err);
+    }
+  }
+
+  // Tier 3: Zero-Key HTTPS Forwarding via FormSubmit AJAX directly to Tarun's Gmail
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const safeOrigin = /^https?:\/\/[a-zA-Z0-9.-]+(?::\d+)?$/.test(requestOrigin)
+      ? requestOrigin
+      : 'https://tarun-portfolio.app';
+    const fsRes = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(toEmail)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Origin: safeOrigin,
+        Referer: `${safeOrigin}/`,
+      },
+      body: JSON.stringify({
+        name: record.name,
+        email: record.email,
+        _replyto: record.email,
+        _subject: safeSubject,
+        _template: 'table',
+        _captcha: 'false',
+        topic: record.topic,
+        inquiry_id: record.id,
+        message: record.message,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (fsRes.ok) {
+      const payload = (await fsRes.json().catch(() => ({}))) as {
+        success?: string | boolean;
+        message?: string;
+      };
+      const successOk = payload.success === true || payload.success === 'true';
+      const msgLower = String(payload.message ?? '').toLowerCase();
+      const needsActivation = msgLower.includes('activate') || msgLower.includes('confirm');
+      if (successOk || needsActivation) {
+        return {
+          delivered: true,
+          method: 'formsubmit',
+          needsActivation,
+          detail: payload.message,
+        };
+      }
+      console.error('[Contact] FormSubmit rejected:', payload.message);
+    } else {
+      console.error('[Contact] FormSubmit HTTP error:', fsRes.status);
+    }
+  } catch (err) {
+    clearTimeout(timer);
+    console.error('[Contact] FormSubmit network error:', err instanceof Error ? err.message : err);
+  }
+
+  return {
+    delivered: false,
+    method: 'mailto-fallback',
+  };
 }
 
 async function startServer(): Promise<void> {
   const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '64kb' }));
+
+  // Lightweight security headers (preserves iframe preview compatibility by avoiding X-Frame-Options)
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
 
   // Pre-warm profile digest once at startup
   try {
@@ -299,6 +566,11 @@ async function startServer(): Promise<void> {
       runtime: 'node-express-mirror',
       model: CHAT_MODEL,
       cachedReplies: responseCache.size,
+      emailTransport: process.env.RESEND_API_KEY?.trim()
+        ? 'resend'
+        : process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim()
+          ? 'smtp'
+          : 'formsubmit-zero-key',
       fastapiMirrorAvailable: true,
       timestamp: new Date().toISOString(),
     });
@@ -365,11 +637,8 @@ async function startServer(): Promise<void> {
     }
 
     // 2) Protect free-tier quota from spam/bursts
-    const ip =
-      (typeof req.headers['x-forwarded-for'] === 'string'
-        ? req.headers['x-forwarded-for'].split(',')[0].trim()
-        : req.ip) || 'local';
-    const limitCheck = checkRateLimit(ip);
+    const ip = getClientIp(req);
+    const limitCheck = checkRateLimit(chatRateBuckets, ip, 60_000, 10, 50);
     if (!limitCheck.allowed) {
       res.status(429).json({
         error: `Sensei-AI is pacing requests to save quota. Please wait ${limitCheck.retryAfterSec}s and try again.`,
@@ -486,18 +755,126 @@ async function startServer(): Promise<void> {
     }
   });
 
-  app.post('/api/contact', (req, res) => {
+  // Consent-first AI message polisher for the Contact form (only polishes text the visitor already typed)
+  app.post('/api/contact/polish', async (req, res) => {
+    const body = req.body as {
+      draft?: unknown;
+      topic?: unknown;
+      name?: unknown;
+    };
+
+    const draft = typeof body?.draft === 'string' ? body.draft.trim() : '';
+    const topic = stripHeaderBreaks(typeof body?.topic === 'string' ? body.topic : 'General Inquiry').slice(0, 80);
+    const senderName = stripHeaderBreaks(typeof body?.name === 'string' ? body.name : '').slice(0, 80);
+
+    if (draft.length < 10) {
+      res.status(400).json({ error: 'Type at least 10 characters first so Sensei-AI can polish your message.' });
+      return;
+    }
+    if (draft.length > 2000) {
+      res.status(400).json({ error: 'Draft is too long to polish (maximum 2,000 characters).' });
+      return;
+    }
+
+    const ip = getClientIp(req);
+    const limitCheck = checkRateLimit(polishRateBuckets, ip, 60_000, 8, 30);
+    if (!limitCheck.allowed) {
+      res.status(429).json({
+        error: `Please wait ${limitCheck.retryAfterSec}s before polishing another message.`,
+      });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'Sensei-AI polishing requires GEMINI_API_KEY in Settings > Secrets.',
+      });
+      return;
+    }
+
+    try {
+      const promptLines = [
+        `Topic selected by visitor: ${topic || 'General Inquiry'}`,
+        senderName ? `Visitor name: ${senderName}` : '',
+        'Visitor draft to polish:',
+        draft,
+      ].filter(Boolean);
+
+      const response = await ai.models.generateContent({
+        model: CHAT_MODEL,
+        contents: promptLines.join('\n'),
+        config: {
+          systemInstruction: [
+            'You are helping a visitor on Tarun’s AI & Data Science portfolio polish the contact message they already wrote.',
+            'Rules:',
+            '1. Rewrite ONLY the visitor’s draft into a clear, natural, polite, and concise message addressed to Tarun.',
+            '2. Preserve every fact, question, and intention from their draft. NEVER invent new claims, dates, company names, links, or job titles they did not write.',
+            '3. Keep it human, warm, and crisp (typically 2 to 5 sentences, matching the length and intent of their draft).',
+            '4. Return plain message body text ONLY — no subject line, no markdown asterisks (**), no surrounding quotes, and no commentary.',
+            '5. Keep the same language the visitor wrote in.',
+          ].join('\n'),
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+        },
+      });
+
+      const polished = (response.text ?? '').trim();
+      if (!polished) {
+        res.status(502).json({ error: 'Sensei-AI could not generate a polished version. Please retry.' });
+        return;
+      }
+
+      res.json({
+        polished: polished.slice(0, 2000),
+        model: CHAT_MODEL,
+      });
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : 'Unknown upstream error';
+      console.error('[Contact Polish] Gemini error:', errMsg);
+      const status =
+        errMsg.includes('403') || errMsg.includes('PERMISSION_DENIED') || errMsg.includes('API_KEY_INVALID')
+          ? 401
+          : errMsg.includes('429') || errMsg.includes('RESOURCE_EXHAUSTED')
+            ? 429
+            : 502;
+      res.status(status).json({
+        error:
+          status === 429
+            ? 'Free-tier AI rate limit reached. Wait a few seconds and try again.'
+            : 'Could not reach Sensei-AI right now. You can still send your message directly.',
+      });
+    }
+  });
+
+  app.post('/api/contact', async (req, res) => {
     const body = req.body as {
       name?: unknown;
       email?: unknown;
       topic?: unknown;
       message?: unknown;
+      website?: unknown;
     };
 
-    const name = typeof body?.name === 'string' ? body.name.trim() : '';
-    const email = typeof body?.email === 'string' ? body.email.trim() : '';
-    const topic = typeof body?.topic === 'string' ? body.topic.trim() : 'General Inquiry';
-    const message = typeof body?.message === 'string' ? body.message.trim() : '';
+    // Silent honeypot check for automated spam bots
+    const honeypot = typeof body?.website === 'string' ? body.website.trim() : '';
+    if (honeypot.length > 0) {
+      res.status(200).json({
+        ok: true,
+        delivered: true,
+        deliveryMethod: 'filtered',
+        id: `INQ-${Date.now().toString(36).toUpperCase()}`,
+        receivedAt: new Date().toISOString(),
+        message: 'Thank you! Your message has been received.',
+      });
+      return;
+    }
+
+    const name = stripHeaderBreaks(typeof body?.name === 'string' ? body.name : '');
+    const email = stripHeaderBreaks(typeof body?.email === 'string' ? body.email : '');
+    const topic =
+      stripHeaderBreaks(typeof body?.topic === 'string' ? body.topic : 'General Inquiry').slice(0, 80) ||
+      'General Inquiry';
+    const message = typeof body?.message === 'string' ? body.message.replace(/\0/g, '').trim() : '';
 
     if (name.length < 2 || name.length > 100) {
       res.status(400).json({ error: 'Please provide your name (2–100 characters).' });
@@ -508,17 +885,39 @@ async function startServer(): Promise<void> {
       return;
     }
     if (message.length < 10 || message.length > 2000) {
-      res.status(400).json({ error: 'Please write a short message (10–2,000 characters).' });
+      res.status(400).json({ error: 'Please write a message between 10 and 2,000 characters.' });
       return;
     }
 
+    const ip = getClientIp(req);
+    const limitCheck = checkRateLimit(contactRateBuckets, ip, 10 * 60_000, 4, 12);
+    if (!limitCheck.allowed) {
+      res.status(429).json({
+        error: `Too many messages sent recently. Please wait ${limitCheck.retryAfterSec}s before sending another.`,
+      });
+      return;
+    }
+
+    const inquiryId = `INQ-${Date.now().toString(36).toUpperCase()}`;
+    const receivedAt = new Date().toISOString();
+    const requestOrigin =
+      (typeof req.headers.origin === 'string' && req.headers.origin) ||
+      `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+
+    const delivery = await deliverContactEmail(
+      { id: inquiryId, name, email, topic, message, receivedAt },
+      requestOrigin
+    );
+
     const record: ContactRecord = {
-      id: `INQ-${Date.now().toString(36).toUpperCase()}`,
+      id: inquiryId,
       name,
       email,
-      topic: topic.slice(0, 80) || 'General Inquiry',
+      topic,
       message,
-      receivedAt: new Date().toISOString(),
+      receivedAt,
+      deliveryMethod: delivery.method,
+      delivered: delivery.delivered,
     };
 
     inquiries.unshift(record);
@@ -526,11 +925,31 @@ async function startServer(): Promise<void> {
       inquiries.pop();
     }
 
-    res.status(201).json({
+    const recipient = getContactRecipientEmail();
+
+    if (delivery.delivered) {
+      const activationNote = delivery.needsActivation
+        ? ` Note for Tarun: check ${recipient} once to confirm FormSubmit activation so all future inquiries arrive automatically.`
+        : '';
+      res.status(201).json({
+        ok: true,
+        delivered: true,
+        deliveryMethod: delivery.method,
+        needsActivation: Boolean(delivery.needsActivation),
+        id: record.id,
+        receivedAt: record.receivedAt,
+        message: `Message sent to ${recipient} (${record.id}). Tarun can reply directly to ${record.email}.${activationNote}`,
+      });
+      return;
+    }
+
+    res.status(202).json({
       ok: true,
+      delivered: false,
+      deliveryMethod: 'mailto-fallback',
       id: record.id,
       receivedAt: record.receivedAt,
-      message: `Inquiry ${record.id} received. Tarun will reply to ${record.email}.`,
+      message: `Inquiry ${record.id} was validated, but the outbound email gateway could not be reached from this environment. Use the one-click Email App button below to send straight to ${recipient}.`,
     });
   });
 

@@ -102,7 +102,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
         </div>
 
         {/* Interactive 3-Widget Milestone Selector */}
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-4 md:grid-cols-3">
           {experience.map((item) => {
             const st = ROLE_STYLES[item.id] ?? {
               accent: 'var(--rose)',
@@ -276,7 +276,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {certifications.map((cert) => {
               const ct = CERT_THEMES[cert.id] ?? {
                 accent: 'var(--rose)',
@@ -288,7 +288,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                 <div
                   key={cert.id}
                   onClick={(e) => triggerNeuronWaveFromEvent(e, 'widget', ct.waveHex)}
-                  className="bento-card bento-card-interactive flex cursor-pointer flex-col justify-between p-5"
+                  className="bento-card bento-card-interactive flex h-full cursor-pointer flex-col justify-between p-5"
                 >
                   <div>
                     <div

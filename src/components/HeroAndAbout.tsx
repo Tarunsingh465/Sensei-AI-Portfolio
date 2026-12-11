@@ -174,7 +174,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                 INTERACTIVE SAKURA PIXEL WORDMARK
               </span>
               <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                Hover or tap letters to pulse AI neurons · Open About Sensei for Tarun&apos;s dedicated profile page
+                Hover or tap letters to pulse neurons · Open About Sensei for full profile
               </span>
             </div>
           </div>
@@ -183,10 +183,10 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
           <div className="mt-5 grid grid-cols-1 items-end gap-5 border-t-2 border-[var(--border-strong)] pt-5 sm:mt-7 sm:gap-6 sm:pt-6 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <p className="t-lead font-extrabold text-[var(--ink)]">
-                AI, Machine Learning &amp; Data Science Engineer
+                AI, Machine Learning &amp; Data Science
               </p>
               <p className="t-body mt-2">
-                Building grounded RAG pipelines, predictive maintenance models, and FastAPI backends — backed by mathematics, statistics, and optimization.
+                {meta.heroSubLines.join(' ')}
               </p>
             </div>
 
@@ -229,7 +229,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                 <a
                   href={meta.github}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="link-clean"
                 >
                   GitHub ↗
@@ -238,7 +238,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                 <a
                   href={meta.linkedin}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="link-clean"
                 >
                   LinkedIn ↗
@@ -257,7 +257,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
         </div>
 
         {/* Full-Width 4-Widget Visual KPI Strip (Mobile 2-col -> Tablet 2-col -> Desktop 4-col) */}
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 items-stretch gap-3 sm:mt-6 sm:gap-4 lg:grid-cols-4">
           {topStats.map((st, idx) => {
             const theme = STAT_ACCENTS[idx % STAT_ACCENTS.length];
             return (
@@ -265,7 +265,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                 key={st.label}
                 type="button"
                 onClick={(e) => triggerNeuronWaveFromEvent(e, 'widget', theme.waveHex)}
-                className="bento-card bento-card-interactive flex flex-col justify-between p-4 text-left sm:p-5 md:p-6"
+                className="bento-card bento-card-interactive flex h-full flex-col justify-between p-4 text-left sm:p-5 md:p-6"
               >
                 <div className="mb-3 flex items-center gap-1.5 sm:mb-4" aria-hidden="true">
                   <span

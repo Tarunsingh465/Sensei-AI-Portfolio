@@ -227,12 +227,16 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
   const [autoWalk, setAutoWalk] = useState<boolean>(false);
   const [gyroState, setGyroState] = useState<'idle' | 'active' | 'needs-permission'>('idle');
 
+  const rootContainerRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef<PortalPhase>('walking');
   const autoWalkRef = useRef<boolean>(false);
   const touchHoldRef = useRef<{ forward: boolean; backward: boolean }>({
     forward: false,
     backward: false,
   });
+  const buttonHoldTimerRef = useRef<number | null>(null);
+  const buttonDidHoldRef = useRef<boolean>(false);
+  const manualGyroHandlerRef = useRef<((e: DeviceOrientationEvent) => void) | null>(null);
   const gyroTargetRef = useRef<{ x: number; y: number; active: boolean }>({
     x: 0,
     y: 0,
@@ -341,6 +345,19 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (manualGyroHandlerRef.current) {
+        window.removeEventListener('deviceorientation', manualGyroHandlerRef.current, true);
+        manualGyroHandlerRef.current = null;
+      }
+      if (buttonHoldTimerRef.current !== null) {
+        window.clearTimeout(buttonHoldTimerRef.current);
+        buttonHoldTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const handleRequestGyroPermission = useCallback(async () => {
     const DevOrient = window.DeviceOrientationEvent as unknown as {
       requestPermission?: () => Promise<'granted' | 'denied'>;
@@ -349,20 +366,39 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     try {
       const res = await DevOrient.requestPermission();
       if (res === 'granted') {
+        if (manualGyroHandlerRef.current) {
+          window.removeEventListener('deviceorientation', manualGyroHandlerRef.current, true);
+        }
         let baseBeta: number | null = null;
         let baseGamma: number | null = null;
         const onOrient = (e: DeviceOrientationEvent) => {
           if (e.gamma === null || e.beta === null) return;
           if (baseBeta === null) baseBeta = e.beta;
           if (baseGamma === null) baseGamma = e.gamma;
+          const angle =
+            typeof screen !== 'undefined' && screen.orientation
+              ? screen.orientation.angle
+              : 0;
+          let rawX = e.gamma - baseGamma;
+          let rawY = e.beta - baseBeta;
+          if (angle === 90) {
+            const tmp = rawX;
+            rawX = rawY;
+            rawY = -tmp;
+          } else if (angle === -90 || angle === 270) {
+            const tmp = rawX;
+            rawX = -rawY;
+            rawY = tmp;
+          }
           baseGamma = lerp(baseGamma, e.gamma, 0.008);
           baseBeta = lerp(baseBeta, e.beta, 0.008);
           gyroTargetRef.current = {
-            x: clamp((e.gamma - baseGamma) / 24, -1, 1),
-            y: clamp((e.beta - baseBeta) / 24, -1, 1),
+            x: clamp(rawX / 24, -1, 1),
+            y: clamp(rawY / 24, -1, 1),
             active: true,
           };
         };
+        manualGyroHandlerRef.current = onOrient;
         window.addEventListener('deviceorientation', onOrient, true);
         setGyroState('active');
       }
@@ -370,6 +406,41 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       setGyroState('idle');
     }
   }, []);
+
+  const startStepButtonHold = useCallback((dir: 'forward' | 'backward') => {
+    if (buttonHoldTimerRef.current !== null) {
+      window.clearTimeout(buttonHoldTimerRef.current);
+      buttonHoldTimerRef.current = null;
+    }
+    buttonDidHoldRef.current = false;
+    unlockAudioOnGesture();
+    if (dir === 'forward') {
+      void japaneseAmbientAudio.start();
+    } else {
+      setAutoWalk(false);
+    }
+    buttonHoldTimerRef.current = window.setTimeout(() => {
+      buttonDidHoldRef.current = true;
+      touchHoldRef.current[dir] = true;
+    }, 160);
+  }, []);
+
+  const endStepButtonHold = useCallback(
+    (dir: 'forward' | 'backward', commitTap: boolean) => {
+      if (buttonHoldTimerRef.current !== null) {
+        window.clearTimeout(buttonHoldTimerRef.current);
+        buttonHoldTimerRef.current = null;
+      }
+      const wasHolding = buttonDidHoldRef.current || touchHoldRef.current[dir];
+      touchHoldRef.current.forward = false;
+      touchHoldRef.current.backward = false;
+      buttonDidHoldRef.current = false;
+      if (commitTap && !wasHolding) {
+        stepJumpRef.current?.(dir === 'forward' ? 0.085 : -0.085);
+      }
+    },
+    []
+  );
 
   const clearPortalTimers = useCallback(() => {
     portalTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -550,6 +621,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
     let targetProgress = 0;
     let currentProgress = 0;
+    let swipeVelProgress = 0;
     let targetPanX = 0;
     let currentPanX = 0;
     let mouseTargetX = 0;
@@ -574,6 +646,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       if (phaseRef.current !== 'walking') return;
       unlockAudioOnGesture();
       void japaneseAmbientAudio.start();
+      swipeVelProgress = 0;
       targetProgress = clamp(targetProgress + delta, 0, 1);
     };
 
@@ -582,7 +655,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       e.preventDefault();
       unlockAudioOnGesture();
       void japaneseAmbientAudio.start();
-      const delta = clamp(e.deltaY, -140, 140) * 0.00056;
+      swipeVelProgress = 0;
+      const delta = clamp(e.deltaY, -140, 140) * 0.00058;
       targetProgress = clamp(targetProgress + delta, 0, 1);
     };
 
@@ -592,11 +666,13 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       if (k === 'w' || e.key === 'ArrowUp') {
         e.preventDefault();
         keys.forward = true;
+        swipeVelProgress = 0;
         unlockAudioOnGesture();
         void japaneseAmbientAudio.start();
       } else if (k === 's' || e.key === 'ArrowDown') {
         e.preventDefault();
         keys.backward = true;
+        swipeVelProgress = 0;
       } else if (k === 'a' || e.key === 'ArrowLeft') {
         e.preventDefault();
         keys.left = true;
@@ -620,39 +696,135 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       mouseTargetY = (e.clientY / Math.max(1, height)) * 2 - 1;
     };
 
-    let touchStartY: number | null = null;
-    let touchStartX: number | null = null;
-    const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        touchStartY = e.touches[0].clientY;
-        touchStartX = e.touches[0].clientX;
-        unlockAudioOnGesture();
-        void japaneseAmbientAudio.start();
+    // Native-feeling inertial mobile & tablet touch physics with HUD isolation and axis locking
+    const touchTargetEl = rootContainerRef.current ?? window;
+    let activeTouchId: number | null = null;
+    let touchOriginX = 0;
+    let touchOriginY = 0;
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+    let lastTouchTime = 0;
+    let touchAxisLock: 'none' | 'walk' | 'pan' = 'none';
+    let isTouchDragging = false;
+    let recentVelY = 0;
+
+    const isInsideHudControl = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(target.closest('[data-torii-hud="true"], button, input, a, select, textarea'));
+    };
+
+    const findTrackedTouch = (list: TouchList): Touch | null => {
+      if (activeTouchId === null) return null;
+      for (let i = 0; i < list.length; i += 1) {
+        if (list[i].identifier === activeTouchId) return list[i];
+      }
+      return null;
+    };
+
+    const onTouchStart = (e: Event) => {
+      const te = e as TouchEvent;
+      if (phaseRef.current !== 'walking' || te.touches.length === 0) return;
+      if (isInsideHudControl(te.target)) return;
+
+      const t = te.changedTouches[0] ?? te.touches[0];
+      activeTouchId = t.identifier;
+      touchOriginX = t.clientX;
+      touchOriginY = t.clientY;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+      lastTouchTime = performance.now();
+      touchAxisLock = 'none';
+      isTouchDragging = true;
+      recentVelY = 0;
+      swipeVelProgress = 0;
+
+      unlockAudioOnGesture();
+      void japaneseAmbientAudio.start();
+    };
+
+    const onTouchMove = (e: Event) => {
+      const te = e as TouchEvent;
+      if (phaseRef.current !== 'walking' || activeTouchId === null) return;
+      const t = findTrackedTouch(te.touches);
+      if (!t) return;
+
+      // Prevent iOS Safari / Android Chrome pull-to-refresh & address-bar rubber-banding
+      if (te.cancelable) {
+        te.preventDefault();
+      }
+
+      const now = performance.now();
+      const dtMs = Math.max(4, now - lastTouchTime);
+      const totalDx = t.clientX - touchOriginX;
+      const totalDy = touchOriginY - t.clientY;
+      const stepDx = lastTouchX - t.clientX;
+      const stepDy = lastTouchY - t.clientY;
+
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+      lastTouchTime = now;
+
+      // Commit to dominant axis after an 8px ergonomic dead-zone
+      if (touchAxisLock === 'none') {
+        const dist = Math.hypot(totalDx, totalDy);
+        if (dist < 8) return;
+        touchAxisLock = Math.abs(totalDy) >= Math.abs(totalDx) * 0.78 ? 'walk' : 'pan';
+      }
+
+      // Viewport-normalized walk distance so phones (667px) and tablets (1180px) feel identical
+      const normScale = 1 / Math.max(420, Math.min(height * 0.72, 680));
+
+      if (touchAxisLock === 'walk') {
+        const progressDelta = stepDy * normScale;
+        if (progressDelta < -0.004 && autoWalkRef.current) {
+          setAutoWalk(false);
+        }
+        targetProgress = clamp(targetProgress + progressDelta, 0, 1);
+
+        // Exponentially smoothed instantaneous velocity (progress/sec) for silky flick glide
+        const instVel = (progressDelta / dtMs) * 1000;
+        recentVelY = recentVelY * 0.55 + clamp(instVel, -1.35, 1.45) * 0.45;
+
+        // Subtle horizontal parallax bleed while walking uphill
+        if (!gyroTargetRef.current.active) {
+          targetPanX = clamp(targetPanX - stepDx * 0.08, -42, 42);
+        }
+      } else if (!gyroTargetRef.current.active) {
+        // Dedicated horizontal look-around swipe
+        targetPanX = clamp(targetPanX - stepDx * 0.3, -52, 52);
+        // Gentle secondary vertical progress if user moves diagonally
+        const subtleWalk = stepDy * normScale * 0.25;
+        targetProgress = clamp(targetProgress + subtleWalk, 0, 1);
       }
     };
-    const onTouchMove = (e: TouchEvent) => {
-      if (phaseRef.current !== 'walking' || touchStartY === null || e.touches.length === 0) return;
-      const dy = touchStartY - e.touches[0].clientY;
-      const dx = (touchStartX ?? e.touches[0].clientX) - e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-      touchStartX = e.touches[0].clientX;
-      targetProgress = clamp(targetProgress + dy * 0.001, 0, 1);
-      if (!gyroTargetRef.current.active) {
-        targetPanX = clamp(targetPanX - dx * 0.22, -48, 48);
+
+    const finishTouch = (e: Event) => {
+      const te = e as TouchEvent;
+      if (activeTouchId === null) return;
+      const ended = findTrackedTouch(te.changedTouches);
+      if (!ended && te.touches.length > 0) return;
+
+      const timeSinceLastMove = performance.now() - lastTouchTime;
+      if (touchAxisLock === 'walk' && timeSinceLastMove < 95 && Math.abs(recentVelY) > 0.06) {
+        swipeVelProgress = clamp(recentVelY * 0.62, -0.78, 0.88);
+      } else {
+        swipeVelProgress = 0;
       }
-    };
-    const onTouchEnd = () => {
-      touchStartY = null;
-      touchStartX = null;
+
+      activeTouchId = null;
+      isTouchDragging = false;
+      touchAxisLock = 'none';
+      recentVelY = 0;
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    touchTargetEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    touchTargetEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    touchTargetEl.addEventListener('touchend', finishTouch, { passive: true });
+    touchTargetEl.addEventListener('touchcancel', finishTouch, { passive: true });
     window.addEventListener('resize', resize);
 
     let rafId = 0;
@@ -676,18 +848,26 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         }
       }
 
-      // 1. Extended Uphill Mountain Steady-Cam Kinematics
+      // 1. Extended Uphill Mountain Steady-Cam Kinematics + Inertial Touch Glide
       if (phaseRef.current === 'walking') {
         const gentleAutoRate = 0.072;
-        const manualWalkRate = 0.21;
+        const manualWalkRate = 0.22;
 
         const holdingForward = keys.forward || touchHoldRef.current.forward;
         const holdingBackward = keys.backward || touchHoldRef.current.backward;
 
         if (holdingForward) {
+          swipeVelProgress = 0;
           targetProgress = clamp(targetProgress + manualWalkRate * dt, 0, 1);
         } else if (holdingBackward) {
+          swipeVelProgress = 0;
           targetProgress = clamp(targetProgress - manualWalkRate * dt, 0, 1);
+        } else if (!isTouchDragging && Math.abs(swipeVelProgress) > 0.002) {
+          targetProgress = clamp(targetProgress + swipeVelProgress * dt, 0, 1);
+          swipeVelProgress *= Math.exp(-4.2 * dt);
+          if (targetProgress <= 0 || targetProgress >= 1) {
+            swipeVelProgress = 0;
+          }
         } else if (autoWalkRef.current) {
           targetProgress = clamp(targetProgress + gentleAutoRate * dt, 0, 1);
         }
@@ -699,8 +879,13 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           targetPanX = clamp(targetPanX - 86 * dt, -46, 46);
         }
 
+        // Gently self-center horizontal touch pan when not actively panning
+        if (!isTouchDragging && !keys.left && !keys.right && Math.abs(targetPanX) > 0.1) {
+          targetPanX = lerp(targetPanX, 0, 1 - Math.exp(-1.2 * dt));
+        }
+
         const prevProg = currentProgress;
-        const damp = 1 - Math.exp(-6.4 * dt);
+        const damp = 1 - Math.exp(-(isTouchDragging ? 11.5 : 6.8) * dt);
         currentProgress = lerp(currentProgress, targetProgress, damp);
         currentPanX = lerp(currentPanX, targetPanX, damp);
 
@@ -1030,9 +1215,10 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
+      touchTargetEl.removeEventListener('touchstart', onTouchStart);
+      touchTargetEl.removeEventListener('touchmove', onTouchMove);
+      touchTargetEl.removeEventListener('touchend', finishTouch);
+      touchTargetEl.removeEventListener('touchcancel', finishTouch);
       window.removeEventListener('resize', resize);
     };
   }, [motionOn, sceneReady, qualityProfile, isDark, startGatePortalSequence]);
@@ -1075,10 +1261,11 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
   return (
     <div
+      ref={rootContainerRef}
       role="dialog"
       aria-modal="true"
       aria-label="Kyoto Mountain Torii Gate Entrance"
-      className={`fixed inset-0 z-[150] select-none overflow-hidden bg-[#14100f] transition-opacity duration-600 ease-out ${
+      className={`fixed inset-0 z-[150] select-none touch-none overscroll-none overflow-hidden bg-[#14100f] transition-opacity duration-600 ease-out ${
         phase === 'fadeout' ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
@@ -1155,12 +1342,15 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
             </p>
           </div>
 
-          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div
+            data-torii-hud="true"
+            className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2"
+          >
             <AmbientMusicControl variant="popover" forceDark />
             <button
               type="button"
               onClick={handleSkip}
-              className="min-h-[40px] rounded-xl border border-white/25 px-3 py-2 text-xs font-semibold tracking-wide text-white whitespace-nowrap transition-all hover:border-[#ff9ad5] hover:bg-[#ff9ad5] hover:text-[#0B1020] sm:px-4"
+              className="inline-flex min-h-[44px] touch-manipulation items-center justify-center rounded-xl border border-white/25 px-3.5 py-2 text-xs font-semibold tracking-wide text-white whitespace-nowrap transition-all hover:border-[#ff9ad5] hover:bg-[#ff9ad5] hover:text-[#0B1020] sm:px-4"
               style={{ backgroundColor: 'rgba(18, 14, 13, 0.78)' }}
             >
               Skip →
@@ -1213,7 +1403,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </div>
 
           <div
-            className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-white/20 px-3 py-2.5 text-white shadow-2xl backdrop-blur-md sm:px-5 sm:py-3.5"
+            data-torii-hud="true"
+            className="pointer-events-auto w-full max-w-2xl touch-manipulation rounded-2xl border border-white/20 px-3 py-2.5 text-white shadow-2xl backdrop-blur-md sm:px-5 sm:py-3.5"
             style={{ backgroundColor: 'rgba(16, 13, 12, 0.84)' }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-2.5">
@@ -1229,51 +1420,48 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                 <span className="ml-0.5 text-white/85">to walk · Move mouse to look</span>
               </div>
 
-              {/* Laptop, Tablet & Phone Controls: Back / Forward + Optional Walk In Button + Gyro */}
+              {/* Laptop, Tablet & Phone Controls: Back / Step + Optional Walk In Button + Gyro */}
               <div className="flex flex-1 items-center justify-between gap-2 lg:flex-initial">
                 <div className="flex items-center gap-1.5 sm:gap-2">
                   <button
                     type="button"
                     aria-label="Step backward down the path"
-                    onPointerDown={() => {
-                      touchHoldRef.current.backward = true;
-                      setAutoWalk(false);
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                      startStepButtonHold('backward');
                     }}
-                    onPointerUp={() => {
-                      touchHoldRef.current.backward = false;
+                    onPointerUp={() => endStepButtonHold('backward', true)}
+                    onPointerCancel={() => endStepButtonHold('backward', false)}
+                    onLostPointerCapture={() => endStepButtonHold('backward', false)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        stepJumpRef.current?.(-0.085);
+                      }
                     }}
-                    onPointerLeave={() => {
-                      touchHoldRef.current.backward = false;
-                    }}
-                    onPointerCancel={() => {
-                      touchHoldRef.current.backward = false;
-                    }}
-                    onClick={() => stepJumpRef.current?.(-0.075)}
-                    className="inline-flex h-[42px] min-w-[42px] items-center justify-center gap-1 rounded-xl border border-white/25 bg-white/10 px-2.5 text-xs font-bold text-white active:scale-95 hover:border-[#FF9AD5] hover:bg-[#FF9AD5] hover:text-[#0B1020] sm:h-[44px] sm:px-3"
+                    className="inline-flex h-[44px] min-w-[44px] touch-manipulation select-none items-center justify-center gap-1 rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-bold text-white whitespace-nowrap active:scale-95 hover:border-[#FF9AD5] hover:bg-[#FF9AD5] hover:text-[#0B1020] sm:px-3.5"
                   >
                     <span aria-hidden="true">↓</span>
-                    <span className="hidden xs:inline sm:inline">Back</span>
+                    <span className="hidden sm:inline">Back</span>
                   </button>
 
                   <button
                     type="button"
                     aria-label="Step forward up the path"
-                    onPointerDown={() => {
-                      touchHoldRef.current.forward = true;
-                      unlockAudioOnGesture();
-                      void japaneseAmbientAudio.start();
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                      startStepButtonHold('forward');
                     }}
-                    onPointerUp={() => {
-                      touchHoldRef.current.forward = false;
+                    onPointerUp={() => endStepButtonHold('forward', true)}
+                    onPointerCancel={() => endStepButtonHold('forward', false)}
+                    onLostPointerCapture={() => endStepButtonHold('forward', false)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        stepJumpRef.current?.(0.085);
+                      }
                     }}
-                    onPointerLeave={() => {
-                      touchHoldRef.current.forward = false;
-                    }}
-                    onPointerCancel={() => {
-                      touchHoldRef.current.forward = false;
-                    }}
-                    onClick={() => stepJumpRef.current?.(0.075)}
-                    className="inline-flex h-[42px] min-w-[42px] items-center justify-center gap-1 rounded-xl border border-[#FF9AD5]/65 bg-[#FF9AD5]/15 px-3 text-xs font-bold text-[#FFE6F4] active:scale-95 hover:bg-[#FF9AD5] hover:text-[#0B1020] sm:h-[44px] sm:px-3.5"
+                    className="inline-flex h-[44px] min-w-[44px] touch-manipulation select-none items-center justify-center gap-1 rounded-xl border border-[#FF9AD5]/65 bg-[#FF9AD5]/15 px-3.5 text-xs font-bold text-[#FFE6F4] whitespace-nowrap active:scale-95 hover:bg-[#FF9AD5] hover:text-[#0B1020] sm:px-4"
                   >
                     <span>Step</span>
                     <span aria-hidden="true">↑</span>
@@ -1285,7 +1473,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleRequestGyroPermission()}
-                      className="inline-flex h-[42px] items-center justify-center rounded-xl border border-[#60A5FA]/60 bg-[#60A5FA]/15 px-2.5 text-xs font-bold text-[#DBEAFE] whitespace-nowrap hover:bg-[#60A5FA] hover:text-[#0B1020] sm:h-[44px] sm:px-3"
+                      className="inline-flex h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-xl border border-[#60A5FA]/60 bg-[#60A5FA]/15 px-3 text-xs font-bold text-[#DBEAFE] whitespace-nowrap hover:bg-[#60A5FA] hover:text-[#0B1020]"
                     >
                       Tilt
                     </button>
@@ -1298,7 +1486,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                       void japaneseAmbientAudio.start();
                       setAutoWalk((v) => !v);
                     }}
-                    className={`inline-flex h-[42px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap transition-all active:scale-95 sm:h-[44px] sm:px-4 ${
+                    className={`inline-flex h-[44px] touch-manipulation items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-extrabold whitespace-nowrap transition-all active:scale-95 sm:px-4.5 ${
                       autoWalk
                         ? 'border border-white/30 bg-white/15 text-white hover:border-[#ff9ad5]'
                         : 'bg-[#ff9ad5] text-[#0B1020] shadow-[0_0_18px_rgba(255,154,213,0.45)] hover:bg-[#ffb6e0]'

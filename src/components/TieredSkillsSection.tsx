@@ -261,11 +261,11 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                   <h3 className="t-lead text-[var(--ink)]">{tier.tierLabel}</h3>
                 </div>
                 <span className="t-micro text-[var(--ink-muted)]">
-                  Click any widget to pulse neurons &amp; expand topics
+                  Select any domain to expand topics
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                 {tier.categories.map((cat) => {
                   const theme = CATEGORY_THEMES[cat.id] ?? {
                     accent: 'var(--rose)',

@@ -384,7 +384,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={handleThemeClick}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-2.5 font-display text-xs font-bold text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020]"
+              className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-2.5 font-display text-xs font-bold text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020] sm:h-[40px] sm:min-h-[40px] sm:min-w-[40px]"
             >
               <span className="inline-flex items-center justify-center text-[var(--rose)] dark:text-[#FBBF24]">
                 {isDark ? <SunIcon /> : <MoonIcon />}
@@ -407,7 +407,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-overlay"
-              className="btn-pink btn-sm min-h-[40px] lg:hidden"
+              className="btn-pink btn-sm min-h-[44px] touch-manipulation lg:hidden"
             >
               Menu
             </button>

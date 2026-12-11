@@ -323,7 +323,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                 <a
                   href={meta.github}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="link-clean"
                 >
                   GitHub ↗
@@ -331,7 +331,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                 <a
                   href={meta.linkedin}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="link-clean"
                 >
                   LinkedIn ↗

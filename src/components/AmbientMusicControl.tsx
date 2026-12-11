@@ -84,8 +84,10 @@ const SoundBarSlider: React.FC<{
           value={displayPct}
           aria-label="Ambient sound volume"
           onChange={(e) => onChangePercent(Number(e.target.value))}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
           style={{ background: fillGradient }}
-          className={`h-2 w-full cursor-pointer appearance-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#FF9AD5] [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 ${
+          className={`h-2.5 w-full touch-pan-x cursor-pointer appearance-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#FF9AD5] [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 ${
             darkSurface
               ? '[&::-webkit-slider-thumb]:border-[#0B1020] [&::-webkit-slider-thumb]:bg-[#FFF5FB] [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(255,154,213,0.75)] [&::-moz-range-thumb]:border-[#0B1020] [&::-moz-range-thumb]:bg-[#FFF5FB]'
               : '[&::-webkit-slider-thumb]:border-[#0A0A0A] [&::-webkit-slider-thumb]:bg-[#FF9AD5] [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgba(0,0,0,0.28)] [&::-moz-range-thumb]:border-[#0A0A0A] [&::-moz-range-thumb]:bg-[#FF9AD5]'
@@ -125,7 +127,7 @@ export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    const onOutside = (e: MouseEvent) => {
+    const onOutside = (e: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
@@ -133,10 +135,10 @@ export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
-    window.addEventListener('mousedown', onOutside);
+    window.addEventListener('pointerdown', onOutside);
     window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('pointerdown', onOutside);
       window.removeEventListener('keydown', onKey);
     };
   }, [open]);
@@ -222,7 +224,7 @@ export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
         aria-haspopup="dialog"
         aria-label={`Japanese ambient sound (${isMuted ? 'Muted' : `${activeTune.title}, ${audioState.volumePercent}%`})`}
         title={`Kyoto Sound: ${isMuted ? 'Muted' : `${activeTune.title} (${audioState.volumePercent}%)`}`}
-        className={`inline-flex h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 font-display text-xs font-bold whitespace-nowrap shrink-0 transition-all duration-200 ${
+        className={`inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 font-display text-xs font-bold whitespace-nowrap shrink-0 transition-all duration-200 sm:h-[40px] sm:min-h-[40px] sm:min-w-[40px] ${
           forceDark
             ? 'border-white/25 bg-[#0D1326]/80 text-white hover:border-[#FF9AD5] hover:text-[#FF9AD5]'
             : 'border-[var(--border-strong)] bg-[var(--sodium-soft)] text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020]'
