@@ -85,7 +85,7 @@ export const InteractivePipelineDiagram: React.FC<InteractivePipelineDiagramProp
                     {stage.shortTag}
                   </span>
                 </div>
-                <span className="mt-2 font-display text-[13.5px] leading-snug font-extrabold">
+                <span className="mt-2 font-ui text-[13.5px] leading-snug font-semibold">
                   {stage.label}
                 </span>
               </button>
@@ -114,7 +114,7 @@ export const InteractivePipelineDiagram: React.FC<InteractivePipelineDiagramProp
             <p className="font-mono-num text-xs font-extrabold tracking-wider text-[var(--rose)] uppercase">
               Stage {activeStage.step} · {activeStage.shortTag}
             </p>
-            <h3 className="font-display mt-1 text-lg font-extrabold text-[var(--ink)] sm:text-xl">
+            <h3 className="font-display mt-1 text-lg font-semibold tracking-[-0.015em] text-[var(--ink)] sm:text-xl">
               {activeStage.label}
             </h3>
           </div>
@@ -128,7 +128,7 @@ export const InteractivePipelineDiagram: React.FC<InteractivePipelineDiagramProp
                   `Explain Stage ${activeStage.step} (${activeStage.label}) in Tarun's ${projectTitle} project and why this design choice matters.`
                 );
               }}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 font-display text-xs font-bold text-[var(--ink)] shadow-[2px_2px_0_#FF9AD5] transition-all hover:-translate-y-0.5 hover:bg-[var(--sakura)] hover:text-[#0B1020]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 font-ui text-xs font-semibold text-[var(--ink)] shadow-[2px_2px_0_#FF9AD5] transition-all hover:-translate-y-0.5 hover:bg-[var(--sakura)] hover:text-[#0B1020]"
             >
               <span>Ask {botName} about this stage</span>
               <span aria-hidden="true">→</span>

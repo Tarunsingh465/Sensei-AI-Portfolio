@@ -85,6 +85,20 @@ export default defineConfig({
             },
           },
           {
+            urlPattern: /^https:\/\/(api|cdn)\.fontshare\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fontshare-fonts-cache',
+              expiration: {
+                maxEntries: 16,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
             urlPattern: /\/audio\/.*\.mp3$/i,
             handler: 'CacheFirst',
             options: {
@@ -137,6 +151,7 @@ export default defineConfig({
   server: {
     port: 3000,
     host: '0.0.0.0',
+    hmr: false,
   },
   build: {
     outDir: 'dist',

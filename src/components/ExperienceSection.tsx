@@ -76,7 +76,8 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
               04. Experience &amp; Education
             </p>
             <h2 className="t-h2 mt-2 text-[var(--ink)]">
-              Engineering Roles, Internships &amp; B.Tech
+              Engineering Roles, Internships &amp;{' '}
+              <em className="font-editorial-italic text-[var(--rose)]">B.Tech</em>
             </h2>
           </div>
 
@@ -297,7 +298,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                     >
                       {ct.code}
                     </div>
-                    <h4 className="t-small mt-4 font-bold text-[var(--ink)]">
+                    <h4 className="font-display mt-4 text-[1.05rem] leading-snug font-semibold tracking-[-0.012em] text-[var(--ink)]">
                       {cert.title}
                     </h4>
                     <p className="mt-1 text-sm font-semibold text-[var(--rose)]">

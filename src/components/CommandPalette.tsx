@@ -358,7 +358,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-[14px] font-extrabold">
+                    <p className="truncate font-ui text-[14px] font-semibold">
                       {item.title}
                     </p>
                     <p
@@ -402,7 +402,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-display text-[14px] font-extrabold">
+                  <p className="truncate font-ui text-[14px] font-semibold">
                     Ask {profile.bot.name}: &ldquo;{trimmedQuery}&rdquo;
                   </p>
                   <p

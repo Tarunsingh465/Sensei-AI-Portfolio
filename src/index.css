@@ -67,6 +67,10 @@
   --green: #149E6B;
   --lavender: #7C5CE6;
 
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Switzer", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
   --header-h: 60px;
   --sec-pad: 48px;
 }
@@ -156,7 +160,7 @@
 }
 
 html {
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   font-size: 16px;
   background-color: var(--canvas);
   color: var(--ink);
@@ -166,16 +170,35 @@ html {
   text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3, h4, .font-display {
-  font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+.dark body {
+  letter-spacing: 0.008em;
 }
 
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+.font-ui {
+  font-family: var(--font-sans);
+  letter-spacing: -0.008em;
+}
+
+.font-editorial-italic {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-optical-sizing: auto;
+}
+
+.font-brand,
 .font-cinzel-brand {
-  font-family: "Cinzel", Georgia, "Times New Roman", serif;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
 }
 
 .font-mono-num {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -241,52 +264,55 @@ footer {
 }
 
 @layer components {
-  /* Generous, comfortable typography scale using Outfit display + Plus Jakarta Sans body */
+  /* Editorial typography scale: Fraunces (Refined SemiBold) display + Switzer body & UI */
   .t-micro {
     font-size: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
     font-weight: 500;
-    line-height: 1.42;
+    line-height: 1.44;
     font-variant-numeric: tabular-nums;
   }
 
   .t-small {
     font-size: clamp(0.95rem, 0.92rem + 0.15vw, 1.025rem);
-    font-weight: 500;
-    line-height: 1.55;
+    font-weight: 450;
+    line-height: 1.58;
   }
 
   .t-body {
-    font-size: clamp(1.0625rem, 1.02rem + 0.2vw, 1.15rem);
+    font-size: clamp(1.03rem, 1rem + 0.18vw, 1.12rem);
     font-weight: 400;
-    line-height: 1.65;
+    line-height: 1.66;
     color: var(--ink-muted);
-    max-width: 72ch;
+    max-width: 70ch;
   }
 
   .t-lead {
-    font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: clamp(1.25rem, 1.1rem + 0.55vw, 1.52rem);
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(1.24rem, 1.1rem + 0.5vw, 1.5rem);
+    font-weight: 600;
     line-height: 1.24;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.018em;
     text-wrap: balance;
   }
 
   .t-h2 {
-    font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.55rem);
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(1.78rem, 1.38rem + 1.35vw, 2.58rem);
+    font-weight: 600;
     line-height: 1.14;
-    letter-spacing: -0.028em;
+    letter-spacing: -0.024em;
     text-wrap: balance;
   }
 
   .t-h1 {
-    font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: clamp(2.4rem, 1.65rem + 2.5vw, 3.75rem);
-    font-weight: 800;
-    line-height: 1.06;
-    letter-spacing: -0.032em;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(2.35rem, 1.65rem + 2.4vw, 3.65rem);
+    font-weight: 600;
+    line-height: 1.07;
+    letter-spacing: -0.028em;
     text-wrap: balance;
   }
 
@@ -412,10 +438,10 @@ footer {
     border-radius: 12px;
     background-color: var(--btn-primary-bg);
     color: var(--btn-primary-fg);
-    font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-weight: 700;
-    font-size: 0.96rem;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: -0.008em;
     white-space: nowrap;
     cursor: pointer;
     border: 2px solid var(--border-strong);
@@ -458,10 +484,10 @@ footer {
     border-radius: 12px;
     background-color: var(--btn-pink-bg);
     color: var(--btn-pink-fg);
-    font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-weight: 700;
-    font-size: 0.96rem;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: -0.008em;
     white-space: nowrap;
     cursor: pointer;
     border: 2px solid var(--border-strong);
@@ -494,10 +520,10 @@ footer {
     border-radius: 12px;
     background-color: var(--surface);
     color: var(--ink);
-    font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-weight: 700;
-    font-size: 0.96rem;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: -0.008em;
     white-space: nowrap;
     cursor: pointer;
     border: 2px solid var(--border-strong);
@@ -541,9 +567,10 @@ footer {
     min-height: 38px;
     padding: 6px 14px;
     border-radius: 10px;
-    font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-sans);
     font-size: 0.92rem;
-    font-weight: 700;
+    font-weight: 600;
+    letter-spacing: -0.006em;
     color: var(--ink-muted);
     white-space: nowrap;
     cursor: pointer;

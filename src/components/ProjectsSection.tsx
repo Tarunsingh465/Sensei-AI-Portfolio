@@ -81,7 +81,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 02. Featured Systems (01–05)
               </p>
               <h2 className="t-h2 mt-2 text-[var(--ink)]">
-                AI, Machine Learning &amp; Engineering Highlights
+                AI, Machine Learning &amp;{' '}
+                <em className="font-editorial-italic text-[var(--rose)]">Engineering Highlights</em>
               </h2>
             </div>
 

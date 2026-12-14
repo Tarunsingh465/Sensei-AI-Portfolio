@@ -92,7 +92,7 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
             <button
               type="button"
               onClick={onReplayIntro}
-              className="min-h-[44px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 font-display text-xs font-bold text-[var(--ink)] whitespace-nowrap transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
+              className="min-h-[44px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 font-ui text-xs font-semibold text-[var(--ink)] whitespace-nowrap transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
             >
               Walk Kyoto Trail
             </button>
@@ -103,7 +103,7 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
                   sakuraMode === 'all-pages' ? 'hero-footer' : 'all-pages'
                 )
               }
-              className="min-h-[44px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 font-display text-xs font-bold text-[var(--ink)] whitespace-nowrap transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
+              className="min-h-[44px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 font-ui text-xs font-semibold text-[var(--ink)] whitespace-nowrap transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
             >
               {isDark ? 'Sakura & Snow' : 'Sakura'}:{' '}
               {sakuraMode === 'all-pages' ? 'All Pages' : 'Hero & Footer'}
@@ -242,7 +242,9 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
                 About Sensei · Personal Profile &amp; Journey
               </p>
               <h1 className="t-h1 mt-2 text-[var(--ink)]">{meta.displayName}</h1>
-              <p className="t-lead mt-3 text-[var(--ink)]">{about.headline}</p>
+              <p className="font-editorial-italic mt-3 text-[1.2rem] leading-snug text-[var(--rose)] sm:text-[1.35rem]">
+                {about.headline}
+              </p>
 
               <div className="mt-4 space-y-3">
                 {about.paragraphs.map((para, idx) => (

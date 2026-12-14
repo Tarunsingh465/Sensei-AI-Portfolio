@@ -214,9 +214,9 @@ const InteractiveToriiBrand: React.FC<{
         className="relative inline-grid items-center overflow-hidden py-0.5"
         style={{ perspective: '420px' }}
       >
-        {/* English Cinzel Classical Engraved Display Layer */}
+        {/* English Fraunces Editorial Signature Layer */}
         <span
-          className={`col-start-1 row-start-1 font-cinzel-brand bg-clip-text text-[16.5px] font-bold tracking-[0.055em] text-transparent transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:text-[20.5px] sm:tracking-[0.065em] ${
+          className={`col-start-1 row-start-1 font-brand bg-clip-text text-[18px] font-semibold tracking-[-0.02em] text-transparent transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:text-[22px] ${
             isDark
               ? 'bg-gradient-to-r from-[#FFF8FC] via-[#FFE2F2] to-[#FBD38D] drop-shadow-[0_0_10px_rgba(255,154,213,0.22)]'
               : 'bg-gradient-to-r from-[#0A0A0A] via-[#3A1632] to-[#9E217E]'
@@ -235,7 +235,7 @@ const InteractiveToriiBrand: React.FC<{
         {/* Japanese Katakana Bilingual Flip Layer */}
         <span
           aria-hidden={!isFlipped}
-          className={`col-start-1 row-start-1 font-display text-[18px] font-bold tracking-[0.06em] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:text-[20px] ${
+          className={`col-start-1 row-start-1 font-ui text-[17.5px] font-semibold tracking-[0.05em] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:text-[19.5px] ${
             isDark
               ? 'text-[#FF9AD5] drop-shadow-[0_0_12px_rgba(255,154,213,0.52)]'
               : 'text-[#B82E96]'
@@ -336,7 +336,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={(e) => handleLink(item.id, e)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`shrink-0 py-1 font-display text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 ${
+                  className={`shrink-0 py-1 font-ui text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 ${
                     isActive
                       ? 'text-[var(--ink)] underline decoration-[var(--sakura)] decoration-[3px] underline-offset-8'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -355,7 +355,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onOpenCommandPalette}
               aria-label="Quick search portfolio (Ctrl+K)"
               title="Quick search (Ctrl+K / ⌘K)"
-              className="hidden h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-2.5 font-display text-xs font-bold text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020] sm:inline-flex"
+              className="hidden h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-2.5 font-ui text-xs font-semibold text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020] sm:inline-flex"
             >
               <svg
                 width="15"
@@ -384,7 +384,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={handleThemeClick}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-2.5 font-display text-xs font-bold text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020] sm:h-[40px] sm:min-h-[40px] sm:min-w-[40px]"
+              className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-2.5 font-ui text-xs font-semibold text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020] sm:h-[40px] sm:min-h-[40px] sm:min-w-[40px]"
             >
               <span className="inline-flex items-center justify-center text-[var(--rose)] dark:text-[#FBBF24]">
                 {isDark ? <SunIcon /> : <MoonIcon />}
@@ -525,7 +525,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="studio-wrap flex items-center justify-between">
               <span className="flex items-center gap-2.5">
                 <MinimalGlowingToriiIcon isDark active />
-                <span className="font-cinzel-brand bg-gradient-to-r from-[#FFF8FC] via-[#FFE2F2] to-[#FBD38D] bg-clip-text text-lg font-bold tracking-[0.065em] text-transparent">
+                <span className="font-brand bg-gradient-to-r from-[#FFF8FC] via-[#FFE2F2] to-[#FBD38D] bg-clip-text text-[19px] font-semibold tracking-[-0.02em] text-transparent">
                   {displayName}
                 </span>
               </span>
@@ -544,7 +544,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={(e) => handleLink('home', e)}
-                className="min-h-[48px] rounded-xl border border-[#26365E] bg-[#131C33] px-4 py-3 text-left font-display text-base font-bold text-[#F6F2F8] transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
+                className="min-h-[48px] rounded-xl border border-[#26365E] bg-[#131C33] px-4 py-3 text-left font-ui text-base font-semibold text-[#F6F2F8] transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
               >
                 Home
               </button>
@@ -555,7 +555,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setMenuOpen(false);
                   onOpenAboutPage();
                 }}
-                className="min-h-[48px] rounded-xl border border-[#FF9AD5]/65 bg-[#23193C] px-4 py-3 text-left font-display text-base font-bold text-[#FF9AD5] transition-colors hover:bg-[#FF9AD5] hover:text-[#0B1020]"
+                className="min-h-[48px] rounded-xl border border-[#FF9AD5]/65 bg-[#23193C] px-4 py-3 text-left font-ui text-base font-semibold text-[#FF9AD5] transition-colors hover:bg-[#FF9AD5] hover:text-[#0B1020]"
               >
                 About Sensei
               </button>
@@ -564,7 +564,7 @@ export const Header: React.FC<HeaderProps> = ({
                   key={item.id}
                   type="button"
                   onClick={(e) => handleLink(item.id, e)}
-                  className="min-h-[48px] rounded-xl border border-[#26365E] bg-[#131C33] px-4 py-3 text-left font-display text-base font-bold text-[#F6F2F8] transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
+                  className="min-h-[48px] rounded-xl border border-[#26365E] bg-[#131C33] px-4 py-3 text-left font-ui text-base font-semibold text-[#F6F2F8] transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
                 >
                   {item.label}
                 </button>
@@ -586,7 +586,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={handleThemeClick}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-[#FF9AD5] bg-[#16213F] px-3.5 py-2 font-display text-sm font-bold text-[#F6F2F8] transition-colors hover:bg-[#FF9AD5] hover:text-[#0B1020]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-[#FF9AD5] bg-[#16213F] px-3.5 py-2 font-ui text-sm font-semibold text-[#F6F2F8] transition-colors hover:bg-[#FF9AD5] hover:text-[#0B1020]"
                 >
                   {isDark ? <SunIcon /> : <MoonIcon />}
                   <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
@@ -631,7 +631,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setMenuOpen(false);
                     onOpenCommandPalette();
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-[#FF9AD5]/70 bg-[#23193C] px-4 py-2 font-display text-sm font-bold text-[#FF9AD5] transition-colors hover:bg-[#FF9AD5] hover:text-[#0B1020]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-[#FF9AD5]/70 bg-[#23193C] px-4 py-2 font-ui text-sm font-semibold text-[#FF9AD5] transition-colors hover:bg-[#FF9AD5] hover:text-[#0B1020]"
                 >
                   <span>Quick Search</span>
                   <span className="font-mono-num text-[11px] opacity-80">Ctrl+K</span>
@@ -643,7 +643,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setMenuOpen(false);
                     onReplayIntro();
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-[#3A5085] bg-[#131C33] px-4 py-2 font-display text-sm font-bold text-[#F6F2F8] transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-[#3A5085] bg-[#131C33] px-4 py-2 font-ui text-sm font-semibold text-[#F6F2F8] transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
                 >
                   Replay Torii Gate
                 </button>
@@ -651,7 +651,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={onToggleMotion}
                   aria-pressed={motionOn}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-[#3A5085] bg-[#131C33] px-4 py-2 font-display text-sm font-bold text-[#F6F2F8] transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-[#3A5085] bg-[#131C33] px-4 py-2 font-ui text-sm font-semibold text-[#F6F2F8] transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
                 >
                   FX: {motionOn ? 'On' : 'Off'}
                 </button>

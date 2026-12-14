@@ -126,14 +126,14 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                 triggerNeuronWaveFromEvent(e, 'page', '#FF9AD5');
                 onOpenAboutPage();
               }}
-              className="min-h-[38px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sakura)] px-3 py-1 font-display text-xs font-extrabold text-[#0B1020] whitespace-nowrap transition-colors duration-200 hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)]"
+              className="min-h-[38px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sakura)] px-3 py-1 font-ui text-xs font-bold text-[#0B1020] whitespace-nowrap transition-colors duration-200 hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)]"
             >
               About Sensei →
             </button>
             <button
               type="button"
               onClick={onReplayIntro}
-              className="min-h-[38px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 font-display text-xs font-bold text-[var(--ink)] whitespace-nowrap transition-colors duration-200 hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
+              className="min-h-[38px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 font-ui text-xs font-semibold text-[var(--ink)] whitespace-nowrap transition-colors duration-200 hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
             >
               Replay Torii Gate
             </button>
@@ -144,7 +144,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                 onToggleMotion();
               }}
               aria-pressed={motionOn}
-              className="min-h-[38px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-3 py-1 font-display text-xs font-bold text-[var(--ink)] whitespace-nowrap transition-colors duration-200 hover:bg-[var(--sakura)] hover:text-[#0B1020]"
+              className="min-h-[38px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-3 py-1 font-ui text-xs font-semibold text-[var(--ink)] whitespace-nowrap transition-colors duration-200 hover:bg-[var(--sakura)] hover:text-[#0B1020]"
             >
               FX: {motionOn ? 'On' : 'Off'}
             </button>
@@ -182,8 +182,9 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
           {/* Balanced Identity Copy & Actions Row */}
           <div className="mt-5 grid grid-cols-1 items-end gap-5 border-t-2 border-[var(--border-strong)] pt-5 sm:mt-7 sm:gap-6 sm:pt-6 lg:grid-cols-12">
             <div className="lg:col-span-6">
-              <p className="t-lead font-extrabold text-[var(--ink)]">
-                AI, Machine Learning &amp; Data Science
+              <p className="t-lead text-[var(--ink)]">
+                AI, Machine Learning &amp;{' '}
+                <em className="font-editorial-italic text-[var(--rose)]">Data Science</em>
               </p>
               <p className="t-body mt-2">
                 {meta.heroSubLines.join(' ')}

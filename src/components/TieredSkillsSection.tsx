@@ -209,7 +209,8 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
               01. Technical Skills
             </p>
             <h2 className="t-h2 mt-2 text-[var(--ink)]">
-              AI, Data Science &amp; Mathematical Toolkit
+              AI, Data Science &amp;{' '}
+              <em className="font-editorial-italic text-[var(--rose)]">Mathematical Toolkit</em>
             </h2>
           </div>
 

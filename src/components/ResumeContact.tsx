@@ -10,6 +10,8 @@ interface ContactApiResponse {
   ok?: boolean;
   delivered?: boolean;
   deliveryMethod?: string;
+  canTryBrowserRelay?: boolean;
+  recipient?: string;
   needsActivation?: boolean;
   id?: string;
   message?: string;
@@ -146,11 +148,76 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
       if (!res.ok) {
         setErrorMsg(data.error || 'Could not send inquiry. Please try again.');
       } else if (data.delivered === false) {
-        setSuccessMsg(
-          data.message ||
-            `Your message was validated. Tap the button below to send it directly to ${meta.email}.`
-        );
-        setFallbackMailtoUrl(buildMailtoHref(cleanName, cleanEmail, topic, cleanMessage));
+        // Automatic Tier 3 browser relay: FormSubmit natively supports CORS from the visitor's browser,
+        // bypassing server-side container proxies so emails still reach Tarun's Gmail automatically.
+        const targetEmail = data.recipient || meta.email;
+        let browserDelivered = false;
+        let needsActivation = false;
+
+        if (data.canTryBrowserRelay !== false) {
+          const relayController = new AbortController();
+          const relayTimer = window.setTimeout(() => relayController.abort(), 25_000);
+          try {
+            const fsRes = await fetch(
+              `https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Accept: 'application/json',
+                },
+                body: JSON.stringify({
+                  name: cleanName,
+                  email: cleanEmail,
+                  _replyto: cleanEmail,
+                  _subject: `[Portfolio] ${topic} — from ${cleanName}`,
+                  _template: 'table',
+                  _captcha: 'false',
+                  topic,
+                  inquiry_id: data.id || `INQ-${Date.now().toString(36).toUpperCase()}`,
+                  message: cleanMessage,
+                }),
+                signal: relayController.signal,
+              }
+            );
+            window.clearTimeout(relayTimer);
+            if (fsRes.ok) {
+              const fsPayload = (await fsRes.json().catch(() => ({}))) as {
+                success?: string | boolean;
+                message?: string;
+              };
+              const msgLower = String(fsPayload.message ?? '').toLowerCase();
+              needsActivation = msgLower.includes('activate') || msgLower.includes('confirm');
+              if (fsPayload.success === true || fsPayload.success === 'true' || needsActivation) {
+                browserDelivered = true;
+              }
+            }
+          } catch {
+            window.clearTimeout(relayTimer);
+          }
+        }
+
+        if (browserDelivered) {
+          const refId = data.id ? ` (${data.id})` : '';
+          const activationNote = needsActivation
+            ? ` Note for ${meta.shortName}: check ${targetEmail} once (including Spam) to confirm FormSubmit activation so all future emails arrive automatically.`
+            : '';
+          setSuccessMsg(
+            `Message sent to ${targetEmail}${refId}. ${meta.shortName} can reply directly to ${cleanEmail}.${activationNote}`
+          );
+          triggerNeuronWave({ variant: 'widget', accent: '#22C98A' });
+          setName('');
+          setEmail('');
+          setMessage('');
+          setPolishedPreview(null);
+          setOriginalBeforePolish(null);
+        } else {
+          setSuccessMsg(
+            data.message ||
+              `Your message was validated. Tap the button below to send it directly to ${targetEmail}.`
+          );
+          setFallbackMailtoUrl(buildMailtoHref(cleanName, cleanEmail, topic, cleanMessage));
+        }
       } else {
         setSuccessMsg(data.message || `Message delivered to ${meta.email}. Thank you!`);
         triggerNeuronWave({ variant: 'widget', accent: '#22C98A' });
@@ -180,7 +247,8 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
             06. Resume &amp; Contact
           </p>
           <h2 className="t-h2 mt-2 text-[var(--ink)]">
-            Download Resume or Start a Conversation
+            Download Resume or Start a{' '}
+            <em className="font-editorial-italic text-[var(--rose)]">Conversation</em>
           </h2>
         </div>
 
@@ -387,7 +455,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                         type="button"
                         onClick={handleRequestPolishPrompt}
                         disabled={!canOfferPolish}
-                        className="inline-flex min-h-[34px] touch-manipulation items-center gap-1.5 rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 font-display text-xs font-bold text-[var(--ink)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex min-h-[34px] touch-manipulation items-center gap-1.5 rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 font-ui text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <span>{polishing ? 'Polishing...' : 'Polish with Sensei-AI'}</span>
                       </button>

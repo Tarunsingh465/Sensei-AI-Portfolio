@@ -147,7 +147,8 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
               05. Research Interests
             </p>
             <h2 className="t-h2 mt-2 text-[var(--ink)]">
-              Undergraduate Research &amp; Independent Study
+              Undergraduate Research &amp;{' '}
+              <em className="font-editorial-italic text-[var(--rose)]">Independent Study</em>
             </h2>
           </div>
 

@@ -21,7 +21,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         type="button"
         onClick={() => void install()}
         aria-label="Install Tarun AI portfolio app for offline access"
-        className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-3 py-1.5 font-display text-xs font-bold text-[var(--ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] ${className}`}
+        className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-3 py-1.5 font-ui text-xs font-semibold text-[var(--ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] ${className}`}
       >
         <svg
           width="14"
@@ -50,7 +50,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           type="button"
           onClick={() => setShowIOSGuide(true)}
           aria-label="Install on iPhone or iPad"
-          className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-3 py-1.5 font-display text-xs font-bold text-[var(--ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] ${className}`}
+          className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-3 py-1.5 font-ui text-xs font-semibold text-[var(--ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] ${className}`}
         >
           <svg
             width="14"
@@ -87,7 +87,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </p>
               <h3
                 id="ios-pwa-title"
-                className="font-display mt-1 text-lg font-extrabold text-[var(--ink)]"
+                className="font-display mt-1 text-lg font-semibold tracking-[-0.015em] text-[var(--ink)]"
               >
                 Install on iPhone / iPad
               </h3>

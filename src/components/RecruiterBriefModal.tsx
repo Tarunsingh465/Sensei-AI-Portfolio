@@ -92,7 +92,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
             </p>
             <h2
               id="about-sensei-title"
-              className="font-display mt-0.5 text-xl font-extrabold tracking-tight text-white sm:text-2xl"
+              className="font-display mt-0.5 text-xl font-semibold tracking-[-0.02em] text-white sm:text-2xl"
             >
               {meta.displayName}
             </h2>
@@ -258,7 +258,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                   <dt className="font-mono-num text-xs font-extrabold text-[var(--rose)]">
                     Name
                   </dt>
-                  <dd className="mt-1 font-display text-base font-extrabold text-[var(--ink)]">
+                  <dd className="mt-1 font-display text-base font-semibold tracking-[-0.012em] text-[var(--ink)]">
                     {meta.displayName}
                   </dd>
                 </div>

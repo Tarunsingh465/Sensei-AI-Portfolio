@@ -740,58 +740,106 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           }}
           className="fixed top-0 left-0 z-[75] select-none will-change-transform"
         >
-          {/* Compact Fluffy Thought Cloud: 4s Sigh-of-Relief Jokes on Drop OR >10s Crying Tarun Complaint */}
+          {/* Seamless Fluffy Thought Cloud: 4s Sigh-of-Relief Jokes on Drop OR >10s Crying Tarun Complaint */}
           {showThoughtCloud ? (
             <div
               role="status"
               aria-live="polite"
-              className={`pointer-events-none absolute z-[78] w-[246px] max-w-[calc(100vw-24px)] sm:w-[274px] ${
+              className={`pixel-reveal pointer-events-none absolute z-[78] w-max min-w-[188px] max-w-[min(264px,calc(100vw-24px))] ${
                 alignCloudRight ? 'right-0' : 'left-0'
-              } ${placeCloudBelow ? 'top-[102px]' : 'bottom-[86px]'}`}
+              } ${placeCloudBelow ? 'top-[100px]' : 'bottom-[86px]'}`}
             >
               {/* Trailing Thought Cloud Dots (when cloud flips below robot near top edge) */}
               {placeCloudBelow && (
                 <div
                   aria-hidden="true"
-                  className={`mb-1.5 flex flex-col gap-1 px-6 ${
-                    alignCloudRight ? 'items-end' : 'items-start'
+                  className={`mb-2.5 flex flex-col gap-1.5 ${
+                    alignCloudRight ? 'items-end pr-[26px]' : 'items-start pl-[26px]'
                   }`}
                 >
-                  <span className="block h-2 w-2 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[1px_1px_0_#FF9AD5]" />
-                  <span className="block h-3 w-3 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]" />
+                  <span
+                    className={`block h-2 w-2 rounded-full border-2 ${
+                      isCrying
+                        ? 'border-[#5CC8FF] bg-[#0B1020] shadow-[1px_1px_0_#2370E8] dark:bg-[#131D38]'
+                        : 'border-[var(--border-strong)] bg-[var(--surface)] shadow-[1px_1px_0_#FF9AD5]'
+                    }`}
+                  />
+                  <span
+                    className={`block h-3 w-3 rounded-full border-2 ${
+                      isCrying
+                        ? 'border-[#5CC8FF] bg-[#0B1020] shadow-[2px_2px_0_#2370E8] dark:bg-[#131D38]'
+                        : 'border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]'
+                    }`}
+                  />
                 </div>
               )}
 
-              {/* Sculpted Fluffy Thought Cloud */}
+              {/* Seamless Two-Layer Fluffy Cloud (Zero intersecting inner borders) */}
               <div
-                className={`relative rounded-[28px] border-2 border-[var(--border-strong)] px-4 py-3 text-left whitespace-normal break-words shadow-[4px_4px_0_#FF9AD5] transition-colors duration-200 ${
+                className={`relative mt-3 ${
                   isCrying
-                    ? 'bg-[#0B1020] text-[#E6F4FF] dark:bg-[#131D38]'
-                    : 'bg-[var(--surface)] text-[var(--ink)]'
+                    ? '[filter:drop-shadow(3px_3px_0_#2370E8)]'
+                    : '[filter:drop-shadow(3px_3px_0_#FF9AD5)]'
                 }`}
               >
-                {/* Decorative Cloud Puffs */}
+                {/* Layer 1: Unified Outer Border Silhouette */}
                 <span
                   aria-hidden="true"
-                  className={`absolute -top-2.5 left-6 h-5 w-9 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
+                  className={`pointer-events-none absolute inset-0 rounded-[24px] ${
+                    isCrying ? 'bg-[#5CC8FF]' : 'bg-[var(--border-strong)]'
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -top-[10px] left-[13%] h-[24px] w-[38px] rounded-full ${
+                    isCrying ? 'bg-[#5CC8FF]' : 'bg-[var(--border-strong)]'
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -top-[15px] left-1/2 h-[32px] w-[58px] -translate-x-1/2 rounded-full ${
+                    isCrying ? 'bg-[#5CC8FF]' : 'bg-[var(--border-strong)]'
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -top-[10px] right-[13%] h-[24px] w-[38px] rounded-full ${
+                    isCrying ? 'bg-[#5CC8FF]' : 'bg-[var(--border-strong)]'
+                  }`}
+                />
+
+                {/* Layer 2: Seamless Inner Fill Masking Every Internal Seam */}
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-[2px] z-[1] rounded-[22px] ${
                     isCrying ? 'bg-[#0B1020] dark:bg-[#131D38]' : 'bg-[var(--surface)]'
                   }`}
                 />
                 <span
                   aria-hidden="true"
-                  className={`absolute -top-3.5 left-14 h-6 w-14 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
+                  className={`pointer-events-none absolute -top-[8px] left-[calc(13%+2px)] z-[1] h-[20px] w-[34px] rounded-full ${
                     isCrying ? 'bg-[#0B1020] dark:bg-[#131D38]' : 'bg-[var(--surface)]'
                   }`}
                 />
                 <span
                   aria-hidden="true"
-                  className={`absolute -top-2 right-7 h-4 w-9 rounded-full border-t-2 border-l-2 border-r-2 border-[var(--border-strong)] ${
+                  className={`pointer-events-none absolute -top-[13px] left-1/2 z-[1] h-[28px] w-[54px] -translate-x-1/2 rounded-full ${
+                    isCrying ? 'bg-[#0B1020] dark:bg-[#131D38]' : 'bg-[var(--surface)]'
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -top-[8px] right-[calc(13%+2px)] z-[1] h-[20px] w-[34px] rounded-full ${
                     isCrying ? 'bg-[#0B1020] dark:bg-[#131D38]' : 'bg-[var(--surface)]'
                   }`}
                 />
 
-                {/* Cute Short Relief or >10s Crying Complaint Joke */}
-                <p className="relative z-10 text-[13.5px] leading-snug font-bold">
+                {/* Layer 3: Crisp Joke Copy */}
+                <p
+                  className={`relative z-10 px-4 py-3 text-left text-[13.5px] leading-snug font-bold whitespace-normal break-words ${
+                    isCrying ? 'text-[#E6F4FF]' : 'text-[var(--ink)]'
+                  }`}
+                >
                   {cloudMessage}
                 </p>
               </div>
@@ -800,12 +848,24 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               {!placeCloudBelow && (
                 <div
                   aria-hidden="true"
-                  className={`mt-1.5 flex flex-col gap-1 px-6 ${
-                    alignCloudRight ? 'items-end' : 'items-start'
+                  className={`mt-1.5 flex flex-col gap-1.5 ${
+                    alignCloudRight ? 'items-end pr-[26px]' : 'items-start pl-[26px]'
                   }`}
                 >
-                  <span className="block h-3 w-3 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]" />
-                  <span className="block h-2 w-2 rounded-full border-2 border-[var(--border-strong)] bg-[var(--surface)] shadow-[1px_1px_0_#FF9AD5]" />
+                  <span
+                    className={`block h-3 w-3 rounded-full border-2 ${
+                      isCrying
+                        ? 'border-[#5CC8FF] bg-[#0B1020] shadow-[2px_2px_0_#2370E8] dark:bg-[#131D38]'
+                        : 'border-[var(--border-strong)] bg-[var(--surface)] shadow-[2px_2px_0_#FF9AD5]'
+                    }`}
+                  />
+                  <span
+                    className={`block h-2 w-2 rounded-full border-2 ${
+                      isCrying
+                        ? 'border-[#5CC8FF] bg-[#0B1020] shadow-[1px_1px_0_#2370E8] dark:bg-[#131D38]'
+                        : 'border-[var(--border-strong)] bg-[var(--surface)] shadow-[1px_1px_0_#FF9AD5]'
+                    }`}
+                  />
                 </div>
               )}
             </div>
@@ -813,9 +873,9 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
             idleBubbleText && (
               <div
                 role="status"
-                className={`pointer-events-none absolute -top-12 max-w-[min(250px,calc(100vw-24px))] truncate whitespace-nowrap rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--ink)] shadow-[3px_3px_0_#FF9AD5] ${
+                className={`pointer-events-none absolute max-w-[min(250px,calc(100vw-24px))] truncate whitespace-nowrap rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--ink)] shadow-[3px_3px_0_#FF9AD5] ${
                   alignCloudRight ? 'right-0' : 'left-0'
-                }`}
+                } ${placeCloudBelow ? 'top-[100px]' : '-top-12'}`}
               >
                 {idleBubbleText}
               </div>
@@ -899,7 +959,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                 <PixelRobotSprite frame={isLoading ? 'walkA' : 'happy'} size={28} />
               </button>
               <div>
-                <p className="font-display text-[15px] leading-tight font-extrabold text-white">
+                <p className="font-display text-[16px] leading-tight font-semibold tracking-[-0.015em] text-white">
                   {config.name}
                 </p>
                 <p className="text-xs font-bold text-[var(--sakura)]">

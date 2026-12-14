@@ -1240,8 +1240,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           <p className="text-xs font-semibold tracking-[0.22em] text-[#FF9AD5] uppercase">
             Kyoto Sakura Approach · 桜参道
           </p>
-          <h1 className="font-display mt-3 text-3xl font-bold tracking-tight text-white">
-            Tarun&apos;s Portfolio
+          <h1 className="font-display mt-3 text-3xl font-semibold tracking-[-0.02em] text-white">
+            Tarun&apos;s <em className="font-editorial-italic text-[#FF9AD5]">Portfolio</em>
           </h1>
           <p className="mt-1 text-base font-medium text-[#f5dce4]">タルンのポートフォリオ</p>
           <button
@@ -1334,9 +1334,9 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
             <p className="truncate text-[9.5px] font-semibold tracking-[0.18em] text-[#FF9AD5] uppercase sm:text-[10px]">
               Tarun&apos;s Entrance · 桜の参道
             </p>
-            <p className="font-display mt-0.5 truncate text-xs font-semibold text-white sm:text-sm">
+            <p className="font-display mt-0.5 truncate text-[13px] font-semibold tracking-[-0.012em] text-white sm:text-[15px]">
               Tarun&apos;s Portfolio{' '}
-              <span className="hidden ml-1.5 text-xs font-normal text-[#f5dce4]/85 sm:inline">
+              <span className="font-ui hidden ml-1.5 text-xs font-normal text-[#f5dce4]/85 sm:inline">
                 タルンのポートフォリオ
               </span>
             </p>

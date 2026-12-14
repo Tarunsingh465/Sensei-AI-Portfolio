@@ -480,7 +480,7 @@ async function deliverContactEmail(
 
   // Tier 3: Zero-Key HTTPS Forwarding via FormSubmit AJAX directly to Tarun's Gmail
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10_000);
+  const timer = setTimeout(() => controller.abort(), 25_000);
   try {
     const safeOrigin = /^https?:\/\/[a-zA-Z0-9.-]+(?::\d+)?$/.test(requestOrigin)
       ? requestOrigin
@@ -947,6 +947,8 @@ async function startServer(): Promise<void> {
       ok: true,
       delivered: false,
       deliveryMethod: 'mailto-fallback',
+      canTryBrowserRelay: true,
+      recipient,
       id: record.id,
       receivedAt: record.receivedAt,
       message: `Inquiry ${record.id} was validated, but the outbound email gateway could not be reached from this environment. Use the one-click Email App button below to send straight to ${recipient}.`,
@@ -956,7 +958,7 @@ async function startServer(): Promise<void> {
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });
     app.use(vite.middlewares);
