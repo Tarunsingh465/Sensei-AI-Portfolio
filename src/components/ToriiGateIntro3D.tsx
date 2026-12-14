@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import kyotoTorii1080p from '../assets/images/kyoto_torii_1080p.webp';
 import kyotoTorii2k from '../assets/images/kyoto_torii_2k.webp';
 import kyotoTorii4k from '../assets/images/kyoto_torii_4k.webp';
+import sakuraBoughLeftImg from '../assets/images/sakura_bough_left.webp';
+import sakuraBoughRightImg from '../assets/images/sakura_bough_right.webp';
 import {
   resolveDisplayQualityProfile,
   type DisplayQualityTier,
@@ -14,9 +16,17 @@ import {
 import { japaneseAmbientAudio } from '../utils/japaneseAmbientAudio';
 import { triggerNeuronWave } from '../utils/neuronWave';
 import {
+  createKyotoBirdFlocks,
+  drawRealisticFlockBird,
+  stepKyotoBirdFlocks,
+  type RealisticFlockBird,
+} from '../utils/realisticBirds';
+import {
   createSakuraSwirlBurst,
   createStratifiedNaturePool,
+  drawRealisticBlossom,
   drawRealisticNatureParticle,
+  drawRealisticPetal,
   stepAndDrawSakuraSwirlBurst,
   stepNaturePool,
   type NatureSpawnConfig,
@@ -29,23 +39,12 @@ interface ToriiGateIntro3DProps {
   motionOn: boolean;
   /** Keeps the iconic wooden-board front-of-gate scene identical while adding snowfall in Dark Mode */
   isDark: boolean;
-  /** Fired right as the luminous Welcome Broadcast starts its 920ms crossfade into the portfolio */
+  /** Fired right as the luminous Welcome Broadcast starts its 960ms crossfade into the portfolio */
   onRevealPortfolio?: () => void;
   onComplete: () => void;
 }
 
 type PortalPhase = 'walking' | 'entering' | 'welcome' | 'fadeout';
-
-interface SkyBird {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  scale: number;
-  flapPhase: number;
-  flapSpeed: number;
-  glideOffset: number;
-}
 
 interface AtmosphericMote {
   x: number;
@@ -65,6 +64,33 @@ interface MistWisp {
   vx: number;
   phase: number;
   alpha: number;
+}
+
+interface KomorebiPatch {
+  xRatio: number;
+  yRatio: number;
+  rx: number;
+  ry: number;
+  angle: number;
+  phase: number;
+  speed: number;
+  alpha: number;
+}
+
+interface BranchShedPetal {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  rot: number;
+  vRot: number;
+  flipPhase: number;
+  flipSpeed: number;
+  isBlossom: boolean;
+  toneIndex: number;
+  life: number;
+  maxLife: number;
 }
 
 /** Unified front-of-gate Kyoto wooden-board scene (Tarun's Portfolio) across Light & Dark themes */
@@ -88,78 +114,43 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Lush foreground botanical cherry blossom bough that sways in wind and parts outward
- * as you walk forward up the steps, creating unmistakable real-world 3D depth parallax.
+ * Photorealistic overhanging Japanese cherry blossom bough cutout with graceful
+ * decode reveal and zero-broken-image resilience.
  */
-const ForegroundSakuraBough: React.FC<{ flipX?: boolean }> = ({ flipX = false }) => {
-  const bark = '#351F28';
-  const barkHighlight = '#573642';
-  const petalDeep = '#F38EC3';
-  const petalMid = '#FFB9DD';
-  const petalBright = '#FFF7FA';
-  const leafDark = '#147A4E';
-  const leafBright = '#2CC482';
+const PhotographicSakuraBough: React.FC<{
+  side: 'left' | 'right';
+  isDark: boolean;
+  isDepthLayer?: boolean;
+}> = ({ side, isDark, isDepthLayer = false }) => {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const src = side === 'left' ? sakuraBoughLeftImg : sakuraBoughRightImg;
+
+  if (failed) return null;
+
+  const toneFilter = isDepthLayer
+    ? isDark
+      ? 'brightness(0.74) contrast(1.02) saturate(0.95) blur(2px)'
+      : 'brightness(0.96) contrast(0.98) saturate(1.02) blur(1.8px)'
+    : isDark
+      ? 'brightness(0.86) contrast(1.06) saturate(1.06) drop-shadow(0 18px 26px rgba(6, 8, 22, 0.5))'
+      : 'brightness(1.04) contrast(1.04) saturate(1.08) drop-shadow(0 16px 24px rgba(32, 16, 22, 0.28))';
 
   return (
-    <svg
-      viewBox="0 0 380 260"
+    <img
+      src={src}
+      alt=""
       aria-hidden="true"
-      className="h-full w-full drop-shadow-[0_14px_24px_rgba(0,0,0,0.28)]"
-      style={{ transform: flipX ? 'scaleX(-1)' : undefined }}
-    >
-      {/* Sweeping gnarled cherry tree branch */}
-      <path
-        d="M-24 -8 C38 22, 92 48, 162 66 C222 82, 276 74, 336 48 M84 44 C118 88, 152 126, 208 150 M162 66 C198 104, 240 122, 294 128 M52 32 C68 78, 72 118, 92 162"
-        fill="none"
-        stroke={bark}
-        strokeWidth="11"
-        strokeLinecap="round"
-      />
-      <path
-        d="M-16 -2 C40 24, 94 49, 160 66 C216 80, 266 74, 320 52"
-        fill="none"
-        stroke={barkHighlight}
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        opacity="0.55"
-      />
-
-      {/* Emerald botanical cherry leaves */}
-      <g>
-        <ellipse cx="114" cy="96" rx="18" ry="7" fill={leafDark} transform="rotate(34 114 96)" />
-        <ellipse cx="118" cy="93" rx="14" ry="4.5" fill={leafBright} transform="rotate(34 118 93)" opacity="0.85" />
-        <ellipse cx="222" cy="54" rx="17" ry="6.5" fill={leafDark} transform="rotate(-20 222 54)" />
-        <ellipse cx="225" cy="52" rx="13" ry="4" fill={leafBright} transform="rotate(-20 225 52)" opacity="0.85" />
-        <ellipse cx="268" cy="116" rx="16" ry="6" fill={leafDark} transform="rotate(18 268 116)" />
-        <ellipse cx="76" cy="128" rx="15" ry="6" fill={leafBright} transform="rotate(64 76 128)" opacity="0.82" />
-        <ellipse cx="180" cy="136" rx="16" ry="6.2" fill={leafBright} transform="rotate(24 180 136)" opacity="0.84" />
-      </g>
-
-      {/* Rich layered cherry blossom clusters */}
-      <g>
-        <circle cx="48" cy="36" r="34" fill={petalDeep} opacity="0.86" />
-        <circle cx="76" cy="48" r="28" fill={petalMid} opacity="0.92" />
-        <circle cx="56" cy="24" r="20" fill={petalBright} opacity="0.82" />
-
-        <circle cx="144" cy="64" r="32" fill={petalDeep} opacity="0.84" />
-        <circle cx="172" cy="74" r="26" fill={petalMid} opacity="0.92" />
-        <circle cx="154" cy="54" r="18" fill={petalBright} opacity="0.84" />
-
-        <circle cx="246" cy="68" r="28" fill={petalDeep} opacity="0.84" />
-        <circle cx="274" cy="60" r="23" fill={petalMid} opacity="0.92" />
-        <circle cx="298" cy="50" r="17" fill={petalBright} opacity="0.86" />
-
-        <circle cx="150" cy="118" r="24" fill={petalDeep} opacity="0.82" />
-        <circle cx="182" cy="136" r="21" fill={petalMid} opacity="0.9" />
-        <circle cx="206" cy="144" r="15" fill={petalBright} opacity="0.84" />
-
-        <circle cx="88" cy="146" r="20" fill={petalMid} opacity="0.86" />
-        <circle cx="102" cy="160" r="14" fill={petalBright} opacity="0.82" />
-
-        <circle cx="256" cy="122" r="18" fill={petalMid} opacity="0.84" />
-        <circle cx="284" cy="126" r="14" fill={petalBright} opacity="0.8" />
-      </g>
-    </svg>
+      referrerPolicy="no-referrer"
+      draggable={false}
+      decoding="async"
+      onLoad={() => setLoaded(true)}
+      onError={() => setFailed(true)}
+      className={`h-full w-full object-contain transition-opacity duration-700 ease-out ${
+        side === 'left' ? 'object-left-top' : 'object-right-top'
+      } ${loaded ? 'opacity-100' : 'opacity-0'}`}
+      style={{ filter: toneFilter }}
+    />
   );
 };
 
@@ -187,6 +178,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
   const exposureImgRef = useRef<HTMLImageElement | null>(null);
   const leftBoughRef = useRef<HTMLDivElement | null>(null);
   const rightBoughRef = useRef<HTMLDivElement | null>(null);
+  const leftDepthBoughRef = useRef<HTMLDivElement | null>(null);
+  const rightDepthBoughRef = useRef<HTMLDivElement | null>(null);
   const archwayGlowRef = useRef<HTMLDivElement | null>(null);
   const portalOverlayRef = useRef<HTMLDivElement | null>(null);
   const vfxCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -440,11 +433,12 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
   }, [clearPortalTimers, ensureAudioUnlockedOnce]);
 
   /**
-   * Seamless zero-cut gate passage:
-   * 1. Continuous portal bloom glides smoothly in while camera steps through the pillars
-   * 2. Welcome Broadcast blooms cleanly with a 360° swirling sakura burst
-   * 3. At fadeout start, onRevealPortfolio() starts the Hero's staggered rise underneath
-   *    while the luminous welcome screen dissolves smoothly over 920ms with zero cut!
+   * Seamless zero-cut gate passage with a full 4.5-second Welcome Broadcast completion hold:
+   * 1. 0ms–380ms    : Continuous archway bloom + opening sakura swirl burst
+   * 2. 380ms–4880ms : Full 4.5s Welcome Broadcast so every reveal line, expanding Kintsugi
+   *                   divider, and multi-wave 360° swirling sakura burst completes leisurely
+   * 3. 4880ms–5860ms: Fires onRevealPortfolio() to start the Hero's staggered rise underneath
+   *                   while the luminous Welcome Broadcast dissolves smoothly over 960ms
    */
   const startGatePortalSequence = useCallback(() => {
     if (phaseRef.current !== 'walking') return;
@@ -457,25 +451,35 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     playEnvelopeOpen(loadSavedSoundLevel());
     triggerSwirlBurstRef.current?.();
 
+    // Enter full Welcome Broadcast
     const t1 = window.setTimeout(() => {
       phaseRef.current = 'welcome';
       setPhase('welcome');
       triggerSwirlBurstRef.current?.();
-    }, 360);
+    }, 380);
 
-    // Begin seamless luminous crossfade directly into the rising Hero underneath
+    // Sustained gentle sakura swirl waves across the 4.5-second showcase
+    const t1b = window.setTimeout(() => {
+      triggerSwirlBurstRef.current?.();
+    }, 1750);
+
+    const t1c = window.setTimeout(() => {
+      triggerSwirlBurstRef.current?.();
+    }, 3200);
+
+    // Hold full Welcome Broadcast for 4.5 seconds (380ms -> 4880ms) before starting smooth crossfade
     const t2 = window.setTimeout(() => {
       phaseRef.current = 'fadeout';
       setPhase('fadeout');
       onRevealRef.current?.();
-    }, 2460);
+    }, 4880);
 
-    // Unmount cleanly only after the 920ms crossfade has fully settled to opacity 0
+    // Unmount cleanly only after the 960ms crossfade has fully settled to opacity 0
     const t3 = window.setTimeout(() => {
       onCompleteRef.current();
-    }, 3400);
+    }, 5860);
 
-    portalTimersRef.current.push(t1, t2, t3);
+    portalTimersRef.current.push(t1, t1b, t1c, t2, t3);
   }, [ensureAudioUnlockedOnce]);
 
   useEffect(() => {
@@ -507,6 +511,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     let natureConfig: NatureSpawnConfig;
     let naturePool: RealisticNatureParticle[] = [];
     let swirlBurst: SakuraSwirlParticle[] = [];
+    let flockBirds: RealisticFlockBird[] = [];
+    const branchShedPetals: BranchShedPetal[] = [];
     let lastDarkSnapshot = isDarkRef.current;
 
     const buildIntroNatureConfig = (w: number, h: number, darkNow: boolean): NatureSpawnConfig => {
@@ -546,12 +552,13 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
       natureConfig = buildIntroNatureConfig(width, height, isDarkRef.current);
       naturePool = createStratifiedNaturePool(natureConfig);
+      flockBirds = createKyotoBirdFlocks(width, height, Math.max(9, qualityProfile.birdCount + 2));
     };
     resize();
 
     triggerSwirlBurstRef.current = () => {
-      const nextWave = createSakuraSwirlBurst(86, isDarkRef.current);
-      swirlBurst = swirlBurst.length > 140 ? nextWave : [...swirlBurst, ...nextWave];
+      const nextWave = createSakuraSwirlBurst(swirlBurst.length > 0 ? 52 : 96, isDarkRef.current);
+      swirlBurst = swirlBurst.length > 165 ? nextWave : [...swirlBurst, ...nextWave];
     };
 
     // Subtle 35mm cinema grain tile
@@ -567,23 +574,21 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         imgData.data[i] = v;
         imgData.data[i + 1] = v - 2;
         imgData.data[i + 2] = v - 4;
-        imgData.data[i + 3] = Math.min(10, qualityProfile.grainAlpha);
+        imgData.data[i + 3] = Math.min(9, qualityProfile.grainAlpha);
       }
       gCtx.putImageData(imgData, 0, 0);
       grainPattern = ctx.createPattern(grainTile, 'repeat');
     }
 
-    // Distant Kyoto mountain sky birds
-    const birds: SkyBird[] = Array.from({ length: qualityProfile.birdCount }, (_, i) => ({
-      x: width * (0.24 + (i / Math.max(1, qualityProfile.birdCount)) * 0.52),
-      y: height * (0.04 + (i % 4) * 0.038),
-      vx: (i % 2 === 0 ? 1 : -1) * (12 + (i % 3) * 6),
-      vy: (Math.random() - 0.5) * 2.0,
-      scale: 0.42 + (i % 3) * 0.16,
-      flapPhase: i * 1.35,
-      flapSpeed: 4.4 + (i % 3) * 0.85,
-      glideOffset: i * 1.05,
-    }));
+    // Komorebi (木漏れ日) organic sun-dappled canopy light patches swaying with overhead boughs
+    const komorebiPatches: KomorebiPatch[] = [
+      { xRatio: 0.14, yRatio: 0.22, rx: 145, ry: 82, angle: 0.32, phase: 0.2, speed: 0.72, alpha: 0.088 },
+      { xRatio: 0.34, yRatio: 0.17, rx: 120, ry: 68, angle: -0.24, phase: 1.5, speed: 0.64, alpha: 0.072 },
+      { xRatio: 0.68, yRatio: 0.18, rx: 138, ry: 74, angle: 0.28, phase: 2.7, speed: 0.69, alpha: 0.078 },
+      { xRatio: 0.85, yRatio: 0.25, rx: 152, ry: 84, angle: -0.35, phase: 3.9, speed: 0.76, alpha: 0.084 },
+      { xRatio: 0.24, yRatio: 0.54, rx: 170, ry: 78, angle: 0.18, phase: 4.8, speed: 0.58, alpha: 0.056 },
+      { xRatio: 0.76, yRatio: 0.56, rx: 165, ry: 74, angle: -0.21, phase: 5.6, speed: 0.62, alpha: 0.054 },
+    ];
 
     // Floating sunlit pollen motes
     const motes: AtmosphericMote[] = Array.from({ length: qualityProfile.dustCount }, () => ({
@@ -615,6 +620,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       { angle: -0.35, spread: 0.095, lenMul: 0.94, alpha: 0.054 },
     ];
     const activeRays = allRayConfigs.slice(0, qualityProfile.rayCount);
+
+    let shedCooldown = 0;
 
     let targetProgress = 0;
     let currentProgress = 0;
@@ -1010,32 +1017,107 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         exposureImgRef.current.style.filter = `brightness(${expLift.toFixed(3)}) contrast(1.05) saturate(1.14)`;
       }
 
-      // Living Foreground Cherry Blossom Boughs (Sway in Wind & Part Outward as You Walk Forward)
-      const windGust =
-        0.78 + 0.44 * Math.sin(elapsed * 0.44) + 0.24 * Math.sin(elapsed * 1.16 + 1.3);
-      const windSurge = clamp(windGust, 0.32, 1.65);
-      const boughPart = Math.pow(currentProgress, 1.05);
-      const boughScale = 1 + boughPart * 0.55 + portalZoomBoost * 0.35;
-      const boughOpacity = clamp(1 - smoothstep(0.76, 1.0, currentProgress) * 0.9, 0.05, 1);
+      // Unified Living Kyoto Mountain Breeze & Gust Envelope
+      // Combines gentle valley airflow with organic periodic breeze surges that sway
+      // the overhanging photographic cherry boughs, shift komorebi light, and sweep petals together
+      const slowSwell = 0.82 + 0.34 * Math.sin(elapsed * 0.42);
+      const mediumBreeze = 0.26 * Math.sin(elapsed * 1.08 + 1.1);
+      const gustWave = Math.pow(Math.max(0, Math.sin(elapsed * 0.31 - 0.5)), 3) * 0.62;
+      const windSurge = clamp(slowSwell + mediumBreeze + gustWave, 0.38, 1.88);
+
+      // Photorealistic Overhanging Cherry Blossom Boughs (Multi-Axis Wind Sway, Flex & 3D Parting)
+      const boughPart = Math.pow(currentProgress, 1.04);
+      const boughScale = 1 + boughPart * 0.58 + portalZoomBoost * 0.38;
+      const boughOpacity = clamp(1 - smoothstep(0.75, 0.99, currentProgress) * 0.92, 0.04, 1);
+
+      const leftPrimarySway =
+        Math.sin(elapsed * 0.92) * 2.1 * windSurge +
+        Math.sin(elapsed * 2.15 + 0.6) * 0.55 * windSurge +
+        gustWave * 2.8;
+      const leftTipFlex = Math.sin(elapsed * 1.48 + 0.4) * 1.35 * windSurge + gustWave * 1.6;
+      const leftLift = Math.cos(elapsed * 1.12) * 3.2 * windSurge;
 
       if (leftBoughRef.current) {
-        const swayDeg = Math.sin(elapsed * 1.15) * 2.1 * windSurge;
-        const bx = -boughPart * width * 0.26 - lookX * 26;
-        const by = -boughPart * height * 0.14 - lookY * 14 + walkBobY * 1.6;
+        const bx = -boughPart * width * 0.28 - lookX * 28 + gustWave * 7;
+        const by = -boughPart * height * 0.14 - lookY * 14 + walkBobY * 1.65 + leftLift;
         leftBoughRef.current.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(
           1
-        )}px, 0) scale(${boughScale.toFixed(3)}) rotate(${swayDeg.toFixed(2)}deg)`;
+        )}px, 0) scale(${boughScale.toFixed(3)}) rotate(${leftPrimarySway.toFixed(
+          2
+        )}deg) skewX(${leftTipFlex.toFixed(2)}deg)`;
         leftBoughRef.current.style.opacity = boughOpacity.toFixed(3);
       }
 
+      if (leftDepthBoughRef.current) {
+        const depthSway =
+          Math.sin(elapsed * 0.78 + 0.95) * 1.65 * windSurge + gustWave * 2.0;
+        const bx = -boughPart * width * 0.19 - lookX * 17 + gustWave * 4.5;
+        const by = -boughPart * height * 0.1 - lookY * 9 + walkBobY * 1.1;
+        leftDepthBoughRef.current.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(
+          1
+        )}px, 0) scale(${(boughScale * 0.96).toFixed(3)}) rotate(${(depthSway + 6.5).toFixed(2)}deg)`;
+        leftDepthBoughRef.current.style.opacity = (boughOpacity * 0.48).toFixed(3);
+      }
+
+      const rightPrimarySway =
+        -Math.sin(elapsed * 0.86 + 1.25) * 2.2 * windSurge -
+        Math.sin(elapsed * 1.98 + 2.1) * 0.52 * windSurge +
+        gustWave * 2.5;
+      const rightTipFlex = Math.sin(elapsed * 1.36 + 1.9) * 1.25 * windSurge + gustWave * 1.4;
+      const rightLift = Math.sin(elapsed * 1.04 + 0.8) * 3.0 * windSurge;
+
       if (rightBoughRef.current) {
-        const swayDeg = -Math.sin(elapsed * 1.05 + 1.1) * 2.1 * windSurge;
-        const bx = boughPart * width * 0.26 - lookX * 26;
-        const by = -boughPart * height * 0.14 - lookY * 14 + walkBobY * 1.6;
+        const bx = boughPart * width * 0.28 - lookX * 28 + gustWave * 6;
+        const by = -boughPart * height * 0.14 - lookY * 14 + walkBobY * 1.65 + rightLift;
         rightBoughRef.current.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(
           1
-        )}px, 0) scale(${boughScale.toFixed(3)}) rotate(${swayDeg.toFixed(2)}deg)`;
+        )}px, 0) scale(${boughScale.toFixed(3)}) rotate(${rightPrimarySway.toFixed(
+          2
+        )}deg) skewX(${rightTipFlex.toFixed(2)}deg)`;
         rightBoughRef.current.style.opacity = boughOpacity.toFixed(3);
+      }
+
+      if (rightDepthBoughRef.current) {
+        const depthSway =
+          -Math.sin(elapsed * 0.74 + 2.2) * 1.6 * windSurge + gustWave * 1.8;
+        const bx = boughPart * width * 0.19 - lookX * 17 + gustWave * 4;
+        const by = -boughPart * height * 0.1 - lookY * 9 + walkBobY * 1.1;
+        rightDepthBoughRef.current.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(
+          1
+        )}px, 0) scale(${(boughScale * 0.96).toFixed(3)}) rotate(${(depthSway - 6.5).toFixed(2)}deg)`;
+        rightDepthBoughRef.current.style.opacity = (boughOpacity * 0.48).toFixed(3);
+      }
+
+      // Shed realistic sakura petals directly from the swaying upper photographic boughs during breeze gusts
+      shedCooldown -= dt;
+      if (
+        phaseRef.current === 'walking' &&
+        boughOpacity > 0.35 &&
+        windSurge > 1.22 &&
+        shedCooldown <= 0 &&
+        branchShedPetals.length < 34
+      ) {
+        shedCooldown = 0.14 + Math.random() * 0.18;
+        const fromLeft = Math.random() < 0.52;
+        const spawnX = fromLeft
+          ? width * (0.04 + Math.random() * 0.24)
+          : width * (0.72 + Math.random() * 0.24);
+        const spawnY = height * (0.04 + Math.random() * 0.22);
+        branchShedPetals.push({
+          x: spawnX,
+          y: spawnY,
+          vx: (32 + Math.random() * 44) * (0.8 + gustWave * 0.9),
+          vy: 26 + Math.random() * 34,
+          size: 6.2 + Math.random() * 4.4,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 2.6,
+          flipPhase: Math.random() * Math.PI * 2,
+          flipSpeed: 2.1 + Math.random() * 2.0,
+          isBlossom: Math.random() < 0.16,
+          toneIndex: Math.floor(Math.random() * 5),
+          life: 0,
+          maxLife: 3.4 + Math.random() * 2.2,
+        });
       }
 
       // Warm Golden Archway Light Bloom Growing Smoothly Into the Gate
@@ -1123,42 +1205,48 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       }
       ctx.restore();
 
-      // C. Distant Kyoto Mountain Birds
+      // B2. Komorebi (木漏れ日) Sun-Dappled Canopy Light Patches Swaying With Overhead Branches
       ctx.save();
-      for (let i = 0; i < birds.length; i += 1) {
-        const b = birds[i];
-        b.x += b.vx * dt;
-        b.y += (b.vy + Math.sin(elapsed * 0.85 + b.glideOffset) * 3.5) * dt;
-        if (b.x > width * 0.82 && b.vx > 0) b.x = width * 0.2;
-        if (b.x < width * 0.2 && b.vx < 0) b.x = width * 0.82;
-        if (b.y < height * 0.025) b.y = height * 0.19;
-        if (b.y > height * 0.21) b.y = height * 0.04;
+      ctx.globalCompositeOperation = 'screen';
+      const komorebiStrength = darkNow ? 0.42 : 1.0;
+      for (let i = 0; i < komorebiPatches.length; i += 1) {
+        const k = komorebiPatches[i];
+        const kx =
+          width * k.xRatio +
+          Math.sin(elapsed * k.speed + k.phase) * 24 * windSurge -
+          lookX * 20;
+        const ky =
+          height * k.yRatio +
+          Math.cos(elapsed * k.speed * 0.8 + k.phase) * 14 * windSurge -
+          lookY * 12;
+        const flicker = 0.68 + 0.32 * Math.sin(elapsed * (1.2 + i * 0.19) + k.phase);
+        const alpha = k.alpha * flicker * komorebiStrength;
 
-        const wingAmp = Math.sin(elapsed * b.flapSpeed + b.flapPhase) * 5.2 * b.scale;
-        const bx = b.x - lookX * 14;
-        const by = b.y - lookY * 8;
-        const span = 10.5 * b.scale;
-
-        ctx.strokeStyle = 'rgba(42, 34, 30, 0.44)';
-        ctx.lineWidth = Math.max(1.1, 1.5 * b.scale);
-        ctx.lineCap = 'round';
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.rotate(k.angle + Math.sin(elapsed * 0.55 + k.phase) * 0.08 * windSurge);
+        ctx.scale(1, k.ry / Math.max(1, k.rx));
+        const kGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, k.rx);
+        kGrad.addColorStop(0, `rgba(255, 248, 224, ${alpha.toFixed(4)})`);
+        kGrad.addColorStop(0.5, `rgba(255, 226, 206, ${(alpha * 0.48).toFixed(4)})`);
+        kGrad.addColorStop(1, 'rgba(255, 210, 216, 0)');
+        ctx.fillStyle = kGrad;
         ctx.beginPath();
-        ctx.moveTo(bx - span, by - wingAmp);
-        ctx.quadraticCurveTo(
-          bx - span * 0.45,
-          by - Math.abs(wingAmp) * 0.45 - 1.8 * b.scale,
-          bx,
-          by
-        );
-        ctx.quadraticCurveTo(
-          bx + span * 0.45,
-          by - Math.abs(wingAmp) * 0.45 - 1.8 * b.scale,
-          bx + span,
-          by - wingAmp
-        );
-        ctx.stroke();
+        ctx.arc(0, 0, k.rx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
+
+      // C. Photorealistic Flocking White Kyoto Doves & Japanese Barn Swallows
+      stepKyotoBirdFlocks(flockBirds, dt, elapsed, width, height, windSurge);
+      for (let i = 0; i < flockBirds.length; i += 1) {
+        const bird = flockBirds[i];
+        const parallax = bird.depth === 0 ? 8 : bird.depth === 1 ? 15 : 23;
+        const bx = bird.x - lookX * parallax;
+        const by = bird.y - lookY * (parallax * 0.55);
+        drawRealisticFlockBird(ctx, bird, bx, by, darkNow);
+      }
 
       // D. Floating Golden Pollen Motes
       ctx.save();
@@ -1202,6 +1290,35 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         const lightExposure = clamp((1 - distFromAxis * 1.8) * heightLight + 0.24, 0.25, 1);
 
         drawRealisticNatureParticle(ctx, p, px, py, darkNow, lightExposure);
+      }
+
+      // E2. Gust-Shed Petals Drifting Directly Off the Swaying Photographic Sakura Branches
+      for (let i = branchShedPetals.length - 1; i >= 0; i -= 1) {
+        const sp = branchShedPetals[i];
+        sp.life += dt;
+        if (sp.life >= sp.maxLife || sp.y > height + 40 || sp.x > width + 50) {
+          branchShedPetals.splice(i, 1);
+          continue;
+        }
+        sp.x += (sp.vx * (0.72 + windSurge * 0.45) + Math.sin(elapsed * 2.1 + sp.flipPhase) * 18) * dt;
+        sp.y += sp.vy * (0.85 + windSurge * 0.18) * dt;
+        sp.rot += sp.vRot * dt;
+        sp.flipPhase += sp.flipSpeed * dt;
+
+        const lifeProg = sp.life / sp.maxLife;
+        const spAlpha = clamp(lifeProg / 0.1, 0, 1) * clamp((1 - lifeProg) / 0.25, 0, 1) * 0.94;
+        const px = sp.x - lookX * 26;
+        const py = sp.y - lookY * 14;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(sp.rot);
+        if (sp.isBlossom) {
+          drawRealisticBlossom(ctx, sp.size, Math.cos(sp.flipPhase * 0.7), sp.toneIndex, darkNow, spAlpha, false);
+        } else {
+          drawRealisticPetal(ctx, sp.size, Math.cos(sp.flipPhase), sp.toneIndex, darkNow, spAlpha, false, 0.92);
+        }
+        ctx.restore();
       }
 
       // F. Subtle Fine 35mm Cinema Grain
@@ -1297,7 +1414,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         opacity: isFadingOut ? 0 : 1,
         transform: isFadingOut ? 'scale(1.035)' : 'scale(1)',
         transition:
-          'opacity 920ms cubic-bezier(0.22, 1, 0.36, 1), transform 920ms cubic-bezier(0.22, 1, 0.36, 1)',
+          'opacity 960ms cubic-bezier(0.22, 1, 0.36, 1), transform 960ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
       className={`fixed inset-0 z-[150] select-none touch-none overscroll-none overflow-hidden bg-[#1A1214] will-change-[opacity,transform] ${
         isFadingOut ? 'pointer-events-none' : ''
@@ -1330,39 +1447,57 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </div>
         </div>
 
-        {/* Living Foreground Overhanging Cherry Blossom Boughs (Sway & Part Outward in 3D Depth) */}
+        {/* Soft Deeper Secondary Overhanging Sakura Boughs for Real Camera Depth-of-Field */}
+        <div
+          ref={leftDepthBoughRef}
+          style={{ transformOrigin: '2% 2%' }}
+          className="pointer-events-none absolute -top-6 -left-10 z-[3] h-[34vh] w-[48vw] max-w-[560px] opacity-45 will-change-transform sm:h-[42vh] sm:w-[39vw]"
+        >
+          <PhotographicSakuraBough side="left" isDark={isDark} isDepthLayer />
+        </div>
+        <div
+          ref={rightDepthBoughRef}
+          style={{ transformOrigin: '98% 2%' }}
+          className="pointer-events-none absolute -top-6 -right-10 z-[3] h-[34vh] w-[48vw] max-w-[560px] opacity-45 will-change-transform sm:h-[42vh] sm:w-[39vw]"
+        >
+          <PhotographicSakuraBough side="right" isDark={isDark} isDepthLayer />
+        </div>
+
+        {/* Live 60 FPS Kyoto Atmospheric, Flocking Doves & Swallows, Komorebi, Sakura & Dark-Mode Snow */}
+        <canvas
+          ref={vfxCanvasRef}
+          className="pointer-events-none absolute inset-0 z-[5] h-full w-full"
+        />
+
+        {/* Lush Photorealistic Foreground Cherry Blossom Boughs (In Front of Sky Birds for True 3D Depth) */}
         <div
           ref={leftBoughRef}
-          className="pointer-events-none absolute -top-4 -left-6 z-[4] h-[28vh] w-[42vw] max-w-[440px] origin-top-left will-change-transform sm:h-[34vh] sm:w-[34vw]"
+          style={{ transformOrigin: '3% 3%' }}
+          className="pointer-events-none absolute -top-4 -left-5 z-[6] h-[32vh] w-[46vw] max-w-[540px] will-change-transform sm:h-[40vh] sm:w-[37vw]"
         >
-          <ForegroundSakuraBough />
+          <PhotographicSakuraBough side="left" isDark={isDark} />
         </div>
         <div
           ref={rightBoughRef}
-          className="pointer-events-none absolute -top-4 -right-6 z-[4] h-[28vh] w-[42vw] max-w-[440px] origin-top-right will-change-transform sm:h-[34vh] sm:w-[34vw]"
+          style={{ transformOrigin: '97% 3%' }}
+          className="pointer-events-none absolute -top-4 -right-5 z-[6] h-[32vh] w-[46vw] max-w-[540px] will-change-transform sm:h-[40vh] sm:w-[37vw]"
         >
-          <ForegroundSakuraBough flipX />
+          <PhotographicSakuraBough side="right" isDark={isDark} />
         </div>
 
         {/* Summit Torii Gate Archway Light Bloom */}
         <div
           ref={archwayGlowRef}
-          className="pointer-events-none absolute inset-0 z-[5] opacity-0"
+          className="pointer-events-none absolute inset-0 z-[7] opacity-0"
           style={{
             background:
               'radial-gradient(circle at 50% 46%, rgba(255, 250, 238, 0.96) 0%, rgba(255, 206, 224, 0.58) 34%, rgba(255, 204, 178, 0) 74%)',
           }}
         />
 
-        {/* Live 60 FPS Kyoto Atmospheric + Evenly Spread Realistic Sakura, Leaves (+ Snowfall in Dark Mode) */}
-        <canvas
-          ref={vfxCanvasRef}
-          className="pointer-events-none absolute inset-0 z-[6] h-full w-full"
-        />
-
         {/* Subtle Cinema Vignette */}
         <div
-          className="pointer-events-none absolute inset-0 z-[7]"
+          className="pointer-events-none absolute inset-0 z-[8]"
           style={{
             background:
               'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 54%, rgba(18, 10, 12, 0.36) 100%)',
@@ -1597,25 +1732,23 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           }}
         />
 
-        <div
-          className={`relative z-10 flex max-w-2xl flex-col items-center transition-all duration-700 ease-out ${
-            showWelcomeBroadcast
-              ? 'translate-y-0 scale-100 opacity-100'
-              : 'translate-y-5 scale-95 opacity-0'
-          }`}
-        >
+        <div className="relative z-10 flex max-w-2xl flex-col items-center">
           <p
-            className={`font-mono-num text-xs font-bold tracking-[0.34em] uppercase sm:text-sm ${
-              isDark ? 'text-[#F4C86A]' : 'text-[#A61B66]'
-            }`}
+            className={`font-mono-num text-xs font-bold tracking-[0.34em] uppercase transition-all duration-700 ease-out sm:text-sm ${
+              showWelcomeBroadcast
+                ? 'translate-y-0 opacity-100'
+                : 'translate-y-4 opacity-0'
+            } ${isDark ? 'text-[#F4C86A]' : 'text-[#A61B66]'}`}
           >
             ようこそ · WELCOME INSIDE
           </p>
 
           <h2
-            className={`font-display mt-4 text-4xl leading-[1.08] font-semibold tracking-[-0.025em] sm:text-6xl ${
-              isDark ? 'text-[#FFF7FB]' : 'text-[#1E1420]'
-            }`}
+            className={`font-display mt-4 text-4xl leading-[1.08] font-semibold tracking-[-0.025em] transition-all duration-700 delay-100 ease-out sm:text-6xl ${
+              showWelcomeBroadcast
+                ? 'translate-y-0 scale-100 opacity-100'
+                : 'translate-y-5 scale-95 opacity-0'
+            } ${isDark ? 'text-[#FFF7FB]' : 'text-[#1E1420]'}`}
             style={{
               textShadow: isDark
                 ? '0 4px 32px rgba(255, 154, 213, 0.42)'
@@ -1633,17 +1766,19 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </h2>
 
           <p
-            className={`mt-3 text-base font-medium tracking-[0.18em] sm:text-lg ${
-              isDark ? 'text-[#F8DCEB]/92' : 'text-[#5A3A4C]'
-            }`}
+            className={`mt-3 text-base font-medium tracking-[0.18em] transition-all duration-700 delay-200 ease-out sm:text-lg ${
+              showWelcomeBroadcast
+                ? 'translate-y-0 opacity-100'
+                : 'translate-y-4 opacity-0'
+            } ${isDark ? 'text-[#F8DCEB]/92' : 'text-[#5A3A4C]'}`}
           >
             タルンのポートフォリオ
           </p>
 
           {/* Expanding Luminous Kintsugi Gold Hairline */}
           <div
-            className={`mt-6 flex items-center justify-center gap-3 transition-all duration-700 delay-150 ${
-              showWelcomeBroadcast ? 'w-56 opacity-100 sm:w-72' : 'w-12 opacity-0'
+            className={`mt-6 flex items-center justify-center gap-3 transition-all duration-900 delay-300 ease-out ${
+              showWelcomeBroadcast ? 'w-56 opacity-100 sm:w-72' : 'w-10 opacity-0'
             }`}
             aria-hidden="true"
           >
@@ -1653,9 +1788,11 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </div>
 
           <p
-            className={`mt-5 font-mono-num text-[11px] font-bold tracking-[0.26em] uppercase sm:text-xs ${
-              isDark ? 'text-[#BAE6FD]/90' : 'text-[#6B4A5B]'
-            }`}
+            className={`mt-5 font-mono-num text-[11px] font-bold tracking-[0.26em] uppercase transition-all duration-700 delay-500 ease-out sm:text-xs ${
+              showWelcomeBroadcast
+                ? 'translate-y-0 opacity-100'
+                : 'translate-y-3 opacity-0'
+            } ${isDark ? 'text-[#BAE6FD]/90' : 'text-[#6B4A5B]'}`}
           >
             AI, Machine Learning &amp; Data Science · Entering Portfolio
           </p>

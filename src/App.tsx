@@ -20,7 +20,7 @@ import type { ExperienceItem, FeaturedProject, ProfileReport } from './types/pro
 import { japaneseAmbientAudio } from './utils/japaneseAmbientAudio';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from './utils/neuronWave';
 
-const INTRO_SESSION_KEY = 'tarun_torii_kyoto_theme_v10';
+const INTRO_SESSION_KEY = 'tarun_torii_kyoto_theme_v11';
 const SAKURA_STORAGE_KEY = 'tarun_sakura_mode_v2';
 const THEME_STORAGE_KEY = 'tarun_theme_mode_v1';
 
