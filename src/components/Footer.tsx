@@ -34,14 +34,14 @@ export const Footer: React.FC<FooterProps> = ({
     <footer className="relative overflow-hidden bg-[#0A0A0A] text-white dark:bg-[#060914]">
       <div className="pixel-stair-bar relative z-20" aria-hidden="true" />
 
-      {/* Falling Sakura Petals (Blended with Pixel Snowfall in Dark Mode) Behind High-Contrast Content */}
-      {footerSakuraOn && (
+      {/* Falling Realistic Sakura Petals, Leaves & Snow (Active in Hero & Footer mode; All Pages uses unified full-screen layer) */}
+      {sakuraMode === 'hero-footer' && (
         <SakuraFallCanvas
-          active={motionOn && footerSakuraOn}
+          active={motionOn && sakuraMode === 'hero-footer'}
           density="footer"
           darkBg
           snowfall={isDark}
-          className={`z-[1] ${isDark ? 'opacity-75' : 'opacity-55'}`}
+          className={`z-[1] ${isDark ? 'opacity-78' : 'opacity-65'}`}
         />
       )}
 

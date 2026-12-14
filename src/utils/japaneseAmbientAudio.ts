@@ -1,8 +1,13 @@
 /**
  * Real copyright-free Japanese ambient soundscape engine.
- * Plays locally bundled CC0 / Public Domain / Creative Commons acoustic recordings
- * with smooth equal-power crossfades, continuous 0-100% volume control (default 22%),
- * and automatic browser autoplay gesture unlock.
+ * Plays locally bundled CC0 / Public Domain acoustic recordings in a continuous,
+ * uninterrupted loop on a gentle low default volume (24%) until explicitly muted.
+ *
+ * Key guarantees:
+ * - Idempotent start(): calling start() during scroll/key/touch events NEVER restarts,
+ *   pauses, or dips volume once playback is active.
+ * - Automatic browser autoplay gesture unlock without resetting playback position.
+ * - Smooth equal-power crossfades when switching tracks.
  */
 
 export type JapaneseTuneId = 'breeze' | 'furin' | 'rain' | 'water';
@@ -46,10 +51,10 @@ export const JAPANESE_TUNES: JapaneseTuneMeta[] = [
   },
 ];
 
-const LS_TUNE_KEY = 'tarun-ambient-tune-v3';
-const LS_VOL_KEY = 'tarun-ambient-volume-v3';
-const LS_MUTED_KEY = 'tarun-ambient-muted-v2';
-const DEFAULT_VOLUME = 0.18; // Gentle low ambient default on the continuous sound bar
+const LS_TUNE_KEY = 'tarun-ambient-tune-v4';
+const LS_VOL_KEY = 'tarun-ambient-volume-v5';
+const LS_MUTED_KEY = 'tarun-ambient-muted-v3';
+const DEFAULT_VOLUME = 0.18; // Gentle 18% low ambient default across all pages
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
@@ -105,6 +110,7 @@ class JapaneseAmbientPlayer {
   private activeAudio: HTMLAudioElement | null = null;
   private fadingOutAudio: HTMLAudioElement | null = null;
   private fadeRaf: number | null = null;
+  private startPromise: Promise<void> | null = null;
   private listeners = new Set<Listener>();
   private unlockBound = false;
 
@@ -134,8 +140,8 @@ class JapaneseAmbientPlayer {
 
   private getEffectiveGain(): number {
     if (this.muted || this.volume <= 0.001) return 0;
-    // Perceptual curve so low slider positions (15%-30%) feel genuinely gentle and smooth
-    return clamp01(Math.pow(this.volume, 1.35));
+    // Smooth perceptual curve so default 24% sits right in a calm, audible low register
+    return clamp01(Math.pow(this.volume, 1.18));
   }
 
   private findTuneMeta(id: JapaneseTuneId): JapaneseTuneMeta {
@@ -147,6 +153,17 @@ class JapaneseAmbientPlayer {
     audio.loop = true;
     audio.preload = 'auto';
     audio.volume = 0;
+
+    // Seamless loop safeguard in case a browser fires 'ended' near track boundary
+    audio.addEventListener('ended', () => {
+      if (this.activeAudio === audio && !this.muted && this.volume > 0.001) {
+        audio.currentTime = 0;
+        void audio.play().catch(() => {
+          // ignore
+        });
+      }
+    });
+
     return audio;
   }
 
@@ -169,6 +186,7 @@ class JapaneseAmbientPlayer {
   ) {
     this.cancelFade();
     this.fadingOutAudio = outgoing;
+    const inStartVol = incoming.volume;
     const outStartVol = outgoing ? outgoing.volume : 0;
     const startTime = performance.now();
 
@@ -177,7 +195,7 @@ class JapaneseAmbientPlayer {
       const ease = t * t * (3 - 2 * t);
       const targetGain = this.getEffectiveGain();
 
-      incoming.volume = clamp01(targetGain * ease);
+      incoming.volume = clamp01(inStartVol + (targetGain - inStartVol) * ease);
       if (outgoing) {
         outgoing.volume = clamp01(outStartVol * (1 - ease));
       }
@@ -206,37 +224,84 @@ class JapaneseAmbientPlayer {
 
     const unlock = () => {
       if (this.muted || this.volume <= 0.001) return;
-      if (!this.isPlaying || this.waitingForGesture) {
-        void this.start();
-      }
+      // Strict O(1) no-op once already running so gestures NEVER interrupt playback
+      if (this.isPlaying && this.activeAudio && !this.activeAudio.paused) return;
+      void this.start();
     };
 
     window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('click', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
     window.addEventListener('touchstart', unlock, { passive: true });
-    window.addEventListener('wheel', unlock, { passive: true, once: true });
+    window.addEventListener('wheel', unlock, { passive: true });
+
+    // Protect continuous loop when returning to tab (never restarts from 0)
+    document.addEventListener('visibilitychange', () => {
+      if (
+        document.visibilityState === 'visible' &&
+        !this.muted &&
+        this.volume > 0.001 &&
+        this.isPlaying &&
+        this.activeAudio &&
+        this.activeAudio.paused
+      ) {
+        void this.activeAudio.play().catch(() => {
+          // wait for next gesture
+        });
+      }
+    });
   }
 
+  /**
+   * Idempotent start: ensures the ambient loop is playing without EVER restarting
+   * or fading down an already-playing loop during intermittent scrolls or key presses.
+   */
   async start(): Promise<void> {
     if (typeof window === 'undefined') return;
     if (this.muted || this.volume <= 0.001) return;
 
-    const meta = this.findTuneMeta(this.tune);
-    if (!this.activeAudio) {
-      this.activeAudio = this.createAudioElement(meta.src);
+    // Already actively playing? Do NOT touch volume, fade, or playback position!
+    if (this.activeAudio && !this.activeAudio.paused && this.isPlaying) {
+      this.activeAudio.loop = true;
+      return;
     }
 
-    try {
-      await this.activeAudio.play();
-      this.isPlaying = true;
-      this.waitingForGesture = false;
-      this.runCrossfade(this.activeAudio, null, 600);
-    } catch {
-      // Browser autoplay policy waiting for first user gesture
-      this.waitingForGesture = true;
-      this.isPlaying = false;
+    // Coalesce concurrent start attempts (e.g., rapid scroll or key ticks)
+    if (this.startPromise) {
+      return this.startPromise;
     }
-    this.emit();
+
+    this.startPromise = (async () => {
+      const meta = this.findTuneMeta(this.tune);
+      if (!this.activeAudio) {
+        this.activeAudio = this.createAudioElement(meta.src);
+      }
+      this.activeAudio.loop = true;
+
+      try {
+        await this.activeAudio.play();
+        this.isPlaying = true;
+        this.waitingForGesture = false;
+        const targetGain = this.getEffectiveGain();
+        // Smooth fade-in only when starting from silence; never dip if already audible
+        if (this.activeAudio.volume < targetGain * 0.85) {
+          this.runCrossfade(this.activeAudio, null, 650);
+        } else {
+          this.activeAudio.volume = targetGain;
+        }
+      } catch {
+        // Browser autoplay policy waiting for first user gesture
+        this.waitingForGesture = true;
+        this.isPlaying = false;
+      }
+      this.emit();
+    })();
+
+    try {
+      await this.startPromise;
+    } finally {
+      this.startPromise = null;
+    }
   }
 
   stop() {
@@ -271,7 +336,8 @@ class JapaneseAmbientPlayer {
       return;
     }
 
-    if (this.activeAudio && this.isPlaying) {
+    if (this.activeAudio && this.isPlaying && !this.activeAudio.paused) {
+      this.cancelFade();
       this.activeAudio.volume = this.getEffectiveGain();
       this.emit();
     } else {
@@ -316,7 +382,7 @@ class JapaneseAmbientPlayer {
       }
     }
 
-    if (!tuneChanged && this.isPlaying && this.activeAudio) {
+    if (!tuneChanged && this.isPlaying && this.activeAudio && !this.activeAudio.paused) {
       this.activeAudio.volume = this.getEffectiveGain();
       this.emit();
       return;
@@ -332,7 +398,7 @@ class JapaneseAmbientPlayer {
       .then(() => {
         this.isPlaying = true;
         this.waitingForGesture = false;
-        this.runCrossfade(incoming, outgoing, 520);
+        this.runCrossfade(incoming, outgoing, 560);
         this.emit();
       })
       .catch(() => {

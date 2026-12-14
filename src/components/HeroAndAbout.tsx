@@ -130,7 +130,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
             className="pointer-events-none absolute -right-6 -bottom-3 z-[1] hidden h-48 w-48 opacity-50 xl:block dark:opacity-45"
           />
           <SakuraFallCanvas
-            active={motionOn && heroSakuraOn}
+            active={motionOn && sakuraMode === 'hero-footer'}
             density="hero"
             darkBg={isDark}
             snowfall={isDark}
@@ -185,14 +185,14 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                 triggerNeuronWaveFromEvent(e, 'page', '#FF8AD2');
                 onOpenAboutPage();
               }}
-              className="btn-frosted-accent min-h-[36px] px-3.5 py-1.5 text-xs"
+              className="btn-frosted-accent shape-petal btn-shimmer-sweep min-h-[36px] px-3.5 py-1.5 text-xs"
             >
               About Sensei →
             </button>
             <button
               type="button"
               onClick={onReplayIntro}
-              className="btn-frosted min-h-[36px] px-3.5 py-1.5 text-xs"
+              className="btn-gold-glow shape-petal min-h-[36px] px-3.5 py-1.5 text-xs"
             >
               Replay Torii Gate
             </button>
@@ -203,9 +203,9 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                 onToggleMotion();
               }}
               aria-pressed={motionOn}
-              className={`min-h-[36px] rounded-[11px] border-[1.5px] px-3 py-1.5 font-mono-num text-xs font-bold transition-all duration-200 ${
+              className={`shape-capsule min-h-[36px] border-[1.5px] px-3.5 py-1.5 font-mono-num text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 ${
                 motionOn
-                  ? 'border-[var(--teal)] bg-[var(--teal-soft)] text-[var(--teal)] hover:-translate-y-0.5'
+                  ? 'border-[var(--teal)] bg-[var(--teal-soft)] text-[var(--teal)] shadow-[0_4px_14px_rgba(52,211,153,0.22)]'
                   : 'border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] text-[var(--ink-muted)] hover:border-[var(--rose)] hover:text-[var(--ink)]'
               }`}
             >
@@ -303,7 +303,8 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                       triggerNeuronWaveFromEvent(e, 'page', '#FF8AD2');
                       onExploreProjects();
                     }}
-                    className="btn-primary flex-1 sm:flex-none"
+                    className="btn-primary shape-petal btn-shimmer-sweep btn-alive-nudge flex-1 sm:flex-none"
+                    style={{ '--nudge-delay': '0.4s' } as React.CSSProperties}
                   >
                     Explore Projects
                   </button>
@@ -313,7 +314,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                       triggerNeuronWaveFromEvent(e, 'page', '#FF8AD2');
                       onOpenAboutPage();
                     }}
-                    className="btn-frosted-accent min-h-[44px] flex-1 px-4 sm:flex-none"
+                    className="btn-frosted-accent shape-petal min-h-[44px] flex-1 px-4 sm:flex-none"
                   >
                     About Sensei →
                   </button>
@@ -323,19 +324,19 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                       triggerNeuronWaveFromEvent(e, 'widget', '#60A5FA');
                       onOpenBot();
                     }}
-                    className="btn-frosted min-h-[44px] w-full px-4 sm:w-auto"
+                    className="btn-frosted shape-petal min-h-[44px] w-full px-4 sm:w-auto"
                   >
                     Ask {meta.botProjectName}
                   </button>
                 </div>
 
-                {/* Direct Recruiter Links with Crisp Frosted Micro-Buttons */}
+                {/* Direct Recruiter Links — Vibrant Three-Tone Luminous Micro-Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
                   <a
                     href={meta.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-frosted min-h-[34px] px-3 py-1 text-xs"
+                    className="btn-frosted shape-capsule min-h-[34px] px-3.5 py-1 text-xs"
                   >
                     GitHub ↗
                   </a>
@@ -343,14 +344,14 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
                     href={meta.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-frosted min-h-[34px] px-3 py-1 text-xs"
+                    className="btn-gold-glow shape-capsule min-h-[34px] px-3.5 py-1 text-xs"
                   >
                     LinkedIn ↗
                   </a>
                   <a
                     href={meta.resumeUrl}
                     download={meta.resumeFilename}
-                    className="btn-frosted-accent min-h-[34px] px-3 py-1 text-xs"
+                    className="btn-frosted-accent shape-capsule min-h-[34px] px-3.5 py-1 text-xs"
                   >
                     Resume PDF ↗
                   </a>

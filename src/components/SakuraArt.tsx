@@ -8,7 +8,8 @@ type ParticleKind =
   | 'snow-flurry'
   | 'snow-speck';
 
-interface SakuraParticle {
+interface PixelSakuraParticle {
+  stratum: number;
   x: number;
   y: number;
   vx: number;
@@ -128,6 +129,10 @@ export const PixelSakuraBranch: React.FC<{
   );
 };
 
+/**
+ * Crisp Pixelated Sakura Petals, 5-Pixel Flowers, Emerald Leaves & Starlight Snowflakes.
+ * Uses stratified uniform column spawning so particles stay evenly spread across the full screen.
+ */
 export const SakuraFallCanvas: React.FC<{
   active: boolean;
   density?: 'portrait' | 'hero' | 'footer' | 'intro';
@@ -149,7 +154,7 @@ export const SakuraFallCanvas: React.FC<{
     }
 
     let rafId = 0;
-    let particles: SakuraParticle[] = [];
+    let particles: PixelSakuraParticle[] = [];
     let lastTime = performance.now();
     let width = 1;
     let height = 1;
@@ -157,23 +162,22 @@ export const SakuraFallCanvas: React.FC<{
     const sakuraPalette = darkBg ? PETAL_COLORS_DARK : PETAL_COLORS_LIGHT;
 
     const targetCount = () => {
-      if (density === 'portrait') return snowfall ? 34 : 26;
+      if (density === 'portrait') return snowfall ? 28 : 22;
       if (density === 'intro') return snowfall ? 116 : 92;
       if (density === 'footer') {
-        if (snowfall) return width >= 1024 ? 92 : 54;
-        return width >= 1024 ? 68 : 40;
+        if (snowfall) return width >= 1024 ? 72 : 44;
+        return width >= 1024 ? 54 : 34;
       }
-      if (snowfall) return width >= 1280 ? 116 : width >= 768 ? 78 : 50;
-      return width >= 1280 ? 84 : width >= 768 ? 58 : 38;
+      if (snowfall) return width >= 1280 ? 84 : width >= 768 ? 58 : 40;
+      return width >= 1280 ? 64 : width >= 768 ? 46 : 32;
     };
 
-    const spawn = (randomY: boolean): SakuraParticle => {
+    const spawn = (stratum: number, total: number, initialSpread: boolean): PixelSakuraParticle => {
       let kind: ParticleKind;
       let color: string;
       let alpha: number;
 
-      if (snowfall && Math.random() < 0.52) {
-        // Dark Mode Yukizakura crisp pixel snowflakes with starlight shimmer
+      if (snowfall && Math.random() < 0.48) {
         const snowRoll = Math.random();
         kind =
           snowRoll < 0.34
@@ -182,15 +186,14 @@ export const SakuraFallCanvas: React.FC<{
               ? 'snow-flurry'
               : 'snow-speck';
         color = SNOW_COLORS[Math.floor(Math.random() * SNOW_COLORS.length)];
-        alpha = density === 'portrait' ? 0.86 : 0.72 + Math.random() * 0.24;
+        alpha = density === 'portrait' ? 0.86 : 0.7 + Math.random() * 0.24;
       } else {
         const kindRoll = Math.random();
         kind = kindRoll < 0.56 ? 'petal' : kindRoll < 0.82 ? 'flower' : 'leaf';
         color = sakuraPalette[Math.floor(Math.random() * sakuraPalette.length)];
-        alpha = density === 'portrait' ? 0.82 : darkBg ? 0.84 : 0.72;
+        alpha = density === 'portrait' ? 0.82 : darkBg ? 0.82 : 0.72;
       }
 
-      // Exact same pixel size footprint and gentle falling speed as sakura lower petals
       const baseScale =
         density === 'portrait'
           ? 3
@@ -198,13 +201,22 @@ export const SakuraFallCanvas: React.FC<{
             ? 4
             : 4 + Math.floor(Math.random() * 2);
 
+      const safeTotal = Math.max(1, total);
+      const colWidth = width / safeTotal;
+      const x = stratum * colWidth + (0.12 + Math.random() * 0.76) * colWidth;
+      const rowIdx = (stratum * 7 + Math.floor(Math.random() * 3)) % safeTotal;
+      const y = initialSpread
+        ? ((rowIdx + Math.random()) / safeTotal) * height
+        : -14 - Math.random() * 48;
+
       return {
-        x: Math.random() * (width + 40),
-        y: randomY ? Math.random() * height : -14 - Math.random() * 48,
-        vx: density === 'portrait' ? -10 - Math.random() * 14 : -18 - Math.random() * 26,
-        vy: density === 'portrait' ? 24 + Math.random() * 22 : 32 + Math.random() * 34,
+        stratum,
+        x,
+        y,
+        vx: density === 'portrait' ? -9 - Math.random() * 12 : -15 - Math.random() * 20,
+        vy: density === 'portrait' ? 24 + Math.random() * 20 : 30 + Math.random() * 30,
         swayPhase: Math.random() * Math.PI * 2,
-        swayAmp: density === 'portrait' ? 5 + Math.random() * 8 : 10 + Math.random() * 18,
+        swayAmp: density === 'portrait' ? 5 + Math.random() * 7 : 9 + Math.random() * 15,
         kind,
         scale: baseScale,
         color,
@@ -225,11 +237,11 @@ export const SakuraFallCanvas: React.FC<{
 
       const count = targetCount();
       if (particles.length !== count) {
-        particles = Array.from({ length: count }, () => spawn(true));
+        particles = Array.from({ length: count }, (_, idx) => spawn(idx, count, true));
       }
     };
 
-    const drawParticle = (p: SakuraParticle, now: number) => {
+    const drawParticle = (p: PixelSakuraParticle, now: number) => {
       const px = Math.round(p.x + Math.sin(now * 0.002 + p.swayPhase) * p.swayAmp);
       const py = Math.round(p.y);
       const s = p.scale;
@@ -239,7 +251,6 @@ export const SakuraFallCanvas: React.FC<{
       if (p.kind === 'snow-crystal') {
         const twinkle =
           0.66 + 0.34 * Math.sin(now * 0.0028 * p.twinkleSpeed + p.twinklePhase);
-        // Soft starlight shimmer aura behind crisp pixel snowflake crystal
         const haloR = s * 2.2;
         const grad = ctx.createRadialGradient(
           px + s * 0.5,
@@ -255,24 +266,20 @@ export const SakuraFallCanvas: React.FC<{
         ctx.fillRect(px - s * 2, py - s * 2, s * 5, s * 5);
 
         ctx.globalAlpha = p.alpha * twinkle;
-        // 5-pixel symmetric snowflake star matching sakura blossom footprint
         ctx.fillStyle = p.color;
         ctx.fillRect(px, py - s, s, s);
         ctx.fillRect(px - s, py, s, s);
         ctx.fillRect(px + s, py, s, s);
         ctx.fillRect(px, py + s, s, s);
-        // Sparkling moonlight-white core
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(px, py, s, s);
       } else if (p.kind === 'snow-flurry') {
         const twinkle =
           0.72 + 0.28 * Math.sin(now * 0.0024 * p.twinkleSpeed + p.twinklePhase);
         ctx.globalAlpha = p.alpha * twinkle;
-        // Crisp 2-block drifting snow flake matching sakura lower petal footprint
         ctx.fillStyle = p.color;
         ctx.fillRect(px, py, s, s);
         ctx.fillRect(px + s, py + Math.round(s * 0.6), s, s);
-        // Cool starlight highlight pixel
         ctx.fillStyle = '#FFFFFF';
         const glint = Math.max(2, Math.round(s * 0.55));
         ctx.fillRect(px, py, glint, glint);
@@ -323,16 +330,17 @@ export const SakuraFallCanvas: React.FC<{
 
       ctx.clearRect(0, 0, width, height);
 
-      for (let i = 0; i < particles.length; i++) {
+      const total = particles.length;
+      for (let i = 0; i < total; i++) {
         const p = particles[i];
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        if (p.y > height + 20 || p.x < -28) {
-          particles[i] = spawn(false);
-          if (Math.random() < 0.35) {
-            particles[i].x = width + 8;
-            particles[i].y = Math.random() * (height * 0.65);
-          }
+        // Seamless horizontal wrap preserves uniform horizontal distribution
+        if (p.x < -28) {
+          p.x = width + 16;
+        }
+        if (p.y > height + 20) {
+          particles[i] = spawn(p.stratum, total, false);
         }
         drawParticle(particles[i], now);
       }

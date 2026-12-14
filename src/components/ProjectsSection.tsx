@@ -49,6 +49,31 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   const [query, setQuery] = useState('');
   const [expandedArchive, setExpandedArchive] = useState<string[]>([]);
 
+  // Trigger lively cascading spring entrance whenever Archive enters viewport
+  const archiveListRef = useRef<HTMLDivElement | null>(null);
+  const [archiveEntered, setArchiveEntered] = useState(false);
+
+  useEffect(() => {
+    const el = archiveListRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setArchiveEntered(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setArchiveEntered(true);
+            obs.disconnect();
+          }
+        }
+      },
+      { threshold: 0.06 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
   // Scroll-driven overlapping deck state: continuous progress in [0, count - 1]
   const deckTrackRef = useRef<HTMLDivElement | null>(null);
   const [scrollProgress, setScrollProgress] = useState<number>(0);
@@ -69,8 +94,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       const track = deckTrackRef.current;
       if (!track) return;
       const rect = track.getBoundingClientRect();
-      const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
-      const passed = Math.min(scrollable, Math.max(0, -rect.top));
+      const stickyOffset = 76;
+      const scrollable = Math.max(1, track.offsetHeight - window.innerHeight + stickyOffset);
+      const passed = Math.min(scrollable, Math.max(0, -(rect.top - stickyOffset)));
       const next = (passed / scrollable) * (projectCount - 1);
       setScrollProgress((prev) => (Math.abs(prev - next) > 0.0015 ? next : prev));
     };
@@ -97,10 +123,11 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       const track = deckTrackRef.current;
       if (!track || projectCount <= 1) return;
       const clamped = Math.min(projectCount - 1, Math.max(0, targetIdx));
-      const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
-      const trackTopDoc = track.getBoundingClientRect().top + window.scrollY;
+      const stickyOffset = 76;
+      const scrollable = Math.max(1, track.offsetHeight - window.innerHeight + stickyOffset);
+      const trackTopDoc = track.getBoundingClientRect().top + window.scrollY - stickyOffset;
       const targetY = trackTopDoc + (clamped / (projectCount - 1)) * scrollable;
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
+      window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
     },
     [projectCount]
   );
@@ -130,9 +157,11 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
 
   const toggleArchiveItem = (
     num: string,
-    e: React.MouseEvent<HTMLButtonElement>
+    e?: React.MouseEvent<HTMLElement>
   ) => {
-    triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+    if (e) {
+      triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+    }
     setExpandedArchive((prev) =>
       prev.includes(num) ? prev.filter((x) => x !== num) : [...prev, num]
     );
@@ -164,7 +193,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             />
 
             <div className="min-w-0 flex-1">
-              {/* Section Heading + GitHub Action */}
+              {/* Section Heading + Lacquer Capsule GitHub Action */}
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
                   <InlineChapterStamp
@@ -185,33 +214,32 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   href={githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-frosted self-start sm:self-auto"
+                  className="btn-frosted shape-capsule self-start sm:self-auto"
                 >
                   All Repositories on GitHub ↗
                 </a>
               </div>
 
-              {/* Sticky Scroll Runway for the 5 Overlapping Project Plates */}
+              {/* Tight Sticky Scroll Runway — Zero Dead Gap Above the Deck Bar */}
               <div
                 ref={deckTrackRef}
-                className="relative mt-6"
+                className="relative mt-4"
                 style={{
                   height:
                     projectCount > 1
-                      ? `${Math.max(260, projectCount * 68)}vh`
+                      ? `${Math.max(255, projectCount * 64)}vh`
                       : 'auto',
                 }}
               >
-                {/* Pinned Viewport Stage */}
+                {/* Top-Aligned Pinned Viewport Stage (Eliminates Vertical Centering Gap) */}
                 <div
-                  className="sticky flex flex-col justify-center"
+                  className="sticky flex flex-col justify-start pt-1"
                   style={{
                     top: 'calc(var(--header-h) + 10px)',
-                    minHeight: 'calc(100svh - var(--header-h) - 24px)',
                   }}
                 >
-                  {/* Deck Control Bar: Index Pills + Scroll Progress + Prev/Next Buttons */}
-                  <div className="frosted-bar mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5">
+                  {/* Glossy Lacquer Capsule Deck Control Bar */}
+                  <div className="frosted-bar mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-full px-3.5 py-2 sm:px-5 sm:py-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono-num mr-1 text-[11px] font-bold tracking-[0.14em] text-[var(--ink-muted)] uppercase">
                         Deck
@@ -227,19 +255,19 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                               triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
                               scrollToProjectIndex(idx);
                             }}
-                            className="filter-tab-btn min-h-[32px] px-2.5 py-1 font-mono-num text-xs"
+                            className="filter-tab-btn shape-capsule min-h-[32px] px-3 py-1 font-mono-num text-xs"
                           >
                             {proj.number}
                           </button>
                         );
                       })}
                       <span className="ml-2 hidden text-xs font-medium text-[var(--ink-muted)] md:inline">
-                        Scroll to stack through all 5 builds
+                        Scroll to glide through all 5 builds
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="font-mono-num text-xs font-bold text-[var(--rose)]">
+                      <span className="font-mono-num text-xs font-extrabold text-[var(--rose)]">
                         0{activeIndex + 1} / 0{projectCount}
                       </span>
                       <button
@@ -250,7 +278,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                           scrollToProjectIndex(activeIndex - 1);
                         }}
                         aria-label="Previous featured project"
-                        className="btn-frosted min-h-[34px] px-3 py-1 text-xs"
+                        className="btn-frosted shape-capsule min-h-[34px] px-3.5 py-1 text-xs"
                       >
                         ← Prev
                       </button>
@@ -262,7 +290,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                           scrollToProjectIndex(activeIndex + 1);
                         }}
                         aria-label="Next featured project"
-                        className="btn-frosted-accent min-h-[34px] px-3 py-1 text-xs"
+                        className="btn-frosted-accent shape-capsule btn-shimmer-sweep min-h-[34px] px-3.5 py-1 text-xs"
                       >
                         Next →
                       </button>
@@ -270,27 +298,19 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   </div>
 
                   {/* Overlapping Layered Card Stack Container */}
-                  <div className="relative mx-auto w-full pt-8 sm:pt-10">
-                    {/* Invisible Height Anchor matching a single plate so layout never collapses */}
-                    <div className="relative min-h-[540px] sm:min-h-[520px] md:min-h-[470px] lg:min-h-[460px]">
+                  <div className="relative mx-auto w-full pt-5 sm:pt-7">
+                    {/* Balanced Viewport-Safe Card Stage Height */}
+                    <div className="relative h-[535px] sm:h-[505px] lg:h-[445px] xl:h-[460px]">
                       {featuredProjects.map((project, idx) => {
                         const vis = PROJECT_VISUALS[project.id];
                         const accent =
                           ACCENT_TOKENS[vis?.accentHex ?? '#FF9AD5'] ??
                           ACCENT_TOKENS['#FF9AD5'];
 
-                        // Continuous animation math relative to scrollProgress
-                        // delta > 0 => card is upcoming (slides up from bottom over previous card)
-                        // delta <= 0 => card is active or buried behind newer cards in the stack
                         const delta = idx - scrollProgress;
                         const isUpcoming = delta > 0;
                         const buriedDepth = Math.max(0, -delta);
 
-                        // Translate & scale choreography:
-                        // - Upcoming card glides smoothly from 106% -> 0% as delta goes 1 -> 0
-                        // - Active card rests at y=0, scale=1
-                        // - Buried cards step upward slightly (-14px per level) and shrink subtly (0.955^depth)
-                        //   so their colored headers peek cleanly above the active overlapping card!
                         let translateY = '0%';
                         let scale = 1;
                         let opacity = 1;
@@ -298,16 +318,18 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
 
                         if (isUpcoming) {
                           const clamped = Math.min(1.15, delta);
-                          // Smooth ease-out curve for gliding upward over previous card
                           const eased = Math.pow(Math.min(1, clamped), 1.15);
                           translateY = `${(eased * 108).toFixed(2)}%`;
                           scale = 1 - Math.min(0.03, eased * 0.03);
-                          opacity = delta > 1.05 ? 0 : Math.max(0, 1 - Math.max(0, delta - 0.85) * 4);
+                          opacity =
+                            delta > 1.05
+                              ? 0
+                              : Math.max(0, 1 - Math.max(0, delta - 0.85) * 4);
                           pointerEvents = delta < 0.35 ? 'auto' : 'none';
                         } else {
                           const cappedDepth = Math.min(3.5, buriedDepth);
-                          translateY = `${(-cappedDepth * 14).toFixed(1)}px`;
-                          scale = Math.max(0.86, 1 - cappedDepth * 0.038);
+                          translateY = `${(-cappedDepth * 13).toFixed(1)}px`;
+                          scale = Math.max(0.86, 1 - cappedDepth * 0.036);
                           opacity = Math.max(0.32, 1 - cappedDepth * 0.22);
                           pointerEvents = buriedDepth < 0.45 ? 'auto' : 'none';
                         }
@@ -330,12 +352,12 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                             <CursorGlow
                               radius={480}
                               glowColor={accent.glow}
-                              className="flex h-full flex-col overflow-hidden rounded-2xl border-[1.5px] bg-[var(--surface)] shadow-[0_22px_50px_-14px_rgba(15,23,42,0.22)] dark:bg-[var(--surface-elevated)] dark:shadow-[0_26px_60px_-12px_rgba(2,6,23,0.75)]"
+                              className="flex h-full flex-col overflow-hidden rounded-2xl border-[1.5px] bg-[var(--surface)] shadow-[0_22px_50px_-14px_rgba(15,23,42,0.22)] dark:bg-[var(--surface-elevated)] dark:shadow-[0_26px_60px_-12px_rgba(2,6,23,0.78)]"
                               style={{ borderColor: accent.border }}
                             >
                               {/* Top Vibrant Accent Ribbon (Peeks Cleanly When Stacked Behind Next Card) */}
                               <div
-                                className="relative z-10 flex items-center justify-between gap-3 border-b px-4 py-2 sm:px-6"
+                                className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 sm:px-6"
                                 style={{
                                   borderColor: 'var(--shoji-hairline)',
                                   backgroundColor: accent.badgeBg,
@@ -355,16 +377,16 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                     {isFlagship ? 'Flagship System' : project.category}
                                   </span>
                                 </div>
-                                <span className="font-mono-num text-[11px] font-bold text-[var(--ink)] opacity-85">
+                                <span className="font-mono-num truncate text-[11px] font-bold text-[var(--ink)] opacity-90">
                                   {project.title}
                                 </span>
                               </div>
 
-                              {/* Responsive Plate Body (Adapts Smoothly to Full-Screen, Half-Screen & Mobile) */}
-                              <div className="relative z-10 grid flex-1 grid-cols-1 items-stretch lg:grid-cols-12">
-                                {/* Visual Illustration Plate */}
+                              {/* Responsive Plate Body (Strictly Bounded Inside Card Height — Zero Image Caption Clipping) */}
+                              <div className="relative z-10 grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-12">
+                                {/* Visual Illustration Plate with High-Contrast Unclipped Caption Overlay */}
                                 <div
-                                  className="relative h-[185px] overflow-hidden border-b shoji-rule sm:h-[215px] lg:col-span-5 lg:h-auto lg:border-r lg:border-b-0"
+                                  className="relative h-[185px] min-h-0 overflow-hidden border-b shoji-rule sm:h-[200px] lg:col-span-5 lg:h-full lg:border-r lg:border-b-0"
                                   style={{ backgroundColor: vis?.tintBg ?? '#121B2E' }}
                                 >
                                   {vis && (
@@ -376,23 +398,24 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                       className="h-full w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.04]"
                                     />
                                   )}
-                                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#070C18]/85 via-[#070C18]/35 to-transparent" />
-                                  <div className="absolute right-3.5 bottom-3 left-3.5 flex items-center justify-between gap-2 text-[#F8FAFC]">
-                                    <span className="font-mono-num rounded-md bg-[#070C18]/80 px-2 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase backdrop-blur-xs">
+                                  {/* Strong Bottom Scrim + Safe Padding so Image Text Is Always Sharp & Unclipped */}
+                                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050914]/95 via-[#050914]/65 to-transparent" />
+                                  <div className="absolute right-3.5 bottom-3.5 left-3.5 z-10 flex flex-wrap items-center justify-between gap-2">
+                                    <span className="font-mono-num rounded-full border border-white/25 bg-[#070C18]/92 px-3 py-1 text-[11px] font-extrabold tracking-[0.14em] text-[#FFFFFF] uppercase shadow-md backdrop-blur-md">
                                       FIG. {project.number}
                                     </span>
                                     {vis?.shortMetric && (
-                                      <span className="font-mono-num truncate rounded-md bg-[#070C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FF8AD2] backdrop-blur-xs">
+                                      <span className="font-mono-num max-w-[70%] truncate rounded-full border border-[#FF8AD2]/45 bg-[#070C18]/92 px-3 py-1 text-[11px] font-bold text-[#FFD6EE] shadow-md backdrop-blur-md">
                                         {vis.shortMetric}
                                       </span>
                                     )}
                                   </div>
                                 </div>
 
-                                {/* Crisp Readable Engineering Narrative & Proof */}
-                                <div className="flex flex-col justify-between p-4 sm:p-6 lg:col-span-7 lg:p-7">
-                                  <div>
-                                    <h3 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-3xl">
+                                {/* Crisp Readable Engineering Narrative & Capsule CTAs */}
+                                <div className="flex min-h-0 flex-col justify-between p-4 sm:p-5 lg:col-span-7 lg:p-6">
+                                  <div className="min-h-0 overflow-y-auto pr-1">
+                                    <h3 className="font-display text-xl leading-snug font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-2xl lg:text-[1.75rem]">
                                       {project.title}
                                     </h3>
 
@@ -402,15 +425,15 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                       </p>
                                     )}
 
-                                    <p className="t-small mt-2.5 text-[var(--ink-muted)] sm:mt-3">
+                                    <p className="t-small mt-2 text-[var(--ink-muted)] sm:mt-2.5">
                                       {project.summary}
                                     </p>
 
                                     {/* High-Contrast Proof Metric Strip */}
                                     {isFlagship ? (
-                                      <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-elevated)] p-3.5 dark:bg-[var(--canvas)]/70">
+                                      <div className="mt-3.5 grid grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-elevated)] p-3 dark:bg-[var(--canvas)]/75">
                                         <div>
-                                          <p className="font-mono-num text-lg font-extrabold text-[var(--ink)] sm:text-xl">
+                                          <p className="font-mono-num text-base font-extrabold text-[var(--ink)] sm:text-lg">
                                             11/11 · 4/4
                                           </p>
                                           <p className="text-xs font-medium text-[var(--ink-muted)]">
@@ -418,7 +441,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                           </p>
                                         </div>
                                         <div className="border-l shoji-rule pl-3">
-                                          <p className="font-mono-num text-lg font-extrabold text-[var(--rose)] sm:text-xl">
+                                          <p className="font-mono-num text-base font-extrabold text-[var(--rose)] sm:text-lg">
                                             53/53
                                           </p>
                                           <p className="text-xs font-medium text-[var(--ink-muted)]">
@@ -429,7 +452,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                     ) : (
                                       vis?.shortMetric && (
                                         <div
-                                          className="mt-4 inline-flex items-center gap-2 rounded-xl border px-3.5 py-2"
+                                          className="mt-3.5 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5"
                                           style={{
                                             borderColor: accent.border,
                                             backgroundColor: accent.badgeBg,
@@ -445,16 +468,16 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                       )
                                     )}
 
-                                    <p className="font-mono-num mt-3.5 text-xs font-medium text-[var(--ink-muted)]">
+                                    <p className="font-mono-num mt-3 text-xs font-medium text-[var(--ink-muted)]">
                                       {project.stack.slice(0, 6).join(' · ')}
                                     </p>
                                   </div>
 
-                                  <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t shoji-rule pt-4">
+                                  <div className="mt-3.5 flex shrink-0 flex-wrap items-center gap-2.5 border-t shoji-rule pt-3.5">
                                     <button
                                       type="button"
                                       onClick={(e) => handleOpenProject(project, e)}
-                                      className="btn-primary btn-sm"
+                                      className="btn-primary btn-sm shape-capsule btn-shimmer-sweep"
                                     >
                                       {isFlagship ? 'Open Case Study →' : 'View Case Study →'}
                                     </button>
@@ -462,7 +485,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                       href={project.githubUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="btn-frosted min-h-[38px]"
+                                      className="btn-frosted shape-capsule min-h-[38px] px-4"
                                     >
                                       GitHub ↗
                                     </a>
@@ -482,7 +505,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         </div>
       </section>
 
-      {/* 03. Project Archive (06–17) — Interactive Typographic Catalog Ledger */}
+      {/* 03. Project Archive (06–17) — Whole-Row Interactive Ledger with Origami Buttons & Spring Cascade */}
       <section
         id="project-archive"
         className="studio-sec border-b shoji-rule bg-[var(--surface)]"
@@ -511,6 +534,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       Backend Builds
                     </em>
                   </h2>
+                  <p className="t-micro mt-1.5 text-[var(--ink-muted)]">
+                    Click anywhere on any project row to expand its architecture highlights and full stack.
+                  </p>
                 </div>
 
                 {/* High-Contrast Frosted Search Input */}
@@ -529,7 +555,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 </div>
               </div>
 
-              {/* Crisp Frosted Segmented Category Filter Bar */}
+              {/* Crisp Origami Asymmetric Category Filter Bar */}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <div
                   className="filter-tab-bar"
@@ -543,7 +569,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
                       setSelectedGroup('all');
                     }}
-                    className="filter-tab-btn"
+                    className="filter-tab-btn shape-origami"
                   >
                     All ({totalArchiveCount})
                   </button>
@@ -556,7 +582,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                         triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
                         setSelectedGroup(g.id);
                       }}
-                      className="filter-tab-btn"
+                      className="filter-tab-btn shape-origami"
                     >
                       {g.label
                         .replace(' Projects', '')
@@ -574,7 +600,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       setQuery('');
                       setSelectedGroup('all');
                     }}
-                    className="btn-frosted-accent min-h-[36px] text-xs"
+                    className="btn-gold-glow shape-origami min-h-[36px] text-xs"
                   >
                     Reset filters
                   </button>
@@ -593,13 +619,13 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       setQuery('');
                       setSelectedGroup('all');
                     }}
-                    className="btn-frosted-accent mt-4"
+                    className="btn-frosted-accent shape-origami mt-4"
                   >
                     Show all 12 projects
                   </button>
                 </div>
               ) : (
-                <div className="mt-6">
+                <div ref={archiveListRef} className="mt-6">
                   {/* Ledger Column Headers (Desktop) */}
                   <div className="hidden grid-cols-12 gap-4 border-t border-b shoji-rule py-3 font-mono-num text-[11px] font-bold tracking-[0.16em] text-[var(--ink-muted)] uppercase lg:grid">
                     <span className="col-span-1">No.</span>
@@ -608,24 +634,40 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     <span className="col-span-3 text-right">Actions</span>
                   </div>
 
-                  {/* Ruled Typographic Index Rows with Clear Frosted Action Buttons */}
-                  <div className="divide-y shoji-rule border-b shoji-rule">
-                    {visibleArchiveProjects.map((proj) => {
+                  {/* Whole-Row Clickable Typographic Index Rows with Lively Spring Cascade Entry */}
+                  <div
+                    key={`${selectedGroup}-${archiveEntered ? 'in' : 'wait'}`}
+                    className="divide-y shoji-rule border-b shoji-rule"
+                  >
+                    {visibleArchiveProjects.map((proj, rowIdx) => {
                       const isOpen = expandedArchive.includes(proj.number);
                       return (
                         <CursorGlow
                           key={proj.number}
-                          radius={340}
-                          className={`group transition-colors duration-200 ${
+                          radius={360}
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isOpen}
+                          onClick={(e) => toggleArchiveItem(proj.number, e)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              toggleArchiveItem(proj.number);
+                            }
+                          }}
+                          style={{ '--row-index': rowIdx } as React.CSSProperties}
+                          className={`group cursor-pointer transition-all duration-250 ${
+                            archiveEntered ? 'archive-cascade-row' : ''
+                          } ${
                             isOpen
                               ? 'bg-[var(--surface-elevated)]'
-                              : 'hover:bg-[var(--surface-elevated)]/60'
+                              : 'hover:bg-[var(--surface-elevated)]/70'
                           }`}
                         >
-                          <div className="relative z-10 px-2 py-4 sm:px-3 sm:py-5">
+                          <div className="relative z-10 px-2.5 py-4 sm:px-4 sm:py-5">
                             <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-12 lg:gap-4">
                               <div className="flex items-center justify-between lg:col-span-1">
-                                <span className="font-mono-num text-sm font-bold text-[var(--rose)]">
+                                <span className="font-mono-num inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--rose)]/40 bg-[var(--accent-soft)] text-xs font-extrabold text-[var(--rose)] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
                                   {proj.number}
                                 </span>
                                 <span className="font-mono-num text-[11px] text-[var(--ink-muted)] lg:hidden">
@@ -634,16 +676,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                               </div>
 
                               <div className="lg:col-span-5">
-                                <button
-                                  type="button"
-                                  aria-expanded={isOpen}
-                                  onClick={(e) => toggleArchiveItem(proj.number, e)}
-                                  className="text-left"
-                                >
-                                  <h3 className="font-display text-[1.12rem] font-semibold tracking-[-0.015em] text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
-                                    {proj.title}
-                                  </h3>
-                                </button>
+                                <h3 className="font-display text-[1.12rem] font-semibold tracking-[-0.015em] text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
+                                  {proj.title}
+                                </h3>
                                 <p className="t-micro mt-1 text-[var(--ink-muted)]">
                                   {proj.summary}
                                 </p>
@@ -661,19 +696,18 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                     href={proj.githubUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="btn-frosted min-h-[34px] px-3 py-1 text-xs"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="btn-frosted shape-origami min-h-[34px] px-3 py-1 text-xs"
                                   >
                                     GitHub ↗
                                   </a>
                                 )}
-                                <button
-                                  type="button"
-                                  aria-expanded={isOpen}
-                                  onClick={(e) => toggleArchiveItem(proj.number, e)}
-                                  className="btn-frosted-accent min-h-[34px] px-3 py-1 text-xs"
+                                <span
+                                  aria-hidden="true"
+                                  className="btn-frosted-accent shape-origami min-h-[34px] px-3 py-1 text-xs"
                                 >
                                   {isOpen ? 'Close −' : 'Details +'}
-                                </button>
+                                </span>
                               </div>
                             </div>
 

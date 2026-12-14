@@ -45,7 +45,7 @@ const CERT_THEMES: Record<
 > = {
   'cert-1': { accent: 'var(--rose)', glow: 'rgba(255, 154, 213, 0.14)', waveHex: '#FF9AD5', code: 'PY' },
   'cert-2': { accent: 'var(--blue)', glow: 'rgba(96, 165, 250, 0.14)', waveHex: '#60A5FA', code: 'SQL' },
-  'cert-3': { accent: 'var(--violet)', glow: 'rgba(167, 139, 250, 0.14)', waveHex: '#A78BFA', code: '1100+' },
+  'cert-3': { accent: 'var(--violet)', glow: 'rgba(167, 139, 250, 0.14)', waveHex: '#A78BFA', code: 'Japanese' },
   'cert-4': { accent: 'var(--kintsugi)', glow: 'rgba(244, 200, 106, 0.15)', waveHex: '#F4C86A', code: 'VP' },
 };
 
@@ -97,30 +97,32 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                 <button
                   type="button"
                   onClick={(e) => {
-                    triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+                    triggerNeuronWaveFromEvent(e, 'widget', '#F5C76B');
                     setShowAll((s) => !s);
                   }}
-                  className="btn-frosted-accent"
+                  className="btn-gold-glow shape-kintsugi btn-shimmer-sweep"
                 >
                   {showAll ? 'Focus single milestone −' : 'Expand all (3) +'}
                 </button>
                 <a
                   href={meta.resumeUrl}
                   download={meta.resumeFilename}
-                  className="btn-primary btn-sm"
+                  className="btn-primary btn-sm shape-kintsugi"
                 >
                   Resume PDF
                 </a>
               </div>
             </div>
 
-            {/* Continuous Vertical Kintsugi Timeline Rail */}
+            {/* Continuous Vertical Kintsugi Timeline Rail with Autonomous Traveling Light Bead */}
             <div className="relative mt-11 pl-7 sm:pl-10">
               {/* Luminous vertical Kintsugi gold-to-sakura seam */}
               <div
                 aria-hidden="true"
                 className="kintsugi-spine pointer-events-none absolute top-3 bottom-3 left-[9px] w-[2px] sm:left-[13px]"
-              />
+              >
+                <span className="kintsugi-pulse-bead absolute left-1/2 h-3 w-3 rounded-full bg-[#F5C76B] shadow-[0_0_14px_#F5C76B,0_0_24px_#FF8AD2]" />
+              </div>
 
               <div className="divide-y shoji-rule border-t border-b shoji-rule">
                 {experience.map((item, idx) => {
@@ -210,10 +212,10 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                             </span>
                             <span
                               aria-hidden="true"
-                              className={`font-mono-num rounded-lg border-[1.5px] px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase transition-all duration-200 ${
+                              className={`shape-kintsugi font-mono-num border-[1.5px] px-3 py-1 text-[11px] font-bold tracking-wider uppercase transition-all duration-200 ${
                                 isExpanded
-                                  ? 'border-[var(--rose)] bg-[var(--accent-soft)] text-[var(--rose)]'
-                                  : 'border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:text-[var(--rose)]'
+                                  ? 'border-[var(--kintsugi)] bg-[var(--amber-soft)] text-[var(--kintsugi)] shadow-[0_3px_12px_rgba(245,199,107,0.25)]'
+                                  : 'border-[var(--btn-glass-border)] bg-[var(--btn-glass-bg)] text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:text-[var(--rose)]'
                               }`}
                             >
                               {isExpanded ? 'Active' : 'Inspect +'}
@@ -249,7 +251,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                                   triggerNeuronWaveFromEvent(e, 'widget', st.waveHex);
                                   onAskBotAboutExperience(item);
                                 }}
-                                className="btn-frosted-accent mt-5 self-start text-xs"
+                                className="btn-gold-glow shape-kintsugi btn-shimmer-sweep mt-5 self-start text-xs"
                               >
                                 Ask {botName} about this role →
                               </button>

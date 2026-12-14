@@ -42,7 +42,8 @@ interface ActiveNeuronWave {
   neurons: WaveNeuron[];
 }
 
-interface GlobalSakuraPetal {
+interface GlobalPixelSakura {
+  stratum: number;
   x: number;
   y: number;
   vx: number;
@@ -104,7 +105,7 @@ function drawSteppedPixelLine(
 
 function drawPixelSakuraSprite(
   ctx: CanvasRenderingContext2D,
-  p: GlobalSakuraPetal,
+  p: GlobalPixelSakura,
   now: number
 ) {
   const px = Math.round(p.x + Math.sin(now * 0.0018 + p.swayPhase) * p.swayAmp);
@@ -235,9 +236,9 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
   }, [motionOn, cursorVisible]);
 
   // Unified 60fps Canvas Engine:
-  // 1) Pixelated Cursor Trails
-  // 2) Full-Page Pixelated AI Neuron Wave
-  // 3) Optional All-Pages Falling Pixel Sakura Petals, Flowers & Leaves (edge-balanced for readability)
+  // 1) Evenly Spread Full-Screen Pixelated Sakura Petals, Flowers, Leaves & Starlight Snow
+  // 2) Pixelated Cursor Trails
+  // 3) Full-Page Pixelated AI Neuron Wave
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !motionOn) return;
@@ -249,7 +250,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
 
     let cells: TrailCell[] = [];
     let waves: ActiveNeuronWave[] = [];
-    let petals: GlobalSakuraPetal[] = [];
+    let petals: GlobalPixelSakura[] = [];
     let rafId = 0;
     let colorIdx = 0;
     let lastTrailKey = '';
@@ -257,20 +258,27 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
     let visibleState = false;
     let lastFrameTime = performance.now();
 
-    const createPetal = (w: number, h: number, randomY: boolean): GlobalSakuraPetal => {
-      // Bias petals slightly toward left/right edges on all-pages mode so center text stays super clean
-      const rollX = Math.random();
-      let x = Math.random() * w;
-      if (rollX < 0.34) {
-        x = Math.random() * (w * 0.22);
-      } else if (rollX < 0.68) {
-        x = w * 0.78 + Math.random() * (w * 0.22);
-      }
-      let kind: GlobalSakuraPetal['kind'];
+    const createStratifiedPixelPetal = (
+      stratum: number,
+      total: number,
+      w: number,
+      h: number,
+      initialSpread: boolean
+    ): GlobalPixelSakura => {
+      const safeTotal = Math.max(1, total);
+      const colWidth = w / safeTotal;
+      // Uniform column placement with slight organic jitter -> evenly spread across entire screen
+      const x = stratum * colWidth + (0.12 + Math.random() * 0.76) * colWidth;
+      const rowIdx = (stratum * 7 + Math.floor(Math.random() * 3)) % safeTotal;
+      const y = initialSpread
+        ? ((rowIdx + Math.random()) / safeTotal) * h
+        : -18 - Math.random() * 64;
+
+      let kind: GlobalPixelSakura['kind'];
       let color: string;
       let alpha: number;
 
-      if (isDark && Math.random() < 0.52) {
+      if (isDark && Math.random() < 0.48) {
         const snowRoll = Math.random();
         kind =
           snowRoll < 0.34
@@ -279,22 +287,23 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
               ? 'snow-flurry'
               : 'snow-speck';
         color = SNOW_COLORS_DARK[Math.floor(Math.random() * SNOW_COLORS_DARK.length)];
-        alpha = 0.56 + Math.random() * 0.3;
+        alpha = 0.56 + Math.random() * 0.28;
       } else {
         const kindRoll = Math.random();
-        kind = kindRoll < 0.62 ? 'petal' : kindRoll < 0.85 ? 'flower' : 'leaf';
+        kind = kindRoll < 0.6 ? 'petal' : kindRoll < 0.84 ? 'flower' : 'leaf';
         const palette = isDark ? SAKURA_COLORS_DARK : SAKURA_COLORS_LIGHT;
         color = palette[Math.floor(Math.random() * palette.length)];
-        alpha = isDark ? 0.54 + Math.random() * 0.28 : 0.42 + Math.random() * 0.28;
+        alpha = isDark ? 0.54 + Math.random() * 0.28 : 0.44 + Math.random() * 0.28;
       }
 
       return {
+        stratum,
         x,
-        y: randomY ? Math.random() * h : -20 - Math.random() * 80,
-        vx: -14 - Math.random() * 22,
-        vy: 30 + Math.random() * 34,
+        y,
+        vx: -14 - Math.random() * 20,
+        vy: 28 + Math.random() * 32,
         swayPhase: Math.random() * Math.PI * 2,
-        swayAmp: 10 + Math.random() * 16,
+        swayAmp: 9 + Math.random() * 14,
         kind,
         scale:
           kind === 'flower' || kind === 'snow-crystal'
@@ -314,18 +323,12 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       }
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const count = isDark
-        ? w >= 1280
-          ? 104
-          : w >= 768
-            ? 72
-            : 48
-        : w >= 1280
-          ? 78
-          : w >= 768
-            ? 54
-            : 36;
-      petals = Array.from({ length: count }, () => createPetal(w, h, true));
+      const areaFactor = Math.max(0.45, Math.min(1.3, (w * h) / (1440 * 900)));
+      const baseCount = isDark ? 76 : 58;
+      const count = Math.max(30, Math.round(baseCount * areaFactor));
+      petals = Array.from({ length: count }, (_, idx) =>
+        createStratifiedPixelPetal(idx, count, w, h, true)
+      );
     };
 
     const size = () => {
@@ -421,18 +424,19 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       const h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);
 
-      // 1. Optional All-Pages Falling Pixel Sakura Petals, Flowers & Leaves
-      if (petals.length > 0) {
-        for (let i = 0; i < petals.length; i++) {
+      // 1. Evenly Spread All-Pages Falling Pixel Sakura Petals, Flowers, Leaves & Snow
+      const total = petals.length;
+      if (total > 0) {
+        for (let i = 0; i < total; i++) {
           const p = petals[i];
           p.x += p.vx * dt;
           p.y += p.vy * dt;
-          if (p.y > h + 24 || p.x < -36) {
-            petals[i] = createPetal(w, h, false);
-            if (Math.random() < 0.35) {
-              petals[i].x = w + 10;
-              petals[i].y = Math.random() * (h * 0.65);
-            }
+          // Seamless horizontal wrap keeps full-screen coverage strictly uniform
+          if (p.x < -30) {
+            p.x = w + 18;
+          }
+          if (p.y > h + 24) {
+            petals[i] = createStratifiedPixelPetal(p.stratum, total, w, h, false);
           }
           drawPixelSakuraSprite(ctx, petals[i], now);
         }
@@ -650,7 +654,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
 
   return (
     <>
-      {/* Unified Full-Page Canvas for Trails, AI Neuron Waves & Optional All-Pages Sakura Petals */}
+      {/* Unified Full-Page Canvas for Evenly Spread Pixel Sakura/Snow, Trails & AI Neuron Waves */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
@@ -685,7 +689,6 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
               shapeRendering="crispEdges"
               className="block drop-shadow-[1px_1px_0_rgba(255,154,213,0.9)]"
             >
-              {/* Crisp Jet Ink Pointer Outline */}
               <rect x="1" y="1" width="1" height="9" fill="#0A0A0A" />
               <rect x="2" y="2" width="1" height="1" fill="#0A0A0A" />
               <rect x="3" y="3" width="1" height="1" fill="#0A0A0A" />
@@ -696,7 +699,6 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
               <rect x="4" y="8" width="1" height="1" fill="#0A0A0A" />
               <rect x="3" y="9" width="1" height="1" fill="#0A0A0A" />
               <rect x="2" y="9" width="1" height="1" fill="#0A0A0A" />
-              {/* Sakura Pink Inner Body (brightens cleanly on hover without any box) */}
               <rect
                 x="2"
                 y="3"
@@ -719,7 +721,6 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
                 fill={cursorHovering ? '#FFFFFF' : '#F3ACF0'}
               />
               <rect x="5" y="6" width="1" height="1" fill="#FFFFFF" />
-              {/* Tiny AI Spark Pixel Accent */}
               <rect
                 x="9"
                 y="2"

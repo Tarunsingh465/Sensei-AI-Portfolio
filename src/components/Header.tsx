@@ -355,7 +355,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onOpenCommandPalette}
               aria-label="Quick search portfolio (Ctrl+K)"
               title="Quick search (Ctrl+K / ⌘K)"
-              className="btn-frosted hidden h-[38px] min-h-[38px] min-w-[38px] px-2.5 text-xs sm:inline-flex"
+              className="btn-frosted shape-capsule hidden h-[38px] min-h-[38px] min-w-[38px] px-3 text-xs sm:inline-flex"
             >
               <svg
                 width="15"
@@ -367,12 +367,12 @@ export const Header: React.FC<HeaderProps> = ({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
-                className="text-[var(--rose)]"
+                className="text-[var(--blue)]"
               >
                 <circle cx="11" cy="11" r="7.5" />
                 <path d="m20 20-3.8-3.8" />
               </svg>
-              <kbd className="hidden rounded border border-current/25 bg-[var(--surface-elevated)] px-1.5 py-0.5 font-mono-num text-[10px] leading-none font-bold xl:inline">
+              <kbd className="hidden rounded-full border border-current/30 bg-white/20 px-1.5 py-0.5 font-mono-num text-[10px] leading-none font-bold xl:inline">
                 Ctrl K
               </kbd>
             </button>
@@ -384,9 +384,9 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={handleThemeClick}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="btn-frosted min-h-[40px] min-w-[40px] touch-manipulation px-2.5 text-xs sm:h-[38px] sm:min-h-[38px]"
+              className="btn-gold-glow shape-petal min-h-[40px] min-w-[40px] touch-manipulation px-3 text-xs sm:h-[38px] sm:min-h-[38px]"
             >
-              <span className="inline-flex items-center justify-center text-[var(--rose)] dark:text-[#F5C76B]">
+              <span className="inline-flex items-center justify-center">
                 {isDark ? <SunIcon /> : <MoonIcon />}
               </span>
               <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
@@ -397,7 +397,7 @@ export const Header: React.FC<HeaderProps> = ({
             <a
               href={resumeUrl}
               download={resumeFilename}
-              className="btn-primary btn-sm hidden lg:inline-flex"
+              className="btn-primary btn-sm shape-petal btn-shimmer-sweep hidden lg:inline-flex"
             >
               Resume PDF
             </a>
@@ -407,7 +407,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-overlay"
-              className="btn-frosted-accent min-h-[40px] touch-manipulation px-3.5 text-xs lg:hidden"
+              className="btn-frosted-accent shape-petal min-h-[40px] touch-manipulation px-3.5 text-xs lg:hidden"
             >
               Menu
             </button>

@@ -171,7 +171,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
               <button
                 type="button"
                 onClick={toggleAll}
-                className="btn-frosted-accent self-start lg:self-auto"
+                className="btn-frosted-accent shape-petal btn-shimmer-sweep self-start lg:self-auto"
               >
                 {allExpanded ? 'Collapse all −' : `Expand all (${interests.length}) +`}
               </button>
@@ -191,7 +191,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
 
             {/* Five Full-Width Editorial Monograph Rows (Replaces 5 Identical Rectangular Cards) */}
             <div className="divide-y shoji-rule border-b shoji-rule">
-              {interests.map((item) => {
+              {interests.map((item, idx) => {
                 const isOpen = expandedIds.includes(item.id);
                 const theme = RESEARCH_THEMES[item.id] ?? {
                   accent: 'var(--rose)',
@@ -226,7 +226,12 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                           >
                             {item.number}
                           </span>
-                          <PixelResearchEmblem id={item.id} accent={theme.accent} />
+                          <span
+                            className="emblem-alive inline-flex"
+                            style={{ '--emblem-delay': `${(idx * 0.55).toFixed(2)}s` } as React.CSSProperties}
+                          >
+                            <PixelResearchEmblem id={item.id} accent={theme.accent} />
+                          </span>
                         </div>
 
                         {/* Title & Concise Thesis */}
@@ -239,17 +244,17 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                           </p>
                         </div>
 
-                        {/* Minimal Toggle Action */}
+                        {/* Petal-Leaf Luminous Toggle Action */}
                         <div className="flex items-center justify-between md:col-span-2 md:justify-end">
                           <span className="font-mono-num text-[11px] font-bold tracking-[0.14em] text-[var(--ink-muted)] uppercase md:hidden">
                             Undergraduate Study
                           </span>
                           <span
                             aria-hidden="true"
-                            className={`font-mono-num inline-flex h-9 w-9 items-center justify-center rounded-xl border-[1.5px] text-lg font-bold transition-all duration-300 ${
+                            className={`shape-petal font-mono-num inline-flex h-10 w-10 items-center justify-center border-[1.5px] text-lg font-bold transition-all duration-300 ${
                               isOpen
-                                ? 'rotate-180 border-[var(--rose)] bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)] shadow-[0_4px_12px_var(--btn-glass-glow)]'
-                                : 'border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:bg-[var(--btn-glass-hover-bg)] group-hover:text-[var(--rose)]'
+                                ? 'rotate-180 border-[var(--rose)] bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)] shadow-[0_6px_16px_var(--btn-glass-accent-glow)]'
+                                : 'border-[var(--btn-glass-border)] bg-[var(--btn-glass-bg)] text-[var(--ink)] shadow-[0_3px_10px_var(--btn-glass-glow)] group-hover:-translate-y-0.5 group-hover:border-[var(--rose)] group-hover:bg-[var(--btn-glass-accent-hover-bg)] group-hover:text-[var(--rose)]'
                             }`}
                           >
                             {isOpen ? '−' : '+'}

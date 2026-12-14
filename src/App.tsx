@@ -14,14 +14,14 @@ import { ResearchInterestsSection } from './components/ResearchInterestsSection'
 import { ResumeContact } from './components/ResumeContact';
 import { ScrollReveal } from './components/ScrollReveal';
 import { SenseiBot } from './components/SenseiBot';
-import { ShojiCurtain } from './components/ShojiCurtain';
 import { TieredSkillsSection } from './components/TieredSkillsSection';
 import { ToriiGateIntro3D } from './components/ToriiGateIntro3D';
 import type { ExperienceItem, FeaturedProject, ProfileReport } from './types/profile';
+import { japaneseAmbientAudio } from './utils/japaneseAmbientAudio';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from './utils/neuronWave';
 
-const INTRO_SESSION_KEY = 'tarun_torii_kyoto_theme_v8';
-const SAKURA_STORAGE_KEY = 'tarun_sakura_mode_v1';
+const INTRO_SESSION_KEY = 'tarun_torii_kyoto_theme_v10';
+const SAKURA_STORAGE_KEY = 'tarun_sakura_mode_v2';
 const THEME_STORAGE_KEY = 'tarun_theme_mode_v1';
 
 function readInitialTheme(): { mode: ThemeMode; manual: boolean } {
@@ -55,7 +55,7 @@ export const App: React.FC = () => {
     return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
   const [sakuraMode, setSakuraMode] = useState<SakuraMode>(() => {
-    if (typeof window === 'undefined') return 'hero-footer';
+    if (typeof window === 'undefined') return 'all-pages';
     try {
       const saved = window.localStorage.getItem(SAKURA_STORAGE_KEY);
       if (saved === 'hero-footer' || saved === 'all-pages' || saved === 'off') {
@@ -64,7 +64,7 @@ export const App: React.FC = () => {
     } catch {
       // Ignore storage access errors
     }
-    return 'hero-footer';
+    return 'all-pages';
   });
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -74,6 +74,7 @@ export const App: React.FC = () => {
       return true;
     }
   });
+  const [introRevealing, setIntroRevealing] = useState<boolean>(false);
   const [entranceKey, setEntranceKey] = useState<number>(() => {
     if (typeof window === 'undefined') return 0;
     try {
@@ -104,6 +105,14 @@ export const App: React.FC = () => {
   const [botOpen, setBotOpen] = useState<boolean>(false);
   const [externalBotPrompt, setExternalBotPrompt] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
+
+  // Bind persistent low-volume ambient audio loop once at root (never stops/restarts on scroll)
+  useEffect(() => {
+    japaneseAmbientAudio.bindAutoUnlock();
+    if (!japaneseAmbientAudio.getState().muted) {
+      void japaneseAmbientAudio.start();
+    }
+  }, []);
 
   // Global Ctrl+K / Cmd+K shortcut to toggle Quick Command Palette
   useEffect(() => {
@@ -163,6 +172,11 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const handleRevealPortfolio = useCallback(() => {
+    setIntroRevealing(true);
+    setEntranceKey((k) => k + 1);
+  }, []);
+
   const handleCompleteIntro = useCallback(() => {
     try {
       window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
@@ -170,11 +184,12 @@ export const App: React.FC = () => {
       // Ignore storage errors
     }
     setShowIntro(false);
-    setEntranceKey((k) => k + 1);
+    setIntroRevealing(false);
   }, []);
 
   const handleReplayIntro = useCallback(() => {
     setBotOpen(false);
+    setIntroRevealing(false);
     setShowIntro(true);
   }, []);
 
@@ -362,26 +377,22 @@ export const App: React.FC = () => {
         Skip to content
       </a>
 
-      {/* Adaptive Day / Indigo Night Kyoto Mountain Torii Gate Intro with 5 Alternating Wooden Boards */}
+      {/* Iconic Front-of-Gate Kyoto Torii Intro with Wooden Signboard & Seamless Zero-Cut Crossfade */}
       {showIntro && (
         <ToriiGateIntro3D
           motionOn={motionOn}
           isDark={isDark}
+          onRevealPortfolio={handleRevealPortfolio}
           onComplete={handleCompleteIntro}
         />
       )}
 
-      {/* Post-Torii Frosted-Washi Shoji Screen Unveil */}
-      {!showIntro && (
-        <ShojiCurtain
-          triggerKey={entranceKey}
-          motionOn={motionOn}
-          isDark={isDark}
-        />
-      )}
-
-      {/* Pixel Spark Cursor (Auto-Disabled on Touch Screens) + Neuron Waves + All-Pages Sakura / Snowfall */}
-      <PixelOverlays motionOn={motionOn} sakuraMode={sakuraMode} isDark={isDark} />
+      {/* Pixel Spark Cursor + Neuron Waves + Evenly Spread Pixel Sakura & Snow on Main Site */}
+      <PixelOverlays
+        motionOn={motionOn}
+        sakuraMode={showIntro && !introRevealing ? 'off' : sakuraMode}
+        isDark={isDark}
+      />
 
       <Header
         displayName={profile.meta.displayName}
@@ -492,7 +503,7 @@ export const App: React.FC = () => {
             triggerNeuronWaveFromEvent(e, 'page', '#FF8AD2');
             window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
           }}
-          className="btn-frosted-accent fixed bottom-[calc(66px+env(safe-area-inset-bottom,0px))] left-3 z-40 min-h-[40px] touch-manipulation px-3.5 py-2 text-xs sm:left-4 lg:bottom-5 lg:left-5"
+          className="btn-frosted-accent shape-capsule btn-shimmer-sweep fixed bottom-[calc(66px+env(safe-area-inset-bottom,0px))] left-3 z-40 min-h-[40px] touch-manipulation px-4 py-2 text-xs sm:left-4 lg:bottom-5 lg:left-5"
         >
           ↑ Top
         </button>

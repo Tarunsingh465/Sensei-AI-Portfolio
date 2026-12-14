@@ -300,7 +300,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                       <a
                         href={meta.resumeUrl}
                         download={meta.resumeFilename}
-                        className="btn-primary"
+                        className="btn-primary shape-petal btn-shimmer-sweep"
                       >
                         Download PDF
                       </a>
@@ -308,7 +308,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                         href={meta.resumeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-frosted min-h-[44px]"
+                        className="btn-gold-glow shape-petal min-h-[44px]"
                       >
                         View in Tab ↗
                       </a>
@@ -477,7 +477,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                             <button
                               type="button"
                               onClick={handleUndoPolish}
-                              className="btn-frosted min-h-[34px] px-3 py-1 text-xs"
+                              className="btn-frosted shape-petal min-h-[34px] px-3 py-1 text-xs"
                             >
                               Undo polish
                             </button>
@@ -486,7 +486,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                             type="button"
                             onClick={handleRequestPolishPrompt}
                             disabled={!canOfferPolish}
-                            className="btn-frosted-accent min-h-[34px] touch-manipulation px-3 py-1 text-xs"
+                            className="btn-frosted-accent shape-petal btn-shimmer-sweep min-h-[34px] touch-manipulation px-3 py-1 text-xs"
                           >
                             <span>{polishing ? 'Polishing...' : 'Polish with Sensei-AI'}</span>
                           </button>
@@ -534,14 +534,14 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                           <button
                             type="button"
                             onClick={() => void handleConfirmPolishYes()}
-                            className="btn-pink btn-sm min-h-[40px]"
+                            className="btn-pink btn-sm shape-petal btn-shimmer-sweep min-h-[40px]"
                           >
                             Yes, polish it
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmPolish(false)}
-                            className="btn-secondary btn-sm min-h-[40px]"
+                            className="btn-frosted btn-sm shape-petal min-h-[40px]"
                           >
                             No, keep mine
                           </button>
@@ -580,14 +580,14 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                           <button
                             type="button"
                             onClick={handleApplyPolished}
-                            className="btn-primary btn-sm min-h-[40px]"
+                            className="btn-primary btn-sm shape-petal btn-shimmer-sweep min-h-[40px]"
                           >
                             Use Polished Message
                           </button>
                           <button
                             type="button"
                             onClick={() => setPolishedPreview(null)}
-                            className="btn-secondary btn-sm min-h-[40px]"
+                            className="btn-frosted btn-sm shape-petal min-h-[40px]"
                           >
                             Keep Original
                           </button>
@@ -617,13 +617,13 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                       <button
                         type="submit"
                         disabled={submitting || polishing}
-                        className="btn-primary"
+                        className="btn-primary shape-petal btn-shimmer-sweep"
                       >
                         {submitting ? 'Sending...' : 'Send Message'}
                       </button>
 
                       {fallbackMailtoUrl && (
-                        <a href={fallbackMailtoUrl} className="btn-pink">
+                        <a href={fallbackMailtoUrl} className="btn-gold-glow shape-petal">
                           Open in Email App ↗
                         </a>
                       )}

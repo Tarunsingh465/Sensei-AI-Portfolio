@@ -253,7 +253,7 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                         triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
                         setTierFilter(tab.id);
                       }}
-                      className="filter-tab-btn"
+                      className="filter-tab-btn shape-chamfer"
                     >
                       {tab.label}
                     </button>
@@ -263,7 +263,7 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                 <button
                   type="button"
                   onClick={toggleAll}
-                  className="btn-frosted-accent"
+                  className="btn-frosted-accent shape-chamfer btn-shimmer-sweep"
                 >
                   {allExpanded ? 'Collapse all −' : 'Expand all +'}
                 </button>
@@ -330,7 +330,10 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                               className="group flex w-full items-start justify-between gap-4 text-left"
                             >
                               <div className="flex items-start gap-4">
-                                <div className="pt-0.5 transition-transform duration-300 group-hover:scale-105">
+                                <div
+                                  className="emblem-alive pt-0.5 transition-transform duration-300 group-hover:scale-110"
+                                  style={{ '--emblem-delay': `${(idx * 0.65).toFixed(2)}s` } as React.CSSProperties}
+                                >
                                   <PixelDomainEmblem id={cat.id} accent={theme.accent} />
                                 </div>
                                 <div>
@@ -348,10 +351,10 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
 
                               <span
                                 aria-hidden="true"
-                                className={`font-mono-num inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] text-lg font-bold transition-all duration-300 ${
+                                className={`shape-chamfer font-mono-num inline-flex h-9 w-9 shrink-0 items-center justify-center text-lg font-bold transition-all duration-300 ${
                                   isOpen
-                                    ? 'rotate-180 border-[var(--rose)] bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)] shadow-[0_4px_12px_var(--btn-glass-glow)]'
-                                    : 'border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:bg-[var(--btn-glass-hover-bg)] group-hover:text-[var(--rose)]'
+                                    ? 'rotate-180 bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)] shadow-[0_4px_14px_var(--btn-glass-glow)]'
+                                    : 'bg-[var(--btn-glass-bg)] text-[var(--ink)] ring-1 ring-[var(--btn-glass-border)] group-hover:bg-[var(--btn-glass-hover-bg)] group-hover:text-[var(--rose)]'
                                 }`}
                               >
                                 {isOpen ? '−' : '+'}
