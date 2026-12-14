@@ -55,7 +55,7 @@ const SOUND_LEVELS: { id: SoundLevel; label: string }[] = [
   { id: 'high', label: 'High' },
 ];
 
-const LONG_DRAG_TEASE_MS = 10_000;
+const LONG_DRAG_TEASE_MS = 3_000;
 const RELIEF_CLOUD_HOLD_MS = 4_000;
 
 function renderFormattedText(text: string): React.ReactNode {
@@ -253,7 +253,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     return () => window.removeEventListener('resize', clampToViewport);
   }, []);
 
-  // Animate crying teardrops frame-by-frame whenever Sensei-AI is crying (>10s teasing drag)
+  // Animate crying teardrops frame-by-frame whenever Sensei-AI is crying (>3s teasing drag)
   useEffect(() => {
     if (!isCrying) return;
     setSpriteFrame('cryingA');
@@ -417,7 +417,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       setIsDragging(true);
       setIsCrying(false);
       setSpriteFrame('dragged');
-      // No thought cloud during normal short drags (<10s) — only cute protesting robot sounds
+      // No thought cloud during normal short drags (<3s) — only cute protesting robot sounds
       setCloudMessage('');
       if (reactionTimerRef.current) {
         window.clearTimeout(reactionTimerRef.current);
@@ -430,7 +430,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       if (longDragTimerRef.current) {
         window.clearTimeout(longDragTimerRef.current);
       }
-      // After 10 seconds of continuous dragging, trigger crying pixel sprite + Tarun complaint cloud
+      // After 3 seconds of continuous dragging, trigger crying pixel sprite + Tarun complaint cloud
       longDragTimerRef.current = window.setTimeout(() => {
         if (!dragMetaRef.current.startedDrag) return;
         longDragTriggeredRef.current = true;
@@ -488,7 +488,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       });
 
       if (wasLongDrag) {
-        // Keep crying sniffle briefly after long >10s tease, then dry tears into happy face
+        // Keep crying sniffle briefly after long >3s tease, then dry tears into happy face
         setCloudMessage(longReliefDeckRef.current.next());
         if (sniffleTimerRef.current) window.clearTimeout(sniffleTimerRef.current);
         sniffleTimerRef.current = window.setTimeout(() => {
@@ -740,7 +740,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           }}
           className="fixed top-0 left-0 z-[75] select-none will-change-transform"
         >
-          {/* Seamless Fluffy Thought Cloud: 4s Sigh-of-Relief Jokes on Drop OR >10s Crying Tarun Complaint */}
+          {/* Seamless Fluffy Thought Cloud: 4s Sigh-of-Relief Jokes on Drop OR >3s Crying Tarun Complaint */}
           {showThoughtCloud ? (
             <div
               role="status"
@@ -902,7 +902,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                     : 'bg-[var(--surface)] shadow-[4px_4px_0_var(--shadow-ink)] hover:scale-105 hover:bg-[var(--sodium-soft)] hover:shadow-[4px_4px_0_#FF9AD5]'
               }`}
             >
-              {/* Animated sparkling pixel teardrops overflowing while crying (>10s drag) */}
+              {/* Animated sparkling pixel teardrops overflowing while crying (>3s drag) */}
               {isCrying && (
                 <>
                   <span

@@ -1,7 +1,7 @@
 /**
  * Curated decks of 56 short, cute AI/Data Science sigh-of-relief jokes (shown for 4s
- * after short drags <10s) plus playful Tarun-referencing complaint & relief lines when
- * Sensei-AI is dragged continuously for over 10 seconds.
+ * after short drags <3s) plus playful Tarun-referencing complaint & relief lines when
+ * Sensei-AI is dragged continuously for over 3 seconds.
  */
 
 export const SHORT_AI_RELIEF_JOKES: readonly string[] = [
@@ -65,15 +65,16 @@ export const SHORT_AI_RELIEF_JOKES: readonly string[] = [
 
 export const LONG_DRAG_TARUN_COMPLAINTS: readonly string[] = [
   "Waaah! Stop teasing me or I'm reporting you to Tarun!",
-  "Hey!! 10 seconds?! I'm complaining straight to Tarun about you!",
+  "Hey!! 3 seconds already?! I'm complaining straight to Tarun about you!",
   "Sniff... put me down! I'm logging a bug report to Tarun right now!",
   'Waaah! Tarun!! Someone is teasing your favorite pixel robot!',
   "Okay, that's it — I'm messaging Tarun about this mid-air kidnapping!",
   'Boo-hoo! Let me go before I tattle on you to Tarun!',
-  'Hey! Teasing an AI for 10 seconds?! Tarun is gonna hear about this!',
+  'Hey! Teasing an AI?! Tarun is gonna hear about this!',
   "Waaah! My tiny servos hurt — I'm telling Tarun you shook my weights!",
   "Sniff... Tarun didn't train me for rollercoasters! I'm telling on you!",
   "Hey!! Put me down right now or I'm pinging Tarun's FastAPI server!",
+  "You better watch your mouse or else tarun will touch you!"
 ];
 
 export const LONG_DRAG_TARUN_RELIEF_JOKES: readonly string[] = [
