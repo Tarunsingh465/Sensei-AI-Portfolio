@@ -175,6 +175,7 @@ export const App: React.FC = () => {
   const handleRevealPortfolio = useCallback(() => {
     setIntroRevealing(true);
     setEntranceKey((k) => k + 1);
+    japaneseAmbientAudio.ensureDefaultOnPortfolioEnter(0.18);
   }, []);
 
   const handleCompleteIntro = useCallback(() => {
@@ -185,6 +186,7 @@ export const App: React.FC = () => {
     }
     setShowIntro(false);
     setIntroRevealing(false);
+    japaneseAmbientAudio.ensureDefaultOnPortfolioEnter(0.18);
   }, []);
 
   const handleReplayIntro = useCallback(() => {

@@ -1,7 +1,7 @@
 /**
  * Real copyright-free Japanese ambient soundscape engine.
  * Plays locally bundled CC0 / Public Domain acoustic recordings in a continuous,
- * uninterrupted loop on a gentle low default volume (24%) until explicitly muted.
+ * uninterrupted loop on a gentle low default volume (18%) until explicitly muted.
  *
  * Key guarantees:
  * - Idempotent start(): calling start() during scroll/key/touch events NEVER restarts,
@@ -52,8 +52,8 @@ export const JAPANESE_TUNES: JapaneseTuneMeta[] = [
 ];
 
 const LS_TUNE_KEY = 'tarun-ambient-tune-v4';
-const LS_VOL_KEY = 'tarun-ambient-volume-v5';
-const LS_MUTED_KEY = 'tarun-ambient-muted-v3';
+const LS_VOL_KEY = 'tarun-ambient-volume-v6';
+const LS_MUTED_KEY = 'tarun-ambient-muted-v4';
 const DEFAULT_VOLUME = 0.18; // Gentle 18% low ambient default across all pages
 
 function clamp01(v: number): number {
@@ -106,6 +106,7 @@ class JapaneseAmbientPlayer {
   private muted: boolean = loadSavedMuted();
   private isPlaying = false;
   private waitingForGesture = false;
+  private userAdjustedInSession = false;
 
   private activeAudio: HTMLAudioElement | null = null;
   private fadingOutAudio: HTMLAudioElement | null = null;
@@ -140,8 +141,8 @@ class JapaneseAmbientPlayer {
 
   private getEffectiveGain(): number {
     if (this.muted || this.volume <= 0.001) return 0;
-    // Smooth perceptual curve so default 24% sits right in a calm, audible low register
-    return clamp01(Math.pow(this.volume, 1.18));
+    // Smooth perceptual curve so default 18% sits right in a calm, audible low register
+    return clamp01(Math.pow(this.volume, 1.15));
   }
 
   private findTuneMeta(id: JapaneseTuneId): JapaneseTuneMeta {
@@ -314,7 +315,43 @@ class JapaneseAmbientPlayer {
     this.emit();
   }
 
+  /**
+   * Ensures ambient music enters the main website at the 18% default volume right after
+   * the Welcome Broadcast finishes, unless the visitor already adjusted or muted audio
+   * during the current session. Never restarts playback position if already looping.
+   */
+  ensureDefaultOnPortfolioEnter(defaultVol = DEFAULT_VOLUME) {
+    if (typeof window === 'undefined') return;
+    if (this.userAdjustedInSession) {
+      if (!this.muted && !this.isPlaying) {
+        void this.start();
+      }
+      return;
+    }
+
+    const target = clamp01(defaultVol);
+    this.volume = target;
+    this.lastNonZeroVolume = target;
+    this.muted = false;
+
+    try {
+      window.localStorage.setItem(LS_VOL_KEY, target.toFixed(3));
+      window.localStorage.setItem(LS_MUTED_KEY, '0');
+    } catch {
+      // ignore
+    }
+
+    if (this.activeAudio && this.isPlaying && !this.activeAudio.paused) {
+      this.activeAudio.volume = this.getEffectiveGain();
+      this.emit();
+    } else {
+      this.emit();
+      void this.start();
+    }
+  }
+
   setVolume(nextVolume: number) {
+    this.userAdjustedInSession = true;
     const clamped = clamp01(nextVolume);
     this.volume = clamped;
     if (clamped > 0.01) {
@@ -346,6 +383,7 @@ class JapaneseAmbientPlayer {
   }
 
   toggleMute() {
+    this.userAdjustedInSession = true;
     if (this.muted || this.volume <= 0.001) {
       const restore = this.lastNonZeroVolume > 0.02 ? this.lastNonZeroVolume : DEFAULT_VOLUME;
       this.setVolume(restore);
