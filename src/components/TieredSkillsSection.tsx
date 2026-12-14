@@ -231,9 +231,9 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                 </h2>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <div
-                  className="flex flex-wrap items-center gap-1 border-b shoji-rule pb-1"
+                  className="filter-tab-bar"
                   role="group"
                   aria-label="Filter skill tiers"
                 >
@@ -244,39 +244,26 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
                       { id: 'foundation', label: 'Foundation (2)' },
                       { id: 'supporting', label: 'Supporting (2)' },
                     ] as { id: TierFilter; label: string }[]
-                  ).map((tab) => {
-                    const active = tierFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={(e) => {
-                          triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
-                          setTierFilter(tab.id);
-                        }}
-                        className={`relative min-h-[38px] px-3 py-1.5 font-ui text-sm font-semibold transition-colors duration-200 ${
-                          active
-                            ? 'text-[var(--rose)]'
-                            : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                        }`}
-                      >
-                        {tab.label}
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute right-2 -bottom-[5px] left-2 h-[2px] bg-[var(--rose)]"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-pressed={tierFilter === tab.id}
+                      onClick={(e) => {
+                        triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+                        setTierFilter(tab.id);
+                      }}
+                      className="filter-tab-btn"
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
 
                 <button
                   type="button"
                   onClick={toggleAll}
-                  className="link-clean min-h-[38px] font-ui text-sm font-semibold"
+                  className="btn-frosted-accent"
                 >
                   {allExpanded ? 'Collapse all −' : 'Expand all +'}
                 </button>
@@ -361,10 +348,10 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
 
                               <span
                                 aria-hidden="true"
-                                className={`font-mono-num inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shoji-rule-strong text-lg font-medium transition-all duration-300 ${
+                                className={`font-mono-num inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] text-lg font-bold transition-all duration-300 ${
                                   isOpen
-                                    ? 'rotate-180 border-[var(--rose)] bg-[var(--rose)] text-[var(--canvas)]'
-                                    : 'text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:text-[var(--rose)]'
+                                    ? 'rotate-180 border-[var(--rose)] bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)] shadow-[0_4px_12px_var(--btn-glass-glow)]'
+                                    : 'border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:bg-[var(--btn-glass-hover-bg)] group-hover:text-[var(--rose)]'
                                 }`}
                               >
                                 {isOpen ? '−' : '+'}

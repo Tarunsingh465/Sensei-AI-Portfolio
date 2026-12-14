@@ -489,10 +489,10 @@ export const App: React.FC = () => {
         <button
           type="button"
           onClick={(e) => {
-            triggerNeuronWaveFromEvent(e, 'page', '#FF9AD5');
+            triggerNeuronWaveFromEvent(e, 'page', '#FF8AD2');
             window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
           }}
-          className="fixed bottom-[calc(68px+env(safe-area-inset-bottom,0px))] left-4 z-40 min-h-[44px] touch-manipulation rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sakura)] px-3.5 py-2 font-ui text-sm font-bold text-[#0B1020] shadow-[3px_3px_0_var(--shadow-ink)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)] lg:bottom-5 lg:left-5"
+          className="btn-frosted-accent fixed bottom-[calc(66px+env(safe-area-inset-bottom,0px))] left-3 z-40 min-h-[40px] touch-manipulation px-3.5 py-2 text-xs sm:left-4 lg:bottom-5 lg:left-5"
         >
           ↑ Top
         </button>

@@ -93,16 +93,16 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                 </h2>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={(e) => {
-                    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
+                    triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
                     setShowAll((s) => !s);
                   }}
-                  className="link-clean font-ui text-sm font-semibold"
+                  className="btn-frosted-accent"
                 >
-                  {showAll ? 'Focus single milestone −' : 'Expand all milestones (3) +'}
+                  {showAll ? 'Focus single milestone −' : 'Expand all (3) +'}
                 </button>
                 <a
                   href={meta.resumeUrl}
@@ -201,7 +201,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                             </h3>
                           </div>
 
-                          <div className="flex items-center gap-4 sm:shrink-0">
+                          <div className="flex items-center gap-3 sm:shrink-0">
                             <span
                               className="font-mono-num text-lg font-bold sm:text-xl"
                               style={{ color: st.accent }}
@@ -210,7 +210,11 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                             </span>
                             <span
                               aria-hidden="true"
-                              className="font-mono-num text-xs font-bold tracking-wider text-[var(--ink-muted)] uppercase group-hover:text-[var(--rose)]"
+                              className={`font-mono-num rounded-lg border-[1.5px] px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase transition-all duration-200 ${
+                                isExpanded
+                                  ? 'border-[var(--rose)] bg-[var(--accent-soft)] text-[var(--rose)]'
+                                  : 'border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:text-[var(--rose)]'
+                              }`}
                             >
                               {isExpanded ? 'Active' : 'Inspect +'}
                             </span>
@@ -245,7 +249,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                                   triggerNeuronWaveFromEvent(e, 'widget', st.waveHex);
                                   onAskBotAboutExperience(item);
                                 }}
-                                className="link-clean mt-5 self-start font-ui text-sm font-semibold"
+                                className="btn-frosted-accent mt-5 self-start text-xs"
                               >
                                 Ask {botName} about this role →
                               </button>

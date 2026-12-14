@@ -68,7 +68,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
         motionOn
           ? {
               opacity: visible ? 1 : 0,
-              transform: visible ? 'translate3d(0, 0, 0) scale(1)' : hiddenTransform,
+              transform: visible ? 'none' : hiddenTransform,
               transition: `opacity 640ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, transform 760ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms`,
               willChange: visible ? 'auto' : 'opacity, transform',
             }

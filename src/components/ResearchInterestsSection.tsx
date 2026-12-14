@@ -171,7 +171,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
               <button
                 type="button"
                 onClick={toggleAll}
-                className="link-clean self-start font-ui text-sm font-semibold lg:self-auto"
+                className="btn-frosted-accent self-start lg:self-auto"
               >
                 {allExpanded ? 'Collapse all −' : `Expand all (${interests.length}) +`}
               </button>
@@ -246,10 +246,10 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                           </span>
                           <span
                             aria-hidden="true"
-                            className={`font-mono-num inline-flex h-9 w-9 items-center justify-center rounded-full border shoji-rule-strong text-lg transition-all duration-300 ${
+                            className={`font-mono-num inline-flex h-9 w-9 items-center justify-center rounded-xl border-[1.5px] text-lg font-bold transition-all duration-300 ${
                               isOpen
-                                ? 'rotate-180 border-[var(--rose)] bg-[var(--rose)] text-[var(--canvas)]'
-                                : 'text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:text-[var(--rose)]'
+                                ? 'rotate-180 border-[var(--rose)] bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)] shadow-[0_4px_12px_var(--btn-glass-glow)]'
+                                : 'border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:bg-[var(--btn-glass-hover-bg)] group-hover:text-[var(--rose)]'
                             }`}
                           >
                             {isOpen ? '−' : '+'}

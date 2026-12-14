@@ -2,164 +2,181 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Light Mode: Crisp Sakura Daylight + Jet Ink */
-  --canvas: #FFF5FB;
-  --canvas-tint: #FCE4F4;
-  --surface: #FFFFFF;
-  --surface-elevated: #FFF9FC;
-  --surface-dark: #0A0A0A;
-  --header-bg: rgba(255, 255, 255, 0.94);
+  /* Light Mode: Warm Ivory Paper + Sumi Ink + Gallery Crimson-Sakura */
+  --canvas: #FAF6F0;
+  --canvas-tint: #F2EAE0;
+  --surface: #FFFDF9;
+  --surface-elevated: #F7F0E8;
+  --surface-dark: #15131B;
+  --header-bg: rgba(250, 246, 240, 0.93);
 
-  --ink: #0A0A0A;
-  --ink-muted: #45364A;
-  --line: #EBCBE2;
-  --line-strong: #0A0A0A;
-  --border-strong: #0A0A0A;
-  --shadow-ink: #0A0A0A;
-  --dot-color: rgba(184, 46, 150, 0.14);
+  --ink: #141218;
+  --ink-muted: #4A4352;
+  --line: #E3D6CB;
+  --line-strong: #231E2A;
+  --border-strong: #231E2A;
+  --shadow-ink: #1E1924;
+  --dot-color: rgba(184, 37, 122, 0.11);
 
-  /* Rich Sakura Blossom Pinks + Accessible Deep Rose */
-  --sodium: #F3ACF0;
-  --sakura: #FF9AD5;
-  --sakura-light: #FFD6EE;
-  --sodium-bright: #FFB5E2;
-  --sodium-soft: #FFF0FA;
-  --rose: #B82E96;
-  --rose-hover: #931D76;
-  --kintsugi: #B7791F;
-  --shoji-hairline: rgba(10, 10, 10, 0.16);
-  --shoji-hairline-strong: rgba(10, 10, 10, 0.34);
-  --glow-default: rgba(184, 46, 150, 0.11);
+  /* Rich Gallery Sakura-Rose + Antique Kintsugi Gold */
+  --sodium: #F5B8DF;
+  --sakura: #F472B6;
+  --sakura-light: #FCE7F3;
+  --sodium-bright: #F9A8D4;
+  --sodium-soft: #F6EFEA;
+  --rose: #B8257A;
+  --rose-hover: #8F1A5E;
+  --kintsugi: #B47B24;
+  --shoji-hairline: rgba(20, 18, 24, 0.14);
+  --shoji-hairline-strong: rgba(20, 18, 24, 0.30);
+  --glow-default: rgba(184, 37, 122, 0.09);
 
-  /* Balanced AI & Data Science Domain Accents + Sakura Leaf */
-  --accent: #B82E96;
-  --accent-hover: #931D76;
-  --accent-soft: #FCEBFC;
-  --blue: #1D5FD1;
+  /* Hybrid Frosted-Tinted Button Tokens (Light) */
+  --btn-glass-bg: rgba(255, 253, 249, 0.88);
+  --btn-glass-tint: rgba(244, 114, 182, 0.14);
+  --btn-glass-border: rgba(35, 30, 42, 0.34);
+  --btn-glass-hover-bg: rgba(252, 231, 243, 0.94);
+  --btn-glass-hover-border: #B8257A;
+  --btn-glass-glow: rgba(184, 37, 122, 0.22);
+
+  /* Balanced AI & Data Science Domain Accents tuned for Warm Ivory */
+  --accent: #B8257A;
+  --accent-hover: #8F1A5E;
+  --accent-soft: #FCEBF5;
+  --blue: #1D4ED8;
   --blue-soft: #EFF6FF;
-  --teal: #0C7C53;
-  --teal-soft: #ECFDF5;
-  --violet: #6242D6;
-  --violet-soft: #F3F0FF;
+  --teal: #0F766E;
+  --teal-soft: #F0FDFA;
+  --violet: #6D28D9;
+  --violet-soft: #F5F3FF;
   --amber: #B45309;
   --amber-soft: #FFFBEB;
   --coral: #DC2626;
   --coral-soft: #FEF2F2;
-  --mint: #0C7C53;
+  --mint: #0F766E;
   --mint-soft: #ECFDF5;
 
   /* Semantic Component Tokens */
-  --btn-primary-bg: #0A0A0A;
-  --btn-primary-fg: #FFFFFF;
-  --btn-primary-hover-bg: #FF9AD5;
-  --btn-primary-hover-fg: #0A0A0A;
-  --btn-pink-bg: #FF9AD5;
-  --btn-pink-fg: #0A0A0A;
-  --btn-pink-hover-bg: #0A0A0A;
-  --btn-pink-hover-fg: #FF9AD5;
-  --card-ink-bg: #0A0A0A;
-  --card-ink-fg: #FFFFFF;
-  --card-ink-border: #0A0A0A;
-  --card-pink-bg: #F3ACF0;
-  --card-pink-fg: #0A0A0A;
-  --tab-active-bg: #0A0A0A;
-  --tab-active-fg: #FF9AD5;
-  --badge-dark-fg: #0A0A0A;
+  --btn-primary-bg: #17141E;
+  --btn-primary-fg: #FFFDF9;
+  --btn-primary-hover-bg: #B8257A;
+  --btn-primary-hover-fg: #FFFDF9;
+  --btn-pink-bg: #FAD1E8;
+  --btn-pink-fg: #17141E;
+  --btn-pink-hover-bg: #17141E;
+  --btn-pink-hover-fg: #FAD1E8;
+  --card-ink-bg: #17141E;
+  --card-ink-fg: #FFFDF9;
+  --card-ink-border: #17141E;
+  --card-pink-bg: #F8D3EA;
+  --card-pink-fg: #17141E;
+  --tab-active-bg: #17141E;
+  --tab-active-fg: #FFD6EE;
+  --badge-dark-fg: #17141E;
 
-  --paper: #FFFFFF;
-  --pink: #F3ACF0;
-  --green: #149E6B;
-  --lavender: #7C5CE6;
+  --paper: #FFFDF9;
+  --pink: #F472B6;
+  --green: #0F766E;
+  --lavender: #6D28D9;
 
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-sans: "Switzer", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --header-h: 60px;
-  --sec-pad: 48px;
+  --header-h: 58px;
+  --sec-pad: 44px;
 }
 
 @media (min-width: 768px) {
   :root {
-    --header-h: 68px;
-    --sec-pad: 64px;
+    --header-h: 64px;
+    --sec-pad: 56px;
   }
 }
 
 .dark {
-  /* Dark Mode: Deep Japanese Indigo Night with Warm Sakura Glow */
-  --canvas: #0B1020;
-  --canvas-tint: #10182E;
-  --surface: #131C33;
-  --surface-elevated: #1A2544;
-  --surface-dark: #070B17;
-  --header-bg: rgba(11, 16, 32, 0.92);
+  /* Dark Mode: Deep Midnight Slate + Luminous Pearl + Warm Sakura Bloom */
+  --canvas: #0B1120;
+  --canvas-tint: #0F172A;
+  --surface: #121B2E;
+  --surface-elevated: #18233A;
+  --surface-dark: #070C18;
+  --header-bg: rgba(11, 17, 32, 0.92);
 
-  --ink: #F6F2F8;
-  --ink-muted: #B8C3DE;
-  --line: #26365E;
-  --line-strong: #3A5085;
-  --border-strong: #3A5085;
-  --shadow-ink: #040712;
-  --dot-color: rgba(255, 154, 213, 0.13);
+  --ink: #F8FAFC;
+  --ink-muted: #CBD5E1;
+  --line: #24324D;
+  --line-strong: #3C5075;
+  --border-strong: #3C5075;
+  --shadow-ink: #030712;
+  --dot-color: rgba(255, 138, 210, 0.11);
 
-  /* Luminous Warm Sakura Blossom Accents on Midnight Indigo */
-  --sodium: #3D2554;
-  --sakura: #FF9AD5;
-  --sakura-light: #35224A;
-  --sodium-bright: #FFB8E4;
-  --sodium-soft: #192442;
-  --rose: #FF9AD5;
-  --rose-hover: #FFC4E7;
-  --kintsugi: #F4C86A;
-  --shoji-hairline: rgba(255, 154, 213, 0.18);
-  --shoji-hairline-strong: rgba(255, 154, 213, 0.38);
-  --glow-default: rgba(255, 154, 213, 0.14);
+  /* Luminous Sakura Bloom + Champagne Kintsugi Gold */
+  --sodium: #3B2352;
+  --sakura: #FF8AD2;
+  --sakura-light: #2B1F3F;
+  --sodium-bright: #FFB4E2;
+  --sodium-soft: #172238;
+  --rose: #FF8AD2;
+  --rose-hover: #FFBCE6;
+  --kintsugi: #F5C76B;
+  --shoji-hairline: rgba(203, 213, 225, 0.15);
+  --shoji-hairline-strong: rgba(255, 138, 210, 0.34);
+  --glow-default: rgba(255, 138, 210, 0.13);
 
-  /* High-Contrast Domain Accents Tuned for Midnight Indigo */
-  --accent: #FF9AD5;
-  --accent-hover: #FFC4E7;
-  --accent-soft: #2A1E42;
+  /* Hybrid Frosted-Tinted Button Tokens (Dark) */
+  --btn-glass-bg: rgba(24, 35, 58, 0.86);
+  --btn-glass-tint: rgba(255, 138, 210, 0.15);
+  --btn-glass-border: rgba(255, 138, 210, 0.42);
+  --btn-glass-hover-bg: rgba(45, 31, 64, 0.94);
+  --btn-glass-hover-border: #FF8AD2;
+  --btn-glass-glow: rgba(255, 138, 210, 0.32);
+
+  /* Vivid High-Contrast Domain Accents for Deep Midnight Slate */
+  --accent: #FF8AD2;
+  --accent-hover: #FFBCE6;
+  --accent-soft: #291E40;
   --blue: #60A5FA;
-  --blue-soft: #13264A;
+  --blue-soft: #132544;
   --teal: #34D399;
-  --teal-soft: #0F2D2C;
+  --teal-soft: #0F2B2C;
   --violet: #A78BFA;
-  --violet-soft: #221D48;
+  --violet-soft: #211C44;
   --amber: #FBBF24;
-  --amber-soft: #312516;
+  --amber-soft: #2E2314;
   --coral: #F87171;
-  --coral-soft: #361923;
+  --coral-soft: #351923;
   --mint: #34D399;
-  --mint-soft: #0F2D2C;
+  --mint-soft: #0F2B2C;
 
-  /* Semantic Component Tokens for Indigo Night */
-  --btn-primary-bg: #FF9AD5;
-  --btn-primary-fg: #0B1020;
-  --btn-primary-hover-bg: #F6F2F8;
-  --btn-primary-hover-fg: #0B1020;
-  --btn-pink-bg: #FF9AD5;
-  --btn-pink-fg: #0B1020;
-  --btn-pink-hover-bg: #1E2C52;
-  --btn-pink-hover-fg: #FF9AD5;
-  --card-ink-bg: #070B17;
-  --card-ink-fg: #F6F2F8;
-  --card-ink-border: #3A5085;
-  --card-pink-bg: #23193C;
-  --card-pink-fg: #F6F2F8;
-  --tab-active-bg: #FF9AD5;
-  --tab-active-fg: #0B1020;
-  --badge-dark-fg: #0B1020;
+  /* Semantic Component Tokens for Midnight Slate */
+  --btn-primary-bg: #FF8AD2;
+  --btn-primary-fg: #0B1120;
+  --btn-primary-hover-bg: #F8FAFC;
+  --btn-primary-hover-fg: #0B1120;
+  --btn-pink-bg: #291E42;
+  --btn-pink-fg: #FFE0F2;
+  --btn-pink-hover-bg: #FF8AD2;
+  --btn-pink-hover-fg: #0B1120;
+  --card-ink-bg: #070C18;
+  --card-ink-fg: #F8FAFC;
+  --card-ink-border: #3C5075;
+  --card-pink-bg: #221A3B;
+  --card-pink-fg: #F8FAFC;
+  --tab-active-bg: #FF8AD2;
+  --tab-active-fg: #0B1120;
+  --badge-dark-fg: #0B1120;
 
-  --paper: #0B1020;
-  --pink: #FF9AD5;
+  --paper: #0B1120;
+  --pink: #FF8AD2;
   --green: #34D399;
   --lavender: #A78BFA;
 }
 
 @media (min-width: 1024px) {
   :root {
-    --sec-pad: 84px;
+    --header-h: 66px;
+    --sec-pad: 76px;
   }
 }
 
@@ -241,7 +258,7 @@ body {
   color: var(--ink);
   font-weight: 400;
   line-height: 1.62;
-  overflow-x: hidden;
+  overflow-x: clip;
   overflow-wrap: break-word;
   transition: background-color 280ms cubic-bezier(0.16, 1, 0.3, 1),
     color 220ms ease;
@@ -598,6 +615,152 @@ footer {
     background-color: var(--tab-active-bg);
     color: var(--tab-active-fg);
     border-color: var(--tab-active-bg);
+  }
+
+  /* Hybrid Frosted-Glass + Crisp Tinted Button System */
+  .frosted-bar {
+    background-color: var(--btn-glass-bg);
+    border: 1.5px solid var(--btn-glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  }
+
+  .dark .frosted-bar {
+    box-shadow: 0 6px 24px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .btn-frosted {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 7px 14px;
+    border-radius: 11px;
+    background-color: var(--btn-glass-bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: -0.008em;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1.5px solid var(--btn-glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 200ms ease,
+      color 180ms ease,
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .btn-frosted:hover:not(:disabled) {
+    background-color: var(--btn-glass-hover-bg);
+    border-color: var(--btn-glass-hover-border);
+    color: var(--rose);
+    transform: translate3d(0, -1.5px, 0);
+    box-shadow: 0 6px 18px var(--btn-glass-glow);
+  }
+
+  .btn-frosted:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .btn-frosted-accent {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 7px 15px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--btn-glass-tint), var(--btn-glass-bg));
+    color: var(--rose);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: -0.008em;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1.5px solid var(--rose);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 2px 12px var(--btn-glass-glow);
+    transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 200ms ease,
+      color 180ms ease,
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .btn-frosted-accent:hover:not(:disabled) {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+    border-color: var(--btn-primary-bg);
+    transform: translate3d(0, -1.5px, 0);
+    box-shadow: 0 8px 20px var(--btn-glass-glow);
+  }
+
+  .btn-frosted-accent:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  /* Crisp Frosted Segmented Filter Bar & Individual Tinted Tab Buttons */
+  .filter-tab-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 13px;
+    background-color: var(--btn-glass-bg);
+    border: 1.5px solid var(--btn-glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+
+  .filter-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 13px;
+    border-radius: 9px;
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: -0.006em;
+    color: var(--ink);
+    background-color: var(--surface-elevated);
+    border: 1.5px solid var(--line);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 180ms ease,
+      border-color 180ms ease,
+      transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 200ms ease;
+  }
+
+  .filter-tab-btn:hover {
+    border-color: var(--rose);
+    background-color: var(--btn-glass-hover-bg);
+    color: var(--rose);
+    transform: translate3d(0, -1px, 0);
+  }
+
+  .filter-tab-btn[aria-pressed="true"] {
+    background-color: var(--tab-active-bg);
+    color: var(--tab-active-fg);
+    border-color: var(--tab-active-bg);
+    box-shadow: 0 4px 14px var(--btn-glass-glow);
   }
 
   /* Crisp Link Hover */

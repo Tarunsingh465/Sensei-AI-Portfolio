@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PROJECT_VISUALS } from '../data/projectVisuals';
 import type { ArchiveGroup, FeaturedProject } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
@@ -12,6 +12,33 @@ interface ProjectsSectionProps {
   onSelectProject: (project: FeaturedProject) => void;
 }
 
+const ACCENT_TOKENS: Record<string, { border: string; glow: string; badgeBg: string; text: string }> = {
+  '#FF9AD5': {
+    border: 'var(--rose)',
+    glow: 'rgba(184, 37, 122, 0.14)',
+    badgeBg: 'var(--accent-soft)',
+    text: 'var(--rose)',
+  },
+  '#60A5FA': {
+    border: 'var(--blue)',
+    glow: 'rgba(59, 130, 246, 0.14)',
+    badgeBg: 'var(--blue-soft)',
+    text: 'var(--blue)',
+  },
+  '#34D399': {
+    border: 'var(--teal)',
+    glow: 'rgba(15, 118, 110, 0.14)',
+    badgeBg: 'var(--teal-soft)',
+    text: 'var(--teal)',
+  },
+  '#A78BFA': {
+    border: 'var(--violet)',
+    glow: 'rgba(109, 40, 217, 0.14)',
+    badgeBg: 'var(--violet-soft)',
+    text: 'var(--violet)',
+  },
+};
+
 export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   featuredProjects,
   archiveGroups,
@@ -22,8 +49,61 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   const [query, setQuery] = useState('');
   const [expandedArchive, setExpandedArchive] = useState<string[]>([]);
 
-  const flagship = featuredProjects[0];
-  const otherFeatured = featuredProjects.slice(1);
+  // Scroll-driven overlapping deck state: continuous progress in [0, count - 1]
+  const deckTrackRef = useRef<HTMLDivElement | null>(null);
+  const [scrollProgress, setScrollProgress] = useState<number>(0);
+
+  const projectCount = featuredProjects.length;
+  const activeIndex = Math.min(
+    Math.max(0, Math.round(scrollProgress)),
+    Math.max(0, projectCount - 1)
+  );
+
+  // Sync sticky deck progress continuously on scroll via requestAnimationFrame
+  useEffect(() => {
+    if (projectCount <= 1) return;
+    let rafId = 0;
+
+    const measure = () => {
+      rafId = 0;
+      const track = deckTrackRef.current;
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+      const passed = Math.min(scrollable, Math.max(0, -rect.top));
+      const next = (passed / scrollable) * (projectCount - 1);
+      setScrollProgress((prev) => (Math.abs(prev - next) > 0.0015 ? next : prev));
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(measure);
+      }
+    };
+
+    measure();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [projectCount]);
+
+  // Smoothly scroll the deck runway to a specific project index (for Prev / Next / 01–05 buttons)
+  const scrollToProjectIndex = useCallback(
+    (targetIdx: number) => {
+      const track = deckTrackRef.current;
+      if (!track || projectCount <= 1) return;
+      const clamped = Math.min(projectCount - 1, Math.max(0, targetIdx));
+      const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+      const trackTopDoc = track.getBoundingClientRect().top + window.scrollY;
+      const targetY = trackTopDoc + (clamped / (projectCount - 1)) * scrollable;
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    },
+    [projectCount]
+  );
 
   const totalArchiveCount = useMemo(
     () => archiveGroups.reduce((sum, g) => sum + g.projects.length, 0),
@@ -52,7 +132,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     num: string,
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
-    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
+    triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
     setExpandedArchive((prev) =>
       prev.includes(num) ? prev.filter((x) => x !== num) : [...prev, num]
     );
@@ -63,21 +143,19 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
     const vis = PROJECT_VISUALS[project.id];
-    triggerNeuronWaveFromEvent(e, 'page', vis?.accentHex ?? '#FF9AD5');
+    triggerNeuronWaveFromEvent(e, 'page', vis?.accentHex ?? '#FF8AD2');
     onSelectProject(project);
   };
 
-  const flagshipVisual = flagship ? PROJECT_VISUALS[flagship.id] : null;
-
   return (
     <>
-      {/* 02. Featured Systems — Asymmetric Magazine Editorial Spreads */}
+      {/* 02. Featured Systems (01–05) — Scroll-Driven Sticky Overlapping Stacked Deck */}
       <section
         id="projects"
-        className="studio-sec border-b shoji-rule bg-[var(--canvas)]"
+        className="border-b shoji-rule bg-[var(--canvas)] pt-[var(--sec-pad)] pb-12"
       >
         <div className="studio-wrap">
-          <div className="flex items-stretch gap-8 xl:gap-10">
+          <div className="flex items-stretch gap-6 xl:gap-10">
             <VerticalChapterRail
               english="SYSTEMS"
               kanji="作"
@@ -86,7 +164,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             />
 
             <div className="min-w-0 flex-1">
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              {/* Section Heading + GitHub Action */}
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
                   <InlineChapterStamp
                     english="SYSTEMS"
@@ -94,7 +173,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     number="02"
                     meaning="Works"
                   />
-                  <h2 className="t-h2 mt-2.5 text-[var(--ink)]">
+                  <h2 className="t-h2 mt-2 text-[var(--ink)]">
                     AI, Machine Learning &amp;{' '}
                     <em className="font-editorial-italic text-[var(--rose)]">
                       Engineering Highlights
@@ -106,204 +185,297 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   href={githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="link-clean self-start font-ui text-sm font-semibold md:self-auto"
+                  className="btn-frosted self-start sm:self-auto"
                 >
                   All Repositories on GitHub ↗
                 </a>
               </div>
 
-              {/* 01. Flagship Lead Editorial Spread — TYRION-2.0 (Unboxed Asymmetric Canvas) */}
-              {flagship && (
-                <CursorGlow
-                  radius={520}
-                  glowColor="rgba(255, 154, 213, 0.14)"
-                  className="mt-10 border-t border-b shoji-rule py-8 sm:py-10"
+              {/* Sticky Scroll Runway for the 5 Overlapping Project Plates */}
+              <div
+                ref={deckTrackRef}
+                className="relative mt-6"
+                style={{
+                  height:
+                    projectCount > 1
+                      ? `${Math.max(260, projectCount * 68)}vh`
+                      : 'auto',
+                }}
+              >
+                {/* Pinned Viewport Stage */}
+                <div
+                  className="sticky flex flex-col justify-center"
+                  style={{
+                    top: 'calc(var(--header-h) + 10px)',
+                    minHeight: 'calc(100svh - var(--header-h) - 24px)',
+                  }}
                 >
-                  <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
-                    {/* Open Editorial Visual Frame with Floating Metric Bar */}
-                    <div className="lg:col-span-6">
-                      <div
-                        className="group relative aspect-[16/10] w-full overflow-hidden border shoji-rule-strong"
-                        style={{ backgroundColor: flagshipVisual?.tintBg ?? '#192442' }}
-                      >
-                        {flagshipVisual && (
-                          <img
-                            src={flagshipVisual.src}
-                            alt={flagshipVisual.alt}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                          />
-                        )}
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#070B17]/85 via-[#070B17]/35 to-transparent" />
-                        <div className="absolute right-4 bottom-3.5 left-4 flex flex-wrap items-end justify-between gap-3 text-[#F6F2F8]">
-                          <span className="font-mono-num text-[11px] font-bold tracking-[0.18em] text-[#FF9AD5] uppercase">
-                            Fig. 01 · Flagship Architecture
-                          </span>
-                          <span className="font-mono-num text-xs font-semibold text-[#F6F2F8]/90">
-                            Hybrid Retrieval + Abstention
-                          </span>
-                        </div>
-                      </div>
+                  {/* Deck Control Bar: Index Pills + Scroll Progress + Prev/Next Buttons */}
+                  <div className="frosted-bar mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono-num mr-1 text-[11px] font-bold tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                        Deck
+                      </span>
+                      {featuredProjects.map((proj, idx) => {
+                        const isActive = idx === activeIndex;
+                        return (
+                          <button
+                            key={proj.id}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={(e) => {
+                              triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+                              scrollToProjectIndex(idx);
+                            }}
+                            className="filter-tab-btn min-h-[32px] px-2.5 py-1 font-mono-num text-xs"
+                          >
+                            {proj.number}
+                          </button>
+                        );
+                      })}
+                      <span className="ml-2 hidden text-xs font-medium text-[var(--ink-muted)] md:inline">
+                        Scroll to stack through all 5 builds
+                      </span>
                     </div>
 
-                    {/* Open Typographic Dossier */}
-                    <div className="flex flex-col justify-between lg:col-span-6">
-                      <div>
-                        <p className="font-mono-num text-xs font-bold tracking-[0.16em] text-[var(--rose)] uppercase">
-                          {flagship.number} · Flagship System · {flagship.category}
-                        </p>
-                        <h3 className="t-h1 mt-2 text-[var(--ink)]">TYRION-2.0</h3>
-                        <p className="font-display mt-1.5 text-lg font-medium text-[var(--ink-muted)] italic">
-                          Industrial Knowledge RAG &amp; Decision Support System
-                        </p>
-                        <p className="t-body mt-4">{flagship.summary}</p>
-
-                        {/* Open Hairline Proof Metrics Strip */}
-                        <div className="mt-6 grid grid-cols-2 divide-x shoji-rule border-t border-b shoji-rule py-4">
-                          <div className="pr-4">
-                            <p className="font-mono-num text-2xl font-bold text-[var(--ink)] sm:text-3xl">
-                              11/11 · 4/4
-                            </p>
-                            <p className="mt-1 text-xs font-medium text-[var(--ink-muted)] sm:text-sm">
-                              Retrieval &amp; abstention accuracy
-                            </p>
-                          </div>
-                          <div className="pl-5">
-                            <p className="font-mono-num text-2xl font-bold text-[var(--rose)] sm:text-3xl">
-                              53/53
-                            </p>
-                            <p className="mt-1 text-xs font-medium text-[var(--ink-muted)] sm:text-sm">
-                              Automated evaluation tests passed
-                            </p>
-                          </div>
-                        </div>
-
-                        <p className="font-mono-num mt-4 text-xs font-medium tracking-wide text-[var(--ink-muted)]">
-                          {flagship.stack.slice(0, 6).join(' · ')}
-                        </p>
-                      </div>
-
-                      <div className="mt-6 flex flex-wrap items-center gap-3.5">
-                        <button
-                          type="button"
-                          onClick={(e) => handleOpenProject(flagship, e)}
-                          className="btn-primary"
-                        >
-                          Open Case Study →
-                        </button>
-                        <a
-                          href={flagship.githubUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-secondary"
-                        >
-                          Inspect GitHub ↗
-                        </a>
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono-num text-xs font-bold text-[var(--rose)]">
+                        0{activeIndex + 1} / 0{projectCount}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={activeIndex <= 0}
+                        onClick={(e) => {
+                          triggerNeuronWaveFromEvent(e, 'widget', '#60A5FA');
+                          scrollToProjectIndex(activeIndex - 1);
+                        }}
+                        aria-label="Previous featured project"
+                        className="btn-frosted min-h-[34px] px-3 py-1 text-xs"
+                      >
+                        ← Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={activeIndex >= projectCount - 1}
+                        onClick={(e) => {
+                          triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+                          scrollToProjectIndex(activeIndex + 1);
+                        }}
+                        aria-label="Next featured project"
+                        className="btn-frosted-accent min-h-[34px] px-3 py-1 text-xs"
+                      >
+                        Next →
+                      </button>
                     </div>
                   </div>
-                </CursorGlow>
-              )}
 
-              {/* 02–05 Alternating Asymmetric Open Editorial Spreads (Replaces 2×2 Identical Boxes) */}
-              <div className="divide-y shoji-rule">
-                {otherFeatured.map((project, idx) => {
-                  const vis = PROJECT_VISUALS[project.id];
-                  const flip = idx % 2 === 1;
-                  const glowRgba =
-                    vis?.accentHex === '#60A5FA'
-                      ? 'rgba(96, 165, 250, 0.13)'
-                      : vis?.accentHex === '#34D399'
-                      ? 'rgba(52, 211, 153, 0.13)'
-                      : vis?.accentHex === '#A78BFA'
-                      ? 'rgba(167, 139, 250, 0.13)'
-                      : 'rgba(255, 154, 213, 0.13)';
+                  {/* Overlapping Layered Card Stack Container */}
+                  <div className="relative mx-auto w-full pt-8 sm:pt-10">
+                    {/* Invisible Height Anchor matching a single plate so layout never collapses */}
+                    <div className="relative min-h-[540px] sm:min-h-[520px] md:min-h-[470px] lg:min-h-[460px]">
+                      {featuredProjects.map((project, idx) => {
+                        const vis = PROJECT_VISUALS[project.id];
+                        const accent =
+                          ACCENT_TOKENS[vis?.accentHex ?? '#FF9AD5'] ??
+                          ACCENT_TOKENS['#FF9AD5'];
 
-                  return (
-                    <CursorGlow
-                      key={project.id}
-                      radius={460}
-                      glowColor={glowRgba}
-                      className="group py-8 transition-colors duration-300 hover:bg-[var(--surface)]/45 sm:py-10"
-                    >
-                      <article className="relative z-10 grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
-                        {/* Editorial Media Plate */}
-                        <div
-                          className={`lg:col-span-5 ${flip ? 'lg:order-2' : 'lg:order-1'}`}
-                        >
+                        // Continuous animation math relative to scrollProgress
+                        // delta > 0 => card is upcoming (slides up from bottom over previous card)
+                        // delta <= 0 => card is active or buried behind newer cards in the stack
+                        const delta = idx - scrollProgress;
+                        const isUpcoming = delta > 0;
+                        const buriedDepth = Math.max(0, -delta);
+
+                        // Translate & scale choreography:
+                        // - Upcoming card glides smoothly from 106% -> 0% as delta goes 1 -> 0
+                        // - Active card rests at y=0, scale=1
+                        // - Buried cards step upward slightly (-14px per level) and shrink subtly (0.955^depth)
+                        //   so their colored headers peek cleanly above the active overlapping card!
+                        let translateY = '0%';
+                        let scale = 1;
+                        let opacity = 1;
+                        let pointerEvents: 'auto' | 'none' = 'auto';
+
+                        if (isUpcoming) {
+                          const clamped = Math.min(1.15, delta);
+                          // Smooth ease-out curve for gliding upward over previous card
+                          const eased = Math.pow(Math.min(1, clamped), 1.15);
+                          translateY = `${(eased * 108).toFixed(2)}%`;
+                          scale = 1 - Math.min(0.03, eased * 0.03);
+                          opacity = delta > 1.05 ? 0 : Math.max(0, 1 - Math.max(0, delta - 0.85) * 4);
+                          pointerEvents = delta < 0.35 ? 'auto' : 'none';
+                        } else {
+                          const cappedDepth = Math.min(3.5, buriedDepth);
+                          translateY = `${(-cappedDepth * 14).toFixed(1)}px`;
+                          scale = Math.max(0.86, 1 - cappedDepth * 0.038);
+                          opacity = Math.max(0.32, 1 - cappedDepth * 0.22);
+                          pointerEvents = buriedDepth < 0.45 ? 'auto' : 'none';
+                        }
+
+                        const isFlagship = idx === 0;
+
+                        return (
                           <div
-                            className="relative aspect-[16/10] w-full overflow-hidden border shoji-rule-strong"
-                            style={{ backgroundColor: vis?.tintBg ?? '#192442' }}
+                            key={project.id}
+                            style={{
+                              zIndex: 10 + idx,
+                              transform: `translate3d(0, ${translateY}, 0) scale(${scale.toFixed(4)})`,
+                              opacity: Number(opacity.toFixed(3)),
+                              pointerEvents,
+                              transformOrigin: 'top center',
+                              willChange: 'transform, opacity',
+                            }}
+                            className="absolute inset-0 transition-shadow duration-300"
                           >
-                            {vis && (
-                              <img
-                                src={vis.src}
-                                alt={vis.alt}
-                                referrerPolicy="no-referrer"
-                                loading="lazy"
-                                className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                              />
-                            )}
-                            <span className="font-mono-num absolute top-3 left-3 bg-[#070B17]/80 px-2.5 py-1 text-[11px] font-bold tracking-[0.14em] text-[#F6F2F8] backdrop-blur-xs">
-                              FIG. {project.number}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Open Editorial Typography & Proof Column */}
-                        <div
-                          className={`flex flex-col justify-between lg:col-span-7 ${
-                            flip ? 'lg:order-1' : 'lg:order-2'
-                          }`}
-                        >
-                          <div>
-                            <div className="flex flex-wrap items-baseline justify-between gap-3">
-                              <p className="font-mono-num text-xs font-bold tracking-[0.16em] text-[var(--rose)] uppercase">
-                                {project.number} · {project.category}
-                              </p>
-                              {vis?.shortMetric && (
-                                <span
-                                  className="font-mono-num text-xs font-bold sm:text-sm"
-                                  style={{ color: vis.accentHex }}
-                                >
-                                  {vis.shortMetric}
+                            <CursorGlow
+                              radius={480}
+                              glowColor={accent.glow}
+                              className="flex h-full flex-col overflow-hidden rounded-2xl border-[1.5px] bg-[var(--surface)] shadow-[0_22px_50px_-14px_rgba(15,23,42,0.22)] dark:bg-[var(--surface-elevated)] dark:shadow-[0_26px_60px_-12px_rgba(2,6,23,0.75)]"
+                              style={{ borderColor: accent.border }}
+                            >
+                              {/* Top Vibrant Accent Ribbon (Peeks Cleanly When Stacked Behind Next Card) */}
+                              <div
+                                className="relative z-10 flex items-center justify-between gap-3 border-b px-4 py-2 sm:px-6"
+                                style={{
+                                  borderColor: 'var(--shoji-hairline)',
+                                  backgroundColor: accent.badgeBg,
+                                }}
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <span
+                                    aria-hidden="true"
+                                    className="h-2.5 w-2.5 rotate-45"
+                                    style={{ backgroundColor: accent.text }}
+                                  />
+                                  <span
+                                    className="font-mono-num text-[11px] font-extrabold tracking-[0.15em] uppercase sm:text-xs"
+                                    style={{ color: accent.text }}
+                                  >
+                                    {project.number} ·{' '}
+                                    {isFlagship ? 'Flagship System' : project.category}
+                                  </span>
+                                </div>
+                                <span className="font-mono-num text-[11px] font-bold text-[var(--ink)] opacity-85">
+                                  {project.title}
                                 </span>
-                              )}
-                            </div>
+                              </div>
 
-                            <h3 className="t-h2 mt-2 text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
-                              {project.title}
-                            </h3>
+                              {/* Responsive Plate Body (Adapts Smoothly to Full-Screen, Half-Screen & Mobile) */}
+                              <div className="relative z-10 grid flex-1 grid-cols-1 items-stretch lg:grid-cols-12">
+                                {/* Visual Illustration Plate */}
+                                <div
+                                  className="relative h-[185px] overflow-hidden border-b shoji-rule sm:h-[215px] lg:col-span-5 lg:h-auto lg:border-r lg:border-b-0"
+                                  style={{ backgroundColor: vis?.tintBg ?? '#121B2E' }}
+                                >
+                                  {vis && (
+                                    <img
+                                      src={vis.src}
+                                      alt={vis.alt}
+                                      referrerPolicy="no-referrer"
+                                      loading={idx === 0 ? 'eager' : 'lazy'}
+                                      className="h-full w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.04]"
+                                    />
+                                  )}
+                                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#070C18]/85 via-[#070C18]/35 to-transparent" />
+                                  <div className="absolute right-3.5 bottom-3 left-3.5 flex items-center justify-between gap-2 text-[#F8FAFC]">
+                                    <span className="font-mono-num rounded-md bg-[#070C18]/80 px-2 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase backdrop-blur-xs">
+                                      FIG. {project.number}
+                                    </span>
+                                    {vis?.shortMetric && (
+                                      <span className="font-mono-num truncate rounded-md bg-[#070C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FF8AD2] backdrop-blur-xs">
+                                        {vis.shortMetric}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
 
-                            <p className="t-body mt-3">{project.summary}</p>
+                                {/* Crisp Readable Engineering Narrative & Proof */}
+                                <div className="flex flex-col justify-between p-4 sm:p-6 lg:col-span-7 lg:p-7">
+                                  <div>
+                                    <h3 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-3xl">
+                                      {project.title}
+                                    </h3>
 
-                            <p className="font-mono-num mt-4 text-xs text-[var(--ink-muted)]">
-                              {project.stack.slice(0, 5).join(' · ')}
-                            </p>
+                                    {isFlagship && (
+                                      <p className="mt-1 text-sm font-semibold text-[var(--rose)]">
+                                        Industrial Knowledge RAG &amp; Decision Support System
+                                      </p>
+                                    )}
+
+                                    <p className="t-small mt-2.5 text-[var(--ink-muted)] sm:mt-3">
+                                      {project.summary}
+                                    </p>
+
+                                    {/* High-Contrast Proof Metric Strip */}
+                                    {isFlagship ? (
+                                      <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-elevated)] p-3.5 dark:bg-[var(--canvas)]/70">
+                                        <div>
+                                          <p className="font-mono-num text-lg font-extrabold text-[var(--ink)] sm:text-xl">
+                                            11/11 · 4/4
+                                          </p>
+                                          <p className="text-xs font-medium text-[var(--ink-muted)]">
+                                            Retrieval &amp; abstention
+                                          </p>
+                                        </div>
+                                        <div className="border-l shoji-rule pl-3">
+                                          <p className="font-mono-num text-lg font-extrabold text-[var(--rose)] sm:text-xl">
+                                            53/53
+                                          </p>
+                                          <p className="text-xs font-medium text-[var(--ink-muted)]">
+                                            Automated tests passed
+                                          </p>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      vis?.shortMetric && (
+                                        <div
+                                          className="mt-4 inline-flex items-center gap-2 rounded-xl border px-3.5 py-2"
+                                          style={{
+                                            borderColor: accent.border,
+                                            backgroundColor: accent.badgeBg,
+                                          }}
+                                        >
+                                          <span
+                                            className="font-mono-num text-xs font-extrabold sm:text-sm"
+                                            style={{ color: accent.text }}
+                                          >
+                                            {vis.shortMetric}
+                                          </span>
+                                        </div>
+                                      )
+                                    )}
+
+                                    <p className="font-mono-num mt-3.5 text-xs font-medium text-[var(--ink-muted)]">
+                                      {project.stack.slice(0, 6).join(' · ')}
+                                    </p>
+                                  </div>
+
+                                  <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t shoji-rule pt-4">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => handleOpenProject(project, e)}
+                                      className="btn-primary btn-sm"
+                                    >
+                                      {isFlagship ? 'Open Case Study →' : 'View Case Study →'}
+                                    </button>
+                                    <a
+                                      href={project.githubUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="btn-frosted min-h-[38px]"
+                                    >
+                                      GitHub ↗
+                                    </a>
+                                  </div>
+                                </div>
+                              </div>
+                            </CursorGlow>
                           </div>
-
-                          <div className="mt-6 flex flex-wrap items-center gap-5">
-                            <button
-                              type="button"
-                              onClick={(e) => handleOpenProject(project, e)}
-                              className="btn-primary btn-sm"
-                            >
-                              View Case Study →
-                            </button>
-                            <a
-                              href={project.githubUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="link-clean text-[15px]"
-                            >
-                              GitHub ↗
-                            </a>
-                          </div>
-                        </div>
-                      </article>
-                    </CursorGlow>
-                  );
-                })}
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -316,7 +488,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         className="studio-sec border-b shoji-rule bg-[var(--surface)]"
       >
         <div className="studio-wrap">
-          <div className="flex items-stretch gap-8 xl:gap-10">
+          <div className="flex items-stretch gap-6 xl:gap-10">
             <VerticalChapterRail
               english="ARCHIVE"
               kanji="録"
@@ -325,7 +497,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             />
 
             <div className="min-w-0 flex-1">
-              <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+              <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
                 <div>
                   <InlineChapterStamp
                     english="ARCHIVE"
@@ -341,7 +513,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   </h2>
                 </div>
 
-                {/* Hairline Editorial Search Input */}
+                {/* High-Contrast Frosted Search Input */}
                 <div className="w-full sm:w-80">
                   <label htmlFor="archive-search" className="sr-only">
                     Search archive projects
@@ -352,15 +524,15 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Filter by BERT, FastAPI, Power BI..."
-                    className="editorial-input font-ui text-[15px]"
+                    className="h-11 w-full rounded-xl border-[1.5px] border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] px-4 font-ui text-sm font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--rose)] focus:outline-none"
                   />
                 </div>
               </div>
 
-              {/* Clean Hairline Category Filter Strip */}
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-b shoji-rule pb-2">
+              {/* Crisp Frosted Segmented Category Filter Bar */}
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <div
-                  className="flex flex-wrap items-center gap-1"
+                  className="filter-tab-bar"
                   role="group"
                   aria-label="Filter archive projects"
                 >
@@ -368,53 +540,30 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     type="button"
                     aria-pressed={selectedGroup === 'all'}
                     onClick={(e) => {
-                      triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
+                      triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
                       setSelectedGroup('all');
                     }}
-                    className={`relative min-h-[36px] px-3 py-1 font-ui text-sm font-semibold transition-colors ${
-                      selectedGroup === 'all'
-                        ? 'text-[var(--rose)]'
-                        : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                    }`}
+                    className="filter-tab-btn"
                   >
                     All ({totalArchiveCount})
-                    {selectedGroup === 'all' && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-2 -bottom-[9px] left-2 h-[2px] bg-[var(--rose)]"
-                      />
-                    )}
                   </button>
-                  {archiveGroups.map((g) => {
-                    const active = selectedGroup === g.id;
-                    return (
-                      <button
-                        key={g.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={(e) => {
-                          triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
-                          setSelectedGroup(g.id);
-                        }}
-                        className={`relative min-h-[36px] px-3 py-1 font-ui text-sm font-semibold transition-colors ${
-                          active
-                            ? 'text-[var(--rose)]'
-                            : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                        }`}
-                      >
-                        {g.label
-                          .replace(' Projects', '')
-                          .replace(' & Exploratory Data Analysis', '')}{' '}
-                        ({g.projects.length})
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute right-2 -bottom-[9px] left-2 h-[2px] bg-[var(--rose)]"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
+                  {archiveGroups.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      aria-pressed={selectedGroup === g.id}
+                      onClick={(e) => {
+                        triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+                        setSelectedGroup(g.id);
+                      }}
+                      className="filter-tab-btn"
+                    >
+                      {g.label
+                        .replace(' Projects', '')
+                        .replace(' & Exploratory Data Analysis', '')}{' '}
+                      ({g.projects.length})
+                    </button>
+                  ))}
                 </div>
 
                 {(query || selectedGroup !== 'all') && (
@@ -425,7 +574,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       setQuery('');
                       setSelectedGroup('all');
                     }}
-                    className="link-clean text-sm"
+                    className="btn-frosted-accent min-h-[36px] text-xs"
                   >
                     Reset filters
                   </button>
@@ -433,7 +582,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               </div>
 
               {visibleArchiveProjects.length === 0 ? (
-                <div className="border-b shoji-rule py-12 text-center">
+                <div className="mt-8 rounded-2xl border shoji-rule bg-[var(--surface-elevated)] py-12 text-center">
                   <p className="t-lead text-[var(--ink)]">
                     No archive projects match that search.
                   </p>
@@ -444,22 +593,22 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       setQuery('');
                       setSelectedGroup('all');
                     }}
-                    className="btn-pink btn-sm mt-4"
+                    className="btn-frosted-accent mt-4"
                   >
                     Show all 12 projects
                   </button>
                 </div>
               ) : (
-                <div className="mt-2">
+                <div className="mt-6">
                   {/* Ledger Column Headers (Desktop) */}
-                  <div className="hidden grid-cols-12 gap-4 border-b shoji-rule py-3 font-mono-num text-[11px] font-bold tracking-[0.16em] text-[var(--ink-muted)] uppercase lg:grid">
+                  <div className="hidden grid-cols-12 gap-4 border-t border-b shoji-rule py-3 font-mono-num text-[11px] font-bold tracking-[0.16em] text-[var(--ink-muted)] uppercase lg:grid">
                     <span className="col-span-1">No.</span>
                     <span className="col-span-5">Project &amp; Scope</span>
-                    <span className="col-span-4">Core Stack</span>
-                    <span className="col-span-2 text-right">Inspect</span>
+                    <span className="col-span-3">Core Stack</span>
+                    <span className="col-span-3 text-right">Actions</span>
                   </div>
 
-                  {/* Ruled Typographic Index Rows (Replaces 12 Rectangular Boxes) */}
+                  {/* Ruled Typographic Index Rows with Clear Frosted Action Buttons */}
                   <div className="divide-y shoji-rule border-b shoji-rule">
                     {visibleArchiveProjects.map((proj) => {
                       const isOpen = expandedArchive.includes(proj.number);
@@ -469,12 +618,12 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                           radius={340}
                           className={`group transition-colors duration-200 ${
                             isOpen
-                              ? 'bg-[var(--sodium-soft)]/70'
-                              : 'hover:bg-[var(--sodium-soft)]/35'
+                              ? 'bg-[var(--surface-elevated)]'
+                              : 'hover:bg-[var(--surface-elevated)]/60'
                           }`}
                         >
                           <div className="relative z-10 px-2 py-4 sm:px-3 sm:py-5">
-                            <div className="grid grid-cols-1 items-baseline gap-3 lg:grid-cols-12 lg:gap-4">
+                            <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-12 lg:gap-4">
                               <div className="flex items-center justify-between lg:col-span-1">
                                 <span className="font-mono-num text-sm font-bold text-[var(--rose)]">
                                   {proj.number}
@@ -491,7 +640,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                   onClick={(e) => toggleArchiveItem(proj.number, e)}
                                   className="text-left"
                                 >
-                                  <h3 className="font-display text-[1.15rem] font-semibold tracking-[-0.015em] text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
+                                  <h3 className="font-display text-[1.12rem] font-semibold tracking-[-0.015em] text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
                                     {proj.title}
                                   </h3>
                                 </button>
@@ -500,19 +649,19 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                 </p>
                               </div>
 
-                              <div className="hidden lg:col-span-4 lg:block">
+                              <div className="hidden lg:col-span-3 lg:block">
                                 <p className="font-mono-num text-xs leading-relaxed text-[var(--ink-muted)]">
                                   {proj.stack.slice(0, 4).join(' · ')}
                                 </p>
                               </div>
 
-                              <div className="flex items-center justify-between gap-4 pt-1 lg:col-span-2 lg:justify-end lg:pt-0">
+                              <div className="flex flex-wrap items-center justify-start gap-2 pt-1 lg:col-span-3 lg:justify-end lg:pt-0">
                                 {proj.githubUrl && (
                                   <a
                                     href={proj.githubUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="link-clean text-sm"
+                                    className="btn-frosted min-h-[34px] px-3 py-1 text-xs"
                                   >
                                     GitHub ↗
                                   </a>
@@ -521,7 +670,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                   type="button"
                                   aria-expanded={isOpen}
                                   onClick={(e) => toggleArchiveItem(proj.number, e)}
-                                  className="font-mono-num text-xs font-bold tracking-wider text-[var(--ink)] uppercase transition-colors hover:text-[var(--rose)]"
+                                  className="btn-frosted-accent min-h-[34px] px-3 py-1 text-xs"
                                 >
                                   {isOpen ? 'Close −' : 'Details +'}
                                 </button>
@@ -535,7 +684,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                                     <li key={idx} className="flex gap-2.5 leading-relaxed">
                                       <span
                                         aria-hidden="true"
-                                        className="font-mono-num text-xs font-bold text-[var(--rose)] pt-1"
+                                        className="font-mono-num pt-1 text-xs font-bold text-[var(--rose)]"
                                       >
                                         0{idx + 1}
                                       </span>

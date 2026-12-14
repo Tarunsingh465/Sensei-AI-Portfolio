@@ -282,8 +282,8 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
               <div className="flex flex-col justify-between gap-10 lg:col-span-5 lg:pr-10">
                 <CursorGlow
                   radius={360}
-                  glowColor="rgba(255, 154, 213, 0.16)"
-                  className="border-t-2 border-[var(--rose)] bg-gradient-to-br from-[var(--sakura-light)]/55 via-[var(--surface)]/80 to-transparent p-6 sm:p-7 dark:from-[#23193C]/80 dark:via-[#131C33]/75"
+                  glowColor="rgba(184, 37, 122, 0.14)"
+                  className="rounded-2xl border-[1.5px] border-[var(--rose)]/45 bg-gradient-to-br from-[var(--accent-soft)] via-[var(--surface)] to-[var(--surface-elevated)] p-6 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.16)] sm:p-7 dark:shadow-[0_16px_36px_-12px_rgba(2,6,23,0.65)]"
                 >
                   <div className="relative z-10">
                     <p className="font-mono-num text-xs font-bold tracking-[0.14em] text-[var(--rose)] uppercase">
@@ -308,7 +308,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                         href={meta.resumeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-secondary"
+                        className="btn-frosted min-h-[44px]"
                       >
                         View in Tab ↗
                       </a>
@@ -398,7 +398,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                       <div className="flex flex-col gap-1.5">
                         <label
                           htmlFor="contact-name"
@@ -414,7 +414,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Alex Rivera"
-                          className="editorial-input"
+                          className="h-12 w-full rounded-xl border-[1.5px] border-[var(--btn-glass-border)] bg-[var(--surface)] px-4 text-[15px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)]/75 transition-colors focus:border-[var(--rose)] focus:outline-none dark:bg-[var(--surface-elevated)]"
                         />
                       </div>
 
@@ -433,7 +433,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="alex@company.com"
-                          className="editorial-input"
+                          className="h-12 w-full rounded-xl border-[1.5px] border-[var(--btn-glass-border)] bg-[var(--surface)] px-4 text-[15px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)]/75 transition-colors focus:border-[var(--rose)] focus:outline-none dark:bg-[var(--surface-elevated)]"
                         />
                       </div>
                     </div>
@@ -449,7 +449,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                         id="contact-topic"
                         value={topic}
                         onChange={(e) => setTopic(e.target.value)}
-                        className="editorial-input dark:bg-[#0B1020]"
+                        className="h-12 w-full rounded-xl border-[1.5px] border-[var(--btn-glass-border)] bg-[var(--surface)] px-4 text-[15px] font-medium text-[var(--ink)] transition-colors focus:border-[var(--rose)] focus:outline-none dark:bg-[var(--surface-elevated)]"
                       >
                         <option value="AI / Data Science Opportunity">
                           AI / Data Science Opportunity
@@ -472,12 +472,12 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                         >
                           Message
                         </label>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2">
                           {originalBeforePolish !== null && (
                             <button
                               type="button"
                               onClick={handleUndoPolish}
-                              className="text-xs font-semibold text-[var(--ink-muted)] underline decoration-[var(--sakura)] underline-offset-4 transition-colors hover:text-[var(--rose)]"
+                              className="btn-frosted min-h-[34px] px-3 py-1 text-xs"
                             >
                               Undo polish
                             </button>
@@ -486,7 +486,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                             type="button"
                             onClick={handleRequestPolishPrompt}
                             disabled={!canOfferPolish}
-                            className="inline-flex min-h-[34px] touch-manipulation items-center gap-1.5 border shoji-rule-strong bg-[var(--surface)]/75 px-3 py-1 font-ui text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--rose)] hover:text-[var(--rose)] disabled:cursor-not-allowed disabled:opacity-45"
+                            className="btn-frosted-accent min-h-[34px] touch-manipulation px-3 py-1 text-xs"
                           >
                             <span>{polishing ? 'Polishing...' : 'Polish with Sensei-AI'}</span>
                           </button>
@@ -505,7 +505,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
                           if (polishError) setPolishError('');
                         }}
                         placeholder={`Write your message for ${meta.shortName}... (Once typed, Sensei-AI can help polish it if you'd like)`}
-                        className="w-full border shoji-rule-strong bg-[var(--surface)]/55 p-4 text-[16px] text-[var(--ink)] placeholder:text-[var(--ink-muted)]/75 transition-colors focus:border-[var(--rose)] focus:outline-none"
+                        className="w-full rounded-xl border-[1.5px] border-[var(--btn-glass-border)] bg-[var(--surface)] p-4 text-[15px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)]/75 transition-colors focus:border-[var(--rose)] focus:outline-none dark:bg-[var(--surface-elevated)]"
                       />
 
                       <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">

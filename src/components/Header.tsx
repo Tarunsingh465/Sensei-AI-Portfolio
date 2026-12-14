@@ -314,7 +314,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       <header className="fixed top-0 right-0 left-0 z-50 flex h-[var(--header-h)] items-center border-b border-[var(--line)] bg-[var(--header-bg)] backdrop-blur-md">
-        <div className="studio-wrap flex items-center justify-between gap-4 lg:gap-8">
+        <div className="studio-wrap flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
           {/* Zone 1: Minimal Glowing Torii Mark + Magnetic Hover + Bilingual English/Japanese Flip */}
           <InteractiveToriiBrand
             displayName={displayName}
@@ -323,10 +323,10 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={(e) => handleLink('home', e)}
           />
 
-          {/* Zone 2: 5 Clean Single-Line Navigation Links */}
+          {/* Zone 2: 5 Clean Single-Line Navigation Links (Scales Fluidly on Half-Screen & Wide Desktop) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-6 xl:gap-8 lg:flex"
+            className="hidden items-center gap-4 lg:flex xl:gap-7"
           >
             {NAV_ITEMS.map((item) => {
               const isActive = activeNav === item.id;
@@ -336,10 +336,10 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={(e) => handleLink(item.id, e)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`shrink-0 py-1 font-ui text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 ${
+                  className={`shrink-0 rounded-lg px-2.5 py-1.5 font-ui text-[14.5px] font-semibold whitespace-nowrap transition-all duration-200 ${
                     isActive
-                      ? 'text-[var(--ink)] underline decoration-[var(--sakura)] decoration-[3px] underline-offset-8'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                      ? 'bg-[var(--accent-soft)] text-[var(--rose)] ring-1 ring-[var(--rose)]/40'
+                      : 'text-[var(--ink-muted)] hover:bg-[var(--surface-elevated)] hover:text-[var(--ink)]'
                   }`}
                 >
                   {item.label}
@@ -355,7 +355,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onOpenCommandPalette}
               aria-label="Quick search portfolio (Ctrl+K)"
               title="Quick search (Ctrl+K / ⌘K)"
-              className="hidden h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-2.5 font-ui text-xs font-semibold text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020] sm:inline-flex"
+              className="btn-frosted hidden h-[38px] min-h-[38px] min-w-[38px] px-2.5 text-xs sm:inline-flex"
             >
               <svg
                 width="15"
@@ -367,12 +367,12 @@ export const Header: React.FC<HeaderProps> = ({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
-                className="text-[var(--rose)] dark:text-[#FF9AD5]"
+                className="text-[var(--rose)]"
               >
                 <circle cx="11" cy="11" r="7.5" />
                 <path d="m20 20-3.8-3.8" />
               </svg>
-              <kbd className="hidden rounded border border-current/30 px-1 py-0.5 font-mono-num text-[10px] leading-none font-extrabold xl:inline">
+              <kbd className="hidden rounded border border-current/25 bg-[var(--surface-elevated)] px-1.5 py-0.5 font-mono-num text-[10px] leading-none font-bold xl:inline">
                 Ctrl K
               </kbd>
             </button>
@@ -384,15 +384,15 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={handleThemeClick}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-2.5 font-ui text-xs font-semibold text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020] sm:h-[40px] sm:min-h-[40px] sm:min-w-[40px]"
+              className="btn-frosted min-h-[40px] min-w-[40px] touch-manipulation px-2.5 text-xs sm:h-[38px] sm:min-h-[38px]"
             >
-              <span className="inline-flex items-center justify-center text-[var(--rose)] dark:text-[#FBBF24]">
+              <span className="inline-flex items-center justify-center text-[var(--rose)] dark:text-[#F5C76B]">
                 {isDark ? <SunIcon /> : <MoonIcon />}
               </span>
               <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
             </button>
 
-            <PWAInstallButton compact className="hidden md:inline-flex" />
+            <PWAInstallButton compact className="hidden xl:inline-flex" />
 
             <a
               href={resumeUrl}
@@ -407,7 +407,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-overlay"
-              className="btn-pink btn-sm min-h-[44px] touch-manipulation lg:hidden"
+              className="btn-frosted-accent min-h-[40px] touch-manipulation px-3.5 text-xs lg:hidden"
             >
               Menu
             </button>

@@ -224,11 +224,11 @@ export const AmbientMusicControl: React.FC<AmbientMusicControlProps> = ({
         aria-haspopup="dialog"
         aria-label={`Japanese ambient sound (${isMuted ? 'Muted' : `${activeTune.title}, ${audioState.volumePercent}%`})`}
         title={`Kyoto Sound: ${isMuted ? 'Muted' : `${activeTune.title} (${audioState.volumePercent}%)`}`}
-        className={`inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 font-ui text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-200 sm:h-[40px] sm:min-h-[40px] sm:min-w-[40px] ${
+        className={
           forceDark
-            ? 'border-white/25 bg-[#0D1326]/80 text-white hover:border-[#FF9AD5] hover:text-[#FF9AD5]'
-            : 'border-[var(--border-strong)] bg-[var(--sodium-soft)] text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)] hover:-translate-y-0.5 hover:border-[var(--sakura)] hover:bg-[var(--sakura)] hover:text-[#0B1020] dark:border-[#3A5085] dark:bg-[#172240] dark:text-[#F6F2F8] dark:hover:border-[var(--sakura)] dark:hover:bg-[var(--sakura)] dark:hover:text-[#0B1020]'
-        }`}
+            ? 'inline-flex min-h-[40px] min-w-[40px] touch-manipulation items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-white/25 bg-[#0D1326]/80 px-2.5 font-ui text-xs font-semibold text-white whitespace-nowrap shrink-0 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#FF8AD2] hover:text-[#FF8AD2] sm:h-[38px] sm:min-h-[38px]'
+            : 'btn-frosted min-h-[40px] min-w-[40px] touch-manipulation px-2.5 text-xs sm:h-[38px] sm:min-h-[38px]'
+        }
       >
         <span
           className={
