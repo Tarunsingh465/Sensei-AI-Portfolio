@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import type { ResearchInterest } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import { InlineChapterStamp, VerticalChapterRail } from './ChapterMarker';
+import { CursorGlow } from './CursorGlow';
 
 interface ResearchInterestsSectionProps {
   intro: string;
@@ -9,13 +11,13 @@ interface ResearchInterestsSectionProps {
 
 const RESEARCH_THEMES: Record<
   string,
-  { accent: string; softBg: string; waveHex: string }
+  { accent: string; glow: string; waveHex: string }
 > = {
-  'discrete-optimization': { accent: 'var(--teal)', softBg: 'var(--teal-soft)', waveHex: '#34D399' },
-  'ml-drift-reliability': { accent: 'var(--blue)', softBg: 'var(--blue-soft)', waveHex: '#60A5FA' },
-  'robust-explainable-ai': { accent: 'var(--rose)', softBg: 'var(--accent-soft)', waveHex: '#FF9AD5' },
-  'statistical-learning': { accent: 'var(--violet)', softBg: 'var(--violet-soft)', waveHex: '#A78BFA' },
-  'genai-retrieval': { accent: 'var(--rose)', softBg: 'var(--accent-soft)', waveHex: '#FF9AD5' },
+  'discrete-optimization': { accent: 'var(--teal)', glow: 'rgba(52, 211, 153, 0.13)', waveHex: '#34D399' },
+  'ml-drift-reliability': { accent: 'var(--blue)', glow: 'rgba(96, 165, 250, 0.13)', waveHex: '#60A5FA' },
+  'robust-explainable-ai': { accent: 'var(--rose)', glow: 'rgba(255, 154, 213, 0.13)', waveHex: '#FF9AD5' },
+  'statistical-learning': { accent: 'var(--violet)', glow: 'rgba(167, 139, 250, 0.13)', waveHex: '#A78BFA' },
+  'genai-retrieval': { accent: 'var(--kintsugi)', glow: 'rgba(244, 200, 106, 0.14)', waveHex: '#F4C86A' },
 };
 
 // Crisp 10x10 Pixel-Art Research Area Emblems
@@ -95,7 +97,7 @@ const PixelResearchEmblem: React.FC<{ id: string; accent: string }> = ({
   return (
     <svg
       viewBox="0 0 10 10"
-      className="h-8 w-8"
+      className="h-7 w-7 shrink-0"
       shapeRendering="crispEdges"
       aria-hidden="true"
     >
@@ -138,119 +140,155 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
   return (
     <section
       id="research"
-      className="studio-sec border-b-2 border-[var(--border-strong)] bg-[var(--surface)]"
+      className="studio-sec border-b shoji-rule bg-[var(--surface)]"
     >
       <div className="studio-wrap">
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-          <div>
-            <p className="t-micro font-bold text-[var(--rose)]">
-              05. Research Interests
-            </p>
-            <h2 className="t-h2 mt-2 text-[var(--ink)]">
-              Undergraduate Research &amp;{' '}
-              <em className="font-editorial-italic text-[var(--rose)]">Independent Study</em>
-            </h2>
-          </div>
+        <div className="flex items-stretch gap-8 xl:gap-10">
+          <VerticalChapterRail
+            english="INQUIRY"
+            kanji="研"
+            number="05"
+            meaning="Study"
+          />
 
-          <button
-            type="button"
-            onClick={toggleAll}
-            className="btn-secondary btn-sm self-start lg:self-auto"
-          >
-            {allExpanded ? 'Collapse all' : `Expand all (${interests.length})`}
-          </button>
-        </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+              <div>
+                <InlineChapterStamp
+                  english="INQUIRY"
+                  kanji="研"
+                  number="05"
+                  meaning="Study"
+                />
+                <h2 className="t-h2 mt-2.5 text-[var(--ink)]">
+                  Undergraduate Research &amp;{' '}
+                  <em className="font-editorial-italic text-[var(--rose)]">
+                    Independent Study
+                  </em>
+                </h2>
+              </div>
 
-        {/* Clean Introduction Widget */}
-        <div className="bento-well mt-7 p-6 md:p-7">
-          <p className="t-body text-[var(--ink)]">{intro}</p>
-          <p className="mt-3 text-sm font-semibold text-[var(--rose)]">
-            Undergraduate technical exploration &amp; ongoing study · No formal publications claimed.
-          </p>
-        </div>
-
-        {/* Five Clean Expandable Pixel-Framed Research Widgets */}
-        <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2">
-          {interests.map((item, idx) => {
-            const isOpen = expandedIds.includes(item.id);
-            const theme = RESEARCH_THEMES[item.id] ?? {
-              accent: 'var(--rose)',
-              softBg: 'var(--accent-soft)',
-              waveHex: '#FF9AD5',
-            };
-            const isLastOdd =
-              interests.length % 2 === 1 && idx === interests.length - 1;
-
-            return (
-              <div
-                key={item.id}
-                className={`bento-card bento-card-interactive p-6 ${
-                  isOpen ? 'bg-[var(--sodium-soft)]' : 'bg-[var(--surface)]'
-                } ${isLastOdd ? 'md:col-span-2' : ''}`}
+              <button
+                type="button"
+                onClick={toggleAll}
+                className="link-clean self-start font-ui text-sm font-semibold lg:self-auto"
               >
-                <button
-                  type="button"
-                  onClick={(e) => toggleCard(item.id, theme.waveHex, e)}
-                  aria-expanded={isOpen}
-                  aria-controls={`research-panel-${item.id}`}
-                  className="flex w-full items-start justify-between gap-4 text-left"
-                >
-                  <div className="flex items-start gap-4">
-                    <div
-                      className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border-strong)] shadow-[2px_2px_0_var(--shadow-ink)]"
-                      style={{ backgroundColor: theme.softBg }}
-                    >
-                      <PixelResearchEmblem id={item.id} accent={theme.accent} />
-                    </div>
+                {allExpanded ? 'Collapse all −' : `Expand all (${interests.length}) +`}
+              </button>
+            </div>
 
-                    <div>
-                      <p
-                        className="font-mono-num text-sm font-extrabold"
-                        style={{ color: theme.accent }}
-                      >
-                        {item.number} · Undergraduate Study
-                      </p>
-                      <h3 className="t-lead mt-1 text-[var(--ink)]">{item.title}</h3>
-                      <p className="t-small mt-2 text-[var(--ink-muted)]">
-                        {item.summary}
-                      </p>
-                    </div>
-                  </div>
+            {/* Open Editorial Lead Statement (Replaces Boxed Intro Well) */}
+            <div className="mt-8 border-t border-b shoji-rule py-6 sm:py-7">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-baseline">
+                <p className="font-display text-lg leading-relaxed font-normal text-[var(--ink)] sm:text-xl lg:col-span-9">
+                  {intro}
+                </p>
+                <p className="font-mono-num text-xs leading-relaxed font-semibold text-[var(--rose)] lg:col-span-3 lg:text-right">
+                  Undergraduate technical exploration · Ongoing study · No formal publications claimed.
+                </p>
+              </div>
+            </div>
 
-                  <span
-                    aria-hidden="true"
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border-strong)] text-xl font-bold transition-colors duration-200 ${
+            {/* Five Full-Width Editorial Monograph Rows (Replaces 5 Identical Rectangular Cards) */}
+            <div className="divide-y shoji-rule border-b shoji-rule">
+              {interests.map((item) => {
+                const isOpen = expandedIds.includes(item.id);
+                const theme = RESEARCH_THEMES[item.id] ?? {
+                  accent: 'var(--rose)',
+                  glow: 'rgba(255, 154, 213, 0.13)',
+                  waveHex: '#FF9AD5',
+                };
+
+                return (
+                  <CursorGlow
+                    key={item.id}
+                    glowColor={theme.glow}
+                    radius={420}
+                    className={`transition-colors duration-250 ${
                       isOpen
-                        ? 'bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)]'
-                        : 'bg-[var(--sakura)] text-[#0B1020]'
+                        ? 'bg-[var(--sodium-soft)]/65'
+                        : 'hover:bg-[var(--sodium-soft)]/30'
                     }`}
                   >
-                    {isOpen ? '−' : '+'}
-                  </span>
-                </button>
+                    <div className="relative z-10 px-2 py-5 sm:px-4 sm:py-6">
+                      <button
+                        type="button"
+                        onClick={(e) => toggleCard(item.id, theme.waveHex, e)}
+                        aria-expanded={isOpen}
+                        aria-controls={`research-panel-${item.id}`}
+                        className="group grid w-full grid-cols-1 items-center gap-4 text-left md:grid-cols-12"
+                      >
+                        {/* Oversized Fraunces Monograph Index + Pixel Emblem */}
+                        <div className="flex items-center gap-4 md:col-span-2">
+                          <span
+                            className="font-display text-3xl leading-none font-semibold tracking-tight sm:text-4xl"
+                            style={{ color: theme.accent }}
+                          >
+                            {item.number}
+                          </span>
+                          <PixelResearchEmblem id={item.id} accent={theme.accent} />
+                        </div>
 
-                {isOpen && (
-                  <div
-                    id={`research-panel-${item.id}`}
-                    className="pixel-reveal mt-5 border-t-2 border-[var(--border-strong)] pt-4"
-                  >
-                    <p
-                      className="t-micro font-bold"
-                      style={{ color: theme.accent }}
-                    >
-                      Topics Under Exploration
-                    </p>
-                    <p className="t-small mt-1.5 font-semibold text-[var(--ink)]">
-                      {item.focusAreas.join(' · ')}
-                    </p>
-                    <p className="mt-3 text-[15px] leading-relaxed text-[var(--ink-muted)]">
-                      {item.explorationNote}
-                    </p>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                        {/* Title & Concise Thesis */}
+                        <div className="md:col-span-8">
+                          <h3 className="t-lead text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
+                            {item.title}
+                          </h3>
+                          <p className="t-small mt-1.5 text-[var(--ink-muted)]">
+                            {item.summary}
+                          </p>
+                        </div>
+
+                        {/* Minimal Toggle Action */}
+                        <div className="flex items-center justify-between md:col-span-2 md:justify-end">
+                          <span className="font-mono-num text-[11px] font-bold tracking-[0.14em] text-[var(--ink-muted)] uppercase md:hidden">
+                            Undergraduate Study
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={`font-mono-num inline-flex h-9 w-9 items-center justify-center rounded-full border shoji-rule-strong text-lg transition-all duration-300 ${
+                              isOpen
+                                ? 'rotate-180 border-[var(--rose)] bg-[var(--rose)] text-[var(--canvas)]'
+                                : 'text-[var(--ink)] group-hover:border-[var(--rose)] group-hover:text-[var(--rose)]'
+                            }`}
+                          >
+                            {isOpen ? '−' : '+'}
+                          </span>
+                        </div>
+                      </button>
+
+                      {isOpen && (
+                        <div
+                          id={`research-panel-${item.id}`}
+                          className="pixel-reveal mt-5 grid grid-cols-1 gap-5 border-t shoji-rule pt-5 md:grid-cols-12"
+                        >
+                          <div className="md:col-span-4 md:col-start-3">
+                            <p
+                              className="font-mono-num text-[11px] font-bold tracking-[0.16em] uppercase"
+                              style={{ color: theme.accent }}
+                            >
+                              Topics Under Exploration
+                            </p>
+                            <p className="t-small mt-2 font-medium text-[var(--ink)]">
+                              {item.focusAreas.join(' · ')}
+                            </p>
+                          </div>
+                          <div className="md:col-span-6">
+                            <p className="font-mono-num text-[11px] font-bold tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                              Study Note
+                            </p>
+                            <p className="mt-2 text-[15px] leading-relaxed text-[var(--ink-muted)]">
+                              {item.explorationNote}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </CursorGlow>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </section>

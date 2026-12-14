@@ -26,6 +26,10 @@
   --sodium-soft: #FFF0FA;
   --rose: #B82E96;
   --rose-hover: #931D76;
+  --kintsugi: #B7791F;
+  --shoji-hairline: rgba(10, 10, 10, 0.16);
+  --shoji-hairline-strong: rgba(10, 10, 10, 0.34);
+  --glow-default: rgba(184, 46, 150, 0.11);
 
   /* Balanced AI & Data Science Domain Accents + Sakura Leaf */
   --accent: #B82E96;
@@ -107,6 +111,10 @@
   --sodium-soft: #192442;
   --rose: #FF9AD5;
   --rose-hover: #FFC4E7;
+  --kintsugi: #F4C86A;
+  --shoji-hairline: rgba(255, 154, 213, 0.18);
+  --shoji-hairline-strong: rgba(255, 154, 213, 0.38);
+  --glow-default: rgba(255, 154, 213, 0.14);
 
   /* High-Contrast Domain Accents Tuned for Midnight Indigo */
   --accent: #FF9AD5;
@@ -610,6 +618,90 @@ footer {
     text-decoration-thickness: 3px;
     text-underline-offset: 4px;
   }
+  /* Tategaki vertical Japanese editorial text orientation */
+  .tategaki {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+  }
+
+  /* Shoji architectural hairline dividers (replaces heavy repeated boxes) */
+  .shoji-rule {
+    border-color: var(--shoji-hairline);
+  }
+
+  .shoji-rule-strong {
+    border-color: var(--shoji-hairline-strong);
+  }
+
+  /* Pointer-reactive luminous Cursor Glow surface (mouse-only & motion-aware) */
+  .cursor-glow-surface {
+    --gx: 50%;
+    --gy: 50%;
+    --glow-opacity: 0;
+    --glow-radius: 380px;
+    --glow-accent: var(--glow-default);
+    isolation: isolate;
+  }
+
+  .cursor-glow-surface::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    background: radial-gradient(
+      var(--glow-radius) circle at var(--gx) var(--gy),
+      var(--glow-accent),
+      transparent 72%
+    );
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html.motion-on .cursor-glow-surface::before {
+      opacity: var(--glow-opacity);
+    }
+  }
+
+  /* Kintsugi luminous vertical timeline seam */
+  .kintsugi-spine {
+    background: linear-gradient(
+      180deg,
+      var(--rose) 0%,
+      var(--sakura) 34%,
+      var(--kintsugi) 68%,
+      var(--teal) 100%
+    );
+  }
+
+  .dark .kintsugi-spine {
+    box-shadow: 0 0 14px rgba(255, 154, 213, 0.35), 0 0 28px rgba(244, 200, 106, 0.18);
+  }
+
+  /* Delicate editorial hairline input fields for Contact workspace */
+  .editorial-input {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-bottom: 1.5px solid var(--shoji-hairline-strong);
+    padding: 0.72rem 0.2rem;
+    font-size: 1rem;
+    color: var(--ink);
+    transition: border-color 220ms ease, background-color 220ms ease;
+  }
+
+  .editorial-input::placeholder {
+    color: var(--ink-muted);
+    opacity: 0.72;
+  }
+
+  .editorial-input:focus {
+    outline: none;
+    border-bottom-color: var(--rose);
+    background-color: rgba(255, 154, 213, 0.06);
+  }
 }
 
 /* Silky GPU-Composited Settle Reveal for Pages, Case Studies, Modals & Widgets */
@@ -626,6 +718,63 @@ footer {
 
 html.motion-on .pixel-reveal {
   animation: smoothPageSettle 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Post-Torii Staggered Hero Choreography */
+@keyframes heroBeatRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroWordmarkUnveil {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+@keyframes hairlineSweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+html.motion-on .hero-beat-1 {
+  animation: heroBeatRise 620ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+html.motion-on .hero-beat-2 {
+  animation: heroWordmarkUnveil 780ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+html.motion-on .hero-beat-3 {
+  animation: heroBeatRise 680ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+}
+
+html.motion-on .hero-beat-4 {
+  animation: heroBeatRise 700ms cubic-bezier(0.22, 1, 0.36, 1) 560ms both;
+}
+
+html.motion-on .hero-hairline-sweep {
+  transform-origin: left center;
+  animation: hairlineSweep 880ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
 }
 
 /* Sensei-AI Envelope Launch Animations */

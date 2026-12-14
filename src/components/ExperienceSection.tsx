@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import type { CertificationItem, ExperienceItem, ProfileMeta } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import { InlineChapterStamp, VerticalChapterRail } from './ChapterMarker';
+import { CursorGlow } from './CursorGlow';
 
 interface ExperienceSectionProps {
   experience: ExperienceItem[];
@@ -12,25 +14,25 @@ interface ExperienceSectionProps {
 
 const ROLE_STYLES: Record<
   string,
-  { accent: string; softBg: string; waveHex: string; metric: string; metricLabel: string }
+  { accent: string; glow: string; waveHex: string; metric: string; metricLabel: string }
 > = {
   'exp-alphainfo': {
     accent: 'var(--rose)',
-    softBg: 'var(--accent-soft)',
+    glow: 'rgba(255, 154, 213, 0.14)',
     waveHex: '#FF9AD5',
     metric: 'Active',
     metricLabel: 'Aug 2026 – Present',
   },
   'exp-alfido': {
     accent: 'var(--blue)',
-    softBg: 'var(--blue-soft)',
+    glow: 'rgba(96, 165, 250, 0.14)',
     waveHex: '#60A5FA',
     metric: '0.872 R²',
     metricLabel: '10,683 Flight Records',
   },
   'edu-ips': {
     accent: 'var(--teal)',
-    softBg: 'var(--teal-soft)',
+    glow: 'rgba(52, 211, 153, 0.14)',
     waveHex: '#34D399',
     metric: '8.3 CGPA',
     metricLabel: 'Expected 2027',
@@ -39,12 +41,12 @@ const ROLE_STYLES: Record<
 
 const CERT_THEMES: Record<
   string,
-  { accent: string; softBg: string; waveHex: string; code: string }
+  { accent: string; glow: string; waveHex: string; code: string }
 > = {
-  'cert-1': { accent: 'var(--rose)', softBg: 'var(--accent-soft)', waveHex: '#FF9AD5', code: 'PY' },
-  'cert-2': { accent: 'var(--blue)', softBg: 'var(--blue-soft)', waveHex: '#60A5FA', code: 'SQL' },
-  'cert-3': { accent: 'var(--violet)', softBg: 'var(--violet-soft)', waveHex: '#A78BFA', code: '1100+' },
-  'cert-4': { accent: 'var(--teal)', softBg: 'var(--teal-soft)', waveHex: '#34D399', code: 'VP' },
+  'cert-1': { accent: 'var(--rose)', glow: 'rgba(255, 154, 213, 0.14)', waveHex: '#FF9AD5', code: 'PY' },
+  'cert-2': { accent: 'var(--blue)', glow: 'rgba(96, 165, 250, 0.14)', waveHex: '#60A5FA', code: 'SQL' },
+  'cert-3': { accent: 'var(--violet)', glow: 'rgba(167, 139, 250, 0.14)', waveHex: '#A78BFA', code: '1100+' },
+  'cert-4': { accent: 'var(--kintsugi)', glow: 'rgba(244, 200, 106, 0.15)', waveHex: '#F4C86A', code: 'VP' },
 };
 
 export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
@@ -59,258 +61,300 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
   );
   const [showAll, setShowAll] = useState<boolean>(false);
 
-  const visibleItems = showAll
-    ? experience
-    : experience.filter((item) => item.id === selectedId);
-
   return (
     <section
       id="experience"
-      className="pixel-dot-bg studio-sec border-b-2 border-[var(--border-strong)] bg-[var(--canvas)]"
+      className="studio-sec border-b shoji-rule bg-[var(--canvas)]"
     >
       <div className="studio-wrap">
-        {/* Header Row */}
-        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div>
-            <p className="t-micro font-bold text-[var(--rose)]">
-              04. Experience &amp; Education
-            </p>
-            <h2 className="t-h2 mt-2 text-[var(--ink)]">
-              Engineering Roles, Internships &amp;{' '}
-              <em className="font-editorial-italic text-[var(--rose)]">B.Tech</em>
-            </h2>
-          </div>
+        <div className="flex items-stretch gap-8 xl:gap-10">
+          <VerticalChapterRail
+            english="JOURNEY"
+            kanji="歴"
+            number="04"
+            meaning="History"
+          />
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={(e) => {
-                triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
-                setShowAll((s) => !s);
-              }}
-              className="btn-secondary btn-sm"
-            >
-              {showAll ? 'Focus view' : 'View all (3)'}
-            </button>
-            <a
-              href={meta.resumeUrl}
-              download={meta.resumeFilename}
-              className="btn-primary btn-sm"
-            >
-              Resume PDF
-            </a>
-          </div>
-        </div>
+          <div className="min-w-0 flex-1">
+            {/* Editorial Header Row */}
+            <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+              <div>
+                <InlineChapterStamp
+                  english="JOURNEY"
+                  kanji="歴"
+                  number="04"
+                  meaning="History"
+                />
+                <h2 className="t-h2 mt-2.5 text-[var(--ink)]">
+                  Engineering Roles, Internships &amp;{' '}
+                  <em className="font-editorial-italic text-[var(--rose)]">
+                    B.Tech
+                  </em>
+                </h2>
+              </div>
 
-        {/* Interactive 3-Widget Milestone Selector */}
-        <div className="mt-8 grid grid-cols-1 items-stretch gap-4 md:grid-cols-3">
-          {experience.map((item) => {
-            const st = ROLE_STYLES[item.id] ?? {
-              accent: 'var(--rose)',
-              softBg: 'var(--accent-soft)',
-              waveHex: '#FF9AD5',
-              metric: item.period,
-              metricLabel: item.category,
-            };
-            const isSelected = !showAll && selectedId === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={(e) => {
-                  triggerNeuronWaveFromEvent(e, 'widget', st.waveHex);
-                  setShowAll(false);
-                  setSelectedId(item.id);
-                }}
-                aria-pressed={isSelected}
-                className={`flex flex-col justify-between rounded-[18px] border-2 p-5 text-left transition-all duration-200 ${
-                  isSelected
-                    ? 'border-[var(--border-strong)] bg-[var(--surface-dark)] text-[#F6F2F8] shadow-[5px_5px_0_#FF9AD5] dark:border-[#FF9AD5]'
-                    : 'bento-card bento-card-interactive bg-[var(--surface)] text-[var(--ink)]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="font-mono-num text-sm font-extrabold"
-                    style={{ color: isSelected ? '#FF9AD5' : st.accent }}
-                  >
-                    {st.metric}
-                  </span>
-                  <span
-                    className={`text-sm font-semibold ${
-                      isSelected ? 'text-[#CBD5F0]' : 'text-[var(--ink-muted)]'
-                    }`}
-                  >
-                    {item.category === 'experience' ? 'Experience' : 'Education'}
-                  </span>
-                </div>
-
-                <div className="mt-3">
-                  <p
-                    className={`t-lead text-[1.15rem] ${
-                      isSelected ? 'text-[#F6F2F8]' : 'text-[var(--ink)]'
-                    }`}
-                  >
-                    {item.org}
-                  </p>
-                  <p
-                    className={`t-micro mt-1 ${
-                      isSelected ? 'text-[#CBD5F0]' : 'text-[var(--ink-muted)]'
-                    }`}
-                  >
-                    {item.title}
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center gap-1.5" aria-hidden="true">
-                  <span
-                    className="h-2.5 w-2.5 border border-[var(--border-strong)]"
-                    style={{ backgroundColor: isSelected ? '#FF9AD5' : st.accent }}
-                  />
-                  <span
-                    className="h-2.5 flex-1 border border-[var(--border-strong)]"
-                    style={{
-                      backgroundColor: isSelected ? '#FF9AD5' : st.softBg,
-                    }}
-                  />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Clean Focused Role Detail Widget(s) */}
-        <div className="mt-6 space-y-5">
-          {visibleItems.map((item) => {
-            const st = ROLE_STYLES[item.id] ?? {
-              accent: 'var(--rose)',
-              softBg: 'var(--accent-soft)',
-              waveHex: '#FF9AD5',
-              metric: item.period,
-              metricLabel: item.location,
-            };
-            return (
-              <article
-                key={item.id}
-                className="bento-card pixel-reveal overflow-hidden p-6 md:p-8"
-              >
-                <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
-                  <div className="lg:col-span-4">
-                    <div
-                      className="rounded-2xl border-2 border-[var(--border-strong)] p-5 shadow-[3px_3px_0_var(--shadow-ink)]"
-                      style={{ backgroundColor: st.softBg }}
-                    >
-                      <p
-                        className="font-mono-num text-2xl font-extrabold"
-                        style={{ color: st.accent }}
-                      >
-                        {st.metric}
-                      </p>
-                      <p className="mt-1 text-sm font-semibold text-[var(--ink)]">
-                        {item.period}
-                      </p>
-                    </div>
-
-                    <h3 className="t-lead mt-5 text-[var(--ink)]">{item.title}</h3>
-                    <p className="t-small mt-1 font-bold text-[var(--rose)]">
-                      {item.org}
-                    </p>
-                    <p className="t-micro mt-3 text-[var(--ink-muted)]">
-                      {item.highlights.join(' · ')}
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        triggerNeuronWaveFromEvent(e, 'widget', st.waveHex);
-                        onAskBotAboutExperience(item);
-                      }}
-                      className="btn-pink btn-sm mt-5"
-                    >
-                      Ask {botName} about this
-                    </button>
-                  </div>
-
-                  <div className="border-t-2 border-[var(--border-strong)] pt-5 lg:col-span-8 lg:border-t-0 lg:border-l-2 lg:pt-0 lg:pl-7">
-                    <p
-                      className="t-micro font-bold"
-                      style={{ color: st.accent }}
-                    >
-                      {item.category === 'experience'
-                        ? 'Key Contributions'
-                        : 'Academic Highlights'}
-                    </p>
-                    <ul className="mt-3 divide-y divide-[var(--line)]">
-                      {item.bullets.map((bullet, idx) => (
-                        <li
-                          key={idx}
-                          className="t-body flex items-baseline gap-4 py-3.5 text-[var(--ink)]"
-                        >
-                          <span className="font-mono-num shrink-0 rounded-md border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)] px-2 py-0.5 text-xs font-extrabold text-[#0B1020]">
-                            0{idx + 1}
-                          </span>
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-
-        {/* Certifications & Achievements — 4 Clean Visual Widgets */}
-        <div className="mt-12">
-          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="inline-block h-3.5 w-3.5 border-2 border-[var(--border-strong)] bg-[var(--sakura)]"
-              />
-              <h3 className="t-lead text-[var(--ink)]">
-                Certifications &amp; Achievements
-              </h3>
-            </div>
-            <span className="t-micro text-[var(--ink-muted)]">
-              Verified training, languages &amp; leadership
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {certifications.map((cert) => {
-              const ct = CERT_THEMES[cert.id] ?? {
-                accent: 'var(--rose)',
-                softBg: 'var(--accent-soft)',
-                waveHex: '#FF9AD5',
-                code: '01',
-              };
-              return (
-                <div
-                  key={cert.id}
-                  onClick={(e) => triggerNeuronWaveFromEvent(e, 'widget', ct.waveHex)}
-                  className="bento-card bento-card-interactive flex h-full cursor-pointer flex-col justify-between p-5"
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
+                    setShowAll((s) => !s);
+                  }}
+                  className="link-clean font-ui text-sm font-semibold"
                 >
-                  <div>
-                    <div
-                      className="inline-flex h-11 min-w-[48px] items-center justify-center rounded-xl border-2 border-[var(--border-strong)] px-3 font-mono-num text-sm font-extrabold shadow-[2px_2px_0_var(--shadow-ink)]"
-                      style={{ backgroundColor: ct.softBg, color: ct.accent }}
+                  {showAll ? 'Focus single milestone −' : 'Expand all milestones (3) +'}
+                </button>
+                <a
+                  href={meta.resumeUrl}
+                  download={meta.resumeFilename}
+                  className="btn-primary btn-sm"
+                >
+                  Resume PDF
+                </a>
+              </div>
+            </div>
+
+            {/* Continuous Vertical Kintsugi Timeline Rail */}
+            <div className="relative mt-11 pl-7 sm:pl-10">
+              {/* Luminous vertical Kintsugi gold-to-sakura seam */}
+              <div
+                aria-hidden="true"
+                className="kintsugi-spine pointer-events-none absolute top-3 bottom-3 left-[9px] w-[2px] sm:left-[13px]"
+              />
+
+              <div className="divide-y shoji-rule border-t border-b shoji-rule">
+                {experience.map((item, idx) => {
+                  const st = ROLE_STYLES[item.id] ?? {
+                    accent: 'var(--rose)',
+                    glow: 'rgba(255, 154, 213, 0.14)',
+                    waveHex: '#FF9AD5',
+                    metric: item.period,
+                    metricLabel: item.category,
+                  };
+                  const isExpanded = showAll || selectedId === item.id;
+
+                  return (
+                    <CursorGlow
+                      key={item.id}
+                      glowColor={st.glow}
+                      radius={440}
+                      className={`relative transition-colors duration-300 ${
+                        isExpanded
+                          ? 'bg-[var(--surface)]/70'
+                          : 'bg-transparent hover:bg-[var(--surface)]/40'
+                      }`}
                     >
-                      {ct.code}
-                    </div>
-                    <h4 className="font-display mt-4 text-[1.05rem] leading-snug font-semibold tracking-[-0.012em] text-[var(--ink)]">
-                      {cert.title}
-                    </h4>
-                    <p className="mt-1 text-sm font-semibold text-[var(--rose)]">
-                      {cert.org}
-                    </p>
-                  </div>
-                  <p className="mt-3 border-t border-[var(--line)] pt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
-                    {cert.detail}
-                  </p>
+                      {/* Glowing Kintsugi diamond node on the vertical spine */}
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute top-7 -left-[25px] z-20 flex h-4 w-4 rotate-45 items-center justify-center border transition-all duration-300 sm:-left-[33px] ${
+                          isExpanded
+                            ? 'scale-115 border-[var(--kintsugi)] bg-[var(--sakura)] shadow-[0_0_14px_rgba(255,154,213,0.75)]'
+                            : 'border-[var(--shoji-hairline-strong)] bg-[var(--canvas)]'
+                        }`}
+                      >
+                        <span
+                          className="h-1.5 w-1.5"
+                          style={{
+                            backgroundColor: isExpanded ? '#0B1020' : st.accent,
+                          }}
+                        />
+                      </span>
+
+                      <div className="relative z-10 px-3 py-6 sm:px-6 sm:py-7">
+                        {/* Clickable Milestone Header */}
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={(e) => {
+                            triggerNeuronWaveFromEvent(e, 'widget', st.waveHex);
+                            if (showAll) {
+                              setShowAll(false);
+                              setSelectedId(item.id);
+                            } else {
+                              setSelectedId(item.id);
+                            }
+                          }}
+                          className="group flex w-full flex-col gap-2 text-left sm:flex-row sm:items-baseline sm:justify-between"
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center gap-3">
+                              <span
+                                className="font-mono-num text-xs font-bold tracking-[0.14em] uppercase"
+                                style={{ color: st.accent }}
+                              >
+                                0{idx + 1} ·{' '}
+                                {item.category === 'experience'
+                                  ? 'Experience'
+                                  : 'Education'}
+                              </span>
+                              <span className="font-mono-num text-xs text-[var(--ink-muted)]">
+                                {item.period}
+                              </span>
+                            </div>
+
+                            <h3 className="t-lead mt-1.5 text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
+                              {item.title}{' '}
+                              <span className="font-editorial-italic text-[var(--rose)]">
+                                — {item.org}
+                              </span>
+                            </h3>
+                          </div>
+
+                          <div className="flex items-center gap-4 sm:shrink-0">
+                            <span
+                              className="font-mono-num text-lg font-bold sm:text-xl"
+                              style={{ color: st.accent }}
+                            >
+                              {st.metric}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="font-mono-num text-xs font-bold tracking-wider text-[var(--ink-muted)] uppercase group-hover:text-[var(--rose)]"
+                            >
+                              {isExpanded ? 'Active' : 'Inspect +'}
+                            </span>
+                          </div>
+                        </button>
+
+                        {/* Open Asymmetric Detail Spread along the Spine */}
+                        {isExpanded && (
+                          <div className="pixel-reveal mt-6 grid grid-cols-1 gap-7 border-t shoji-rule pt-6 lg:grid-cols-12">
+                            <div className="flex flex-col justify-between lg:col-span-4 lg:border-r shoji-rule lg:pr-6">
+                              <div>
+                                <p className="font-mono-num text-[11px] font-bold tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                                  Milestone Proof
+                                </p>
+                                <p
+                                  className="font-mono-num mt-1.5 text-3xl font-bold"
+                                  style={{ color: st.accent }}
+                                >
+                                  {st.metric}
+                                </p>
+                                <p className="mt-1 text-sm font-medium text-[var(--ink-muted)]">
+                                  {st.metricLabel}
+                                </p>
+                                <p className="mt-4 text-sm leading-relaxed text-[var(--ink)]">
+                                  {item.highlights.join(' · ')}
+                                </p>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  triggerNeuronWaveFromEvent(e, 'widget', st.waveHex);
+                                  onAskBotAboutExperience(item);
+                                }}
+                                className="link-clean mt-5 self-start font-ui text-sm font-semibold"
+                              >
+                                Ask {botName} about this role →
+                              </button>
+                            </div>
+
+                            <div className="lg:col-span-8">
+                              <p
+                                className="font-mono-num text-[11px] font-bold tracking-[0.16em] uppercase"
+                                style={{ color: st.accent }}
+                              >
+                                {item.category === 'experience'
+                                  ? 'Key Engineering Contributions'
+                                  : 'Academic & Curriculum Highlights'}
+                              </p>
+                              <ul className="mt-3 divide-y shoji-rule">
+                                {item.bullets.map((bullet, bIdx) => (
+                                  <li
+                                    key={bIdx}
+                                    className="t-body flex items-baseline gap-4 py-3.5 text-[var(--ink)] first:pt-2 last:pb-0"
+                                  >
+                                    <span className="font-mono-num shrink-0 text-xs font-bold text-[var(--rose)]">
+                                      0{bIdx + 1}
+                                    </span>
+                                    <span>{bullet}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </CursorGlow>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Certifications & Achievements — Open 4-Column Hairline Honour Strip (No Stacked Boxes) */}
+            <div className="mt-14">
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rotate-45 bg-[var(--kintsugi)]"
+                  />
+                  <h3 className="font-display text-xl font-semibold tracking-[-0.015em] text-[var(--ink)]">
+                    Certifications &amp; Achievements
+                  </h3>
                 </div>
-              );
-            })}
+                <span className="font-mono-num text-xs text-[var(--ink-muted)]">
+                  Verified training, languages &amp; leadership
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 border-t border-b shoji-rule sm:grid-cols-2 lg:grid-cols-4">
+                {certifications.map((cert, cIdx) => {
+                  const ct = CERT_THEMES[cert.id] ?? {
+                    accent: 'var(--rose)',
+                    glow: 'rgba(255, 154, 213, 0.14)',
+                    waveHex: '#FF9AD5',
+                    code: '01',
+                  };
+                  return (
+                    <CursorGlow
+                      key={cert.id}
+                      glowColor={ct.glow}
+                      radius={280}
+                      onClick={(e) => triggerNeuronWaveFromEvent(e, 'widget', ct.waveHex)}
+                      className={`group cursor-pointer transition-colors duration-200 hover:bg-[var(--surface)]/65 ${
+                        cIdx > 0 ? 'border-t shoji-rule sm:border-t-0' : ''
+                      } ${
+                        cIdx % 2 === 1 ? 'sm:border-l shoji-rule' : ''
+                      } ${
+                        cIdx >= 2 ? 'sm:border-t shoji-rule lg:border-t-0' : ''
+                      } ${
+                        cIdx > 0 ? 'lg:border-l shoji-rule' : ''
+                      }`}
+                    >
+                      <div className="relative z-10 flex h-full flex-col justify-between p-5 sm:p-6">
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className="font-mono-num text-sm font-extrabold tracking-wider"
+                              style={{ color: ct.accent }}
+                            >
+                              {ct.code}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="h-[1px] w-8 transition-all duration-300 group-hover:w-12"
+                              style={{ backgroundColor: ct.accent }}
+                            />
+                          </div>
+                          <h4 className="font-display mt-3.5 text-[1.08rem] leading-snug font-semibold tracking-[-0.012em] text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
+                            {cert.title}
+                          </h4>
+                          <p className="mt-1 text-xs font-semibold tracking-wide text-[var(--rose)] uppercase">
+                            {cert.org}
+                          </p>
+                        </div>
+                        <p className="mt-3.5 border-t shoji-rule pt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
+                          {cert.detail}
+                        </p>
+                      </div>
+                    </CursorGlow>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       </div>

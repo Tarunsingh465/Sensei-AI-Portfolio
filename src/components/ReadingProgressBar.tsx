@@ -1,14 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 
 interface ReadingProgressBarProps {
-  isDark: boolean;
+  isDark?: boolean;
+  motionOn?: boolean;
 }
 
 /**
- * Ultra-lightweight 3px reading progress bar pinned cleanly below the fixed header.
- * Uses GPU-only transform: scaleX(...) with passive scroll + rAF throttling.
+ * Razor-thin luminous Kintsugi reading progress thread pinned cleanly
+ * along the bottom edge of the sticky header.
  */
-export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({ isDark }) => {
+export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({
+  isDark = false,
+  motionOn = true,
+}) => {
   const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -18,10 +22,13 @@ export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({ isDark }
       rafId = 0;
       const el = barRef.current;
       if (!el) return;
-      const doc = document.documentElement;
-      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      el.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      const scrollTop = window.scrollY;
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      const progress = Math.min(1, Math.max(0, scrollTop / maxScroll));
+      el.style.transform = `scaleX(${progress.toFixed(4)})`;
     };
 
     const onScroll = () => {
@@ -33,6 +40,7 @@ export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({ isDark }
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
@@ -43,16 +51,22 @@ export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({ isDark }
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed top-[var(--header-h)] right-0 left-0 z-[51] h-[3px] w-full bg-transparent"
+      className="pointer-events-none fixed right-0 left-0 z-50 h-[2px] overflow-hidden bg-transparent"
+      style={{ top: 'var(--header-h)' }}
     >
       <div
         ref={barRef}
         className="h-full w-full origin-left will-change-transform"
         style={{
           transform: 'scaleX(0)',
-          background: isDark
-            ? 'linear-gradient(90deg, #60A5FA 0%, #A78BFA 45%, #FF9AD5 100%)'
-            : 'linear-gradient(90deg, #B82E96 0%, #FF9AD5 65%, #F3ACF0 100%)',
+          background:
+            'linear-gradient(90deg, var(--rose) 0%, var(--sakura) 52%, var(--kintsugi) 100%)',
+          boxShadow: motionOn
+            ? isDark
+              ? '0 0 12px rgba(255, 154, 213, 0.7), 0 0 22px rgba(244, 200, 106, 0.35)'
+              : '0 0 8px rgba(184, 46, 150, 0.35)'
+            : 'none',
+          transition: motionOn ? 'transform 60ms linear' : 'none',
         }}
       />
     </div>

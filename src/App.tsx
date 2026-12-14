@@ -14,6 +14,7 @@ import { ResearchInterestsSection } from './components/ResearchInterestsSection'
 import { ResumeContact } from './components/ResumeContact';
 import { ScrollReveal } from './components/ScrollReveal';
 import { SenseiBot } from './components/SenseiBot';
+import { ShojiCurtain } from './components/ShojiCurtain';
 import { TieredSkillsSection } from './components/TieredSkillsSection';
 import { ToriiGateIntro3D } from './components/ToriiGateIntro3D';
 import type { ExperienceItem, FeaturedProject, ProfileReport } from './types/profile';
@@ -71,6 +72,14 @@ export const App: React.FC = () => {
       return window.sessionStorage.getItem(INTRO_SESSION_KEY) !== '1';
     } catch {
       return true;
+    }
+  });
+  const [entranceKey, setEntranceKey] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    try {
+      return window.sessionStorage.getItem(INTRO_SESSION_KEY) === '1' ? 1 : 0;
+    } catch {
+      return 0;
     }
   });
 
@@ -161,6 +170,7 @@ export const App: React.FC = () => {
       // Ignore storage errors
     }
     setShowIntro(false);
+    setEntranceKey((k) => k + 1);
   }, []);
 
   const handleReplayIntro = useCallback(() => {
@@ -361,6 +371,15 @@ export const App: React.FC = () => {
         />
       )}
 
+      {/* Post-Torii Frosted-Washi Shoji Screen Unveil */}
+      {!showIntro && (
+        <ShojiCurtain
+          triggerKey={entranceKey}
+          motionOn={motionOn}
+          isDark={isDark}
+        />
+      )}
+
       {/* Pixel Spark Cursor (Auto-Disabled on Touch Screens) + Neuron Waves + All-Pages Sakura / Snowfall */}
       <PixelOverlays motionOn={motionOn} sakuraMode={sakuraMode} isDark={isDark} />
 
@@ -407,11 +426,12 @@ export const App: React.FC = () => {
             onAskBotPrompt={handleAskBotPrompt}
           />
         ) : (
-          <div className="pixel-reveal">
+          <div>
             <HeroAndAbout
               profile={profile}
               motionOn={motionOn}
               isDark={isDark}
+              entranceKey={entranceKey}
               sakuraMode={sakuraMode}
               onChangeSakuraMode={handleChangeSakuraMode}
               onToggleMotion={() => setMotionOn((m) => !m)}
@@ -420,10 +440,10 @@ export const App: React.FC = () => {
               onExploreProjects={() => handleNavigate('projects')}
               onOpenBot={() => setBotOpen(true)}
             />
-            <ScrollReveal motionOn={motionOn}>
+            <ScrollReveal motionOn={motionOn} variant="hairline-draw">
               <TieredSkillsSection skillTiers={profile.skillTiers} />
             </ScrollReveal>
-            <ScrollReveal motionOn={motionOn}>
+            <ScrollReveal motionOn={motionOn} variant="stagger-rise">
               <ProjectsSection
                 featuredProjects={profile.featuredProjects}
                 archiveGroups={profile.archiveGroups}
@@ -431,7 +451,7 @@ export const App: React.FC = () => {
                 onSelectProject={handleSelectProject}
               />
             </ScrollReveal>
-            <ScrollReveal motionOn={motionOn}>
+            <ScrollReveal motionOn={motionOn} variant="hairline-draw">
               <ExperienceSection
                 experience={profile.experience}
                 certifications={profile.certifications}
@@ -440,13 +460,13 @@ export const App: React.FC = () => {
                 onAskBotAboutExperience={handleAskBotAboutExperience}
               />
             </ScrollReveal>
-            <ScrollReveal motionOn={motionOn}>
+            <ScrollReveal motionOn={motionOn} variant="shoji-slide">
               <ResearchInterestsSection
                 intro={profile.researchIntro}
                 interests={profile.researchInterests}
               />
             </ScrollReveal>
-            <ScrollReveal motionOn={motionOn}>
+            <ScrollReveal motionOn={motionOn} variant="hairline-draw">
               <ResumeContact meta={profile.meta} />
             </ScrollReveal>
           </div>
