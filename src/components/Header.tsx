@@ -394,13 +394,23 @@ export const Header: React.FC<HeaderProps> = ({
 
             <PWAInstallButton compact className="hidden xl:inline-flex" />
 
-            <a
-              href={resumeUrl}
-              download={resumeFilename}
-              className="btn-primary btn-sm shape-petal btn-shimmer-sweep hidden lg:inline-flex"
+            <button
+              type="button"
+              onClick={(e) => {
+                triggerNeuronWaveFromEvent(e, 'widget', '#34D399');
+                onToggleMotion();
+              }}
+              aria-pressed={motionOn}
+              aria-label={motionOn ? 'Turn visual effects off' : 'Turn visual effects on'}
+              title={motionOn ? 'Visual FX: ON (Click to pause)' : 'Visual FX: OFF (Click to enable)'}
+              className={`shape-capsule hidden h-[38px] min-h-[38px] shrink-0 items-center justify-center border-[1.5px] px-3.5 font-mono-num text-xs font-bold whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 lg:inline-flex ${
+                motionOn
+                  ? 'border-[var(--teal)] bg-[var(--teal-soft)] text-[var(--teal)] shadow-[0_4px_16px_rgba(52,211,153,0.24)]'
+                  : 'border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] text-[var(--ink-muted)] hover:border-[var(--rose)] hover:text-[var(--ink)]'
+              }`}
             >
-              Resume PDF
-            </a>
+              FX: {motionOn ? 'ON' : 'OFF'}
+            </button>
 
             <button
               type="button"

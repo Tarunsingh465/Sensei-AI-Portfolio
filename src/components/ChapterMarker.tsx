@@ -159,3 +159,83 @@ export const InlineChapterStamp: React.FC<ChapterMarkerProps> = ({
     </button>
   );
 };
+
+/**
+ * Prominent horizontal editorial chapter header placed cleanly above the Hero stage.
+ * Clearly legible at a glance (bold 00 · PROFILE) without narrowing or crowding the wordmark,
+ * smoothly morphing into Japanese Kanji on hover, keyboard focus, or tap.
+ */
+export const HeroChapterHeader: React.FC<ChapterMarkerProps> = ({
+  english,
+  kanji,
+  number,
+  meaning,
+  className = '',
+}) => {
+  const [revealed, setRevealed] = useState(false);
+
+  return (
+    <div className={`flex w-full items-center gap-4 sm:gap-5 ${className}`}>
+      <button
+        type="button"
+        onMouseEnter={() => setRevealed(true)}
+        onMouseLeave={() => setRevealed(false)}
+        onFocus={() => setRevealed(true)}
+        onBlur={() => setRevealed(false)}
+        onClick={() => setRevealed((prev) => !prev)}
+        aria-label={`${number ? `${number} ` : ''}${english}${meaning ? ` — hover or tap for ${kanji} (${meaning})` : ''}`}
+        title={`${number ? `${number} ` : ''}${english} ↔ ${kanji}${meaning ? ` (${meaning})` : ''}`}
+        className="group inline-flex shrink-0 cursor-pointer items-center gap-3 py-1 text-left select-none sm:gap-3.5"
+      >
+        {number && (
+          <span className="font-mono-num text-base font-extrabold tracking-[0.16em] text-[var(--rose)] transition-transform duration-300 group-hover:scale-105 sm:text-lg">
+            {number}
+          </span>
+        )}
+
+        <span
+          aria-hidden="true"
+          className={`h-[2px] rounded-full transition-all duration-300 ${
+            revealed
+              ? 'w-10 bg-[var(--rose)] shadow-[0_0_12px_var(--sakura)] sm:w-14'
+              : 'w-7 bg-gradient-to-r from-[var(--rose)] to-[var(--kintsugi)] sm:w-10'
+          }`}
+        />
+
+        <span className="relative inline-flex min-w-[116px] items-center sm:min-w-[138px]">
+          <span
+            className={`font-mono-num text-base font-extrabold tracking-[0.24em] text-[var(--ink)] uppercase transition-all duration-300 ease-out sm:text-lg ${
+              revealed
+                ? '-translate-y-1.5 opacity-0'
+                : 'translate-y-0 opacity-100'
+            }`}
+          >
+            {english}
+          </span>
+          <span
+            aria-hidden={!revealed}
+            className={`font-display absolute left-0 inline-flex items-center gap-2 text-lg leading-none font-semibold whitespace-nowrap text-[var(--rose)] transition-all duration-300 ease-out sm:text-xl ${
+              revealed
+                ? 'translate-y-0 opacity-100 drop-shadow-[0_0_12px_rgba(255,138,210,0.45)]'
+                : 'translate-y-2 opacity-0'
+            }`}
+          >
+            <span>{kanji}</span>
+            {meaning && (
+              <span className="font-mono-num text-xs font-bold tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                · {meaning}
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+
+      {/* Architectural Shoji Horizon Rule & Hanko Diamond */}
+      <div aria-hidden="true" className="flex flex-1 items-center gap-3">
+        <span className="h-[1px] flex-1 bg-gradient-to-r from-[var(--rose)]/55 via-[var(--shoji-hairline-strong)] to-transparent" />
+        <span className="h-2 w-2 shrink-0 rotate-45 border border-[var(--rose)]/70 bg-[var(--sakura)]/35" />
+      </div>
+    </div>
+  );
+};
+

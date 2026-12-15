@@ -120,7 +120,7 @@ export const Footer: React.FC<FooterProps> = ({
             <button
               type="button"
               onClick={onReplayIntro}
-              className="inline-flex min-h-[38px] items-center justify-center rounded-xl border-2 border-[#7E6A85] bg-[#140D17] px-4 py-2 text-sm font-bold text-white transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
+              className="btn-gold-glow shape-petal min-h-[38px] px-4 py-2 text-sm"
             >
               Replay Torii Gate
             </button>

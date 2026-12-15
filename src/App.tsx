@@ -446,10 +446,7 @@ export const App: React.FC = () => {
               isDark={isDark}
               entranceKey={entranceKey}
               sakuraMode={sakuraMode}
-              onChangeSakuraMode={handleChangeSakuraMode}
-              onToggleMotion={() => setMotionOn((m) => !m)}
               onOpenAboutPage={handleOpenAboutPage}
-              onReplayIntro={handleReplayIntro}
               onExploreProjects={() => handleNavigate('projects')}
               onOpenBot={() => setBotOpen(true)}
             />

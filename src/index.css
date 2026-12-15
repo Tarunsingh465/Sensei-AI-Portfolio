@@ -2,17 +2,17 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Light Mode: Warm Ivory Paper + Sumi Ink + Gallery Crimson-Sakura */
-  --canvas: #FAF6F0;
-  --canvas-tint: #F2EAE0;
+  /* Light Mode: Warm Stone Washi Canvas (Z-0) + Porcelain Ivory Surfaces (Z-1/Z-2) + Sumi Ink */
+  --canvas: #F3ECE2;
+  --canvas-tint: #EAE0D3;
   --surface: #FFFDF9;
-  --surface-elevated: #F7F0E8;
+  --surface-elevated: #F8F2EA;
   --surface-dark: #15131B;
-  --header-bg: rgba(250, 246, 240, 0.93);
+  --header-bg: rgba(243, 236, 226, 0.92);
 
   --ink: #141218;
-  --ink-muted: #4A4352;
-  --line: #E3D6CB;
+  --ink-muted: #4D4556;
+  --line: #DFD2C5;
   --line-strong: #231E2A;
   --border-strong: #231E2A;
   --shadow-ink: #1E1924;
@@ -95,20 +95,20 @@
 }
 
 .dark {
-  /* Dark Mode: Deep Midnight Slate + Luminous Pearl + Warm Sakura Bloom */
-  --canvas: #0B1120;
-  --canvas-tint: #0F172A;
-  --surface: #121B2E;
-  --surface-elevated: #18233A;
-  --surface-dark: #070C18;
-  --header-bg: rgba(11, 17, 32, 0.92);
+  /* Dark Mode: Deep Aizawa Obsidian-Indigo Canvas (Z-0) + Kachi-iro Slate (Z-1) + Ushimitsu Elevated (Z-2) */
+  --canvas: #060912;
+  --canvas-tint: #0A101E;
+  --surface: #10192D;
+  --surface-elevated: #17243F;
+  --surface-dark: #04070F;
+  --header-bg: rgba(6, 9, 18, 0.90);
 
-  --ink: #F8FAFC;
-  --ink-muted: #CBD5E1;
-  --line: #24324D;
-  --line-strong: #3C5075;
-  --border-strong: #3C5075;
-  --shadow-ink: #030712;
+  --ink: #F3F6FC;
+  --ink-muted: #B4C2DA;
+  --line: #1F2D49;
+  --line-strong: #364B73;
+  --border-strong: #364B73;
+  --shadow-ink: #02050E;
   --dot-color: rgba(255, 138, 210, 0.11);
 
   /* Luminous Sakura Bloom + Champagne Kintsugi Gold */
@@ -938,6 +938,80 @@ footer {
 
   .shoji-rule-strong {
     border-color: var(--shoji-hairline-strong);
+  }
+
+  /* Z-1 Hero Atmospheric Plane: Clearly Distinguished from Z-0 Recessed Page Canvas */
+  .hero-stage-plane {
+    background:
+      radial-gradient(ellipse 68% 58% at 86% 12%, rgba(244, 114, 182, 0.11) 0%, transparent 62%),
+      radial-gradient(ellipse 56% 52% at 10% 88%, rgba(180, 123, 36, 0.08) 0%, transparent 60%),
+      linear-gradient(180deg, #FEFBF7 0%, #FBF5EC 58%, #F6EDE1 100%);
+    border-bottom: 1.5px solid rgba(184, 37, 122, 0.22);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.85), 0 10px 30px rgba(32, 22, 18, 0.045);
+  }
+
+  .dark .hero-stage-plane {
+    background:
+      radial-gradient(ellipse 64% 52% at 84% 14%, rgba(255, 138, 210, 0.11) 0%, transparent 60%),
+      radial-gradient(ellipse 54% 48% at 12% 84%, rgba(96, 165, 250, 0.09) 0%, transparent 58%),
+      radial-gradient(ellipse 46% 38% at 50% 42%, rgba(245, 199, 107, 0.045) 0%, transparent 68%),
+      linear-gradient(180deg, #101A33 0%, #0E172C 56%, #0B1224 100%);
+    border-bottom: 1.5px solid rgba(255, 138, 210, 0.28);
+    box-shadow: inset 0 1px 0 rgba(186, 214, 255, 0.09), 0 22px 48px rgba(2, 5, 14, 0.65);
+  }
+
+  /* Z-2 Sculpted Dark-Glass / Porcelain Shoji Stage for Pixelated TARUN SINGH Wordmark */
+  .shoji-wordmark-stage {
+    position: relative;
+    border-radius: 22px;
+    background: linear-gradient(
+      152deg,
+      rgba(255, 254, 252, 0.97) 0%,
+      rgba(253, 245, 249, 0.94) 55%,
+      rgba(255, 252, 247, 0.96) 100%
+    );
+    border: 1.5px solid rgba(184, 37, 122, 0.36);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+      0 20px 48px rgba(28, 18, 30, 0.10),
+      0 0 0 1px rgba(255, 255, 255, 0.92) inset,
+      0 0 32px rgba(244, 114, 182, 0.14);
+    transition: border-color 260ms ease, box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .shoji-wordmark-stage:hover {
+    border-color: rgba(184, 37, 122, 0.56);
+    box-shadow:
+      0 24px 56px rgba(28, 18, 30, 0.13),
+      0 0 0 1px rgba(255, 255, 255, 0.95) inset,
+      0 0 42px rgba(244, 114, 182, 0.22);
+  }
+
+  .dark .shoji-wordmark-stage {
+    background:
+      radial-gradient(ellipse 72% 85% at 50% 48%, rgba(36, 52, 92, 0.42) 0%, transparent 74%),
+      linear-gradient(
+        155deg,
+        rgba(22, 34, 62, 0.92) 0%,
+        rgba(12, 19, 36, 0.96) 58%,
+        rgba(18, 27, 50, 0.94) 100%
+      );
+    border: 1.5px solid rgba(255, 142, 212, 0.46);
+    box-shadow:
+      0 26px 64px rgba(2, 5, 14, 0.74),
+      0 0 42px rgba(255, 138, 210, 0.16),
+      inset 0 1px 0 rgba(255, 224, 242, 0.24),
+      inset 0 -1px 0 rgba(245, 199, 107, 0.12);
+  }
+
+  .dark .shoji-wordmark-stage:hover {
+    border-color: rgba(255, 158, 220, 0.72);
+    box-shadow:
+      0 28px 68px rgba(2, 5, 14, 0.80),
+      0 0 56px rgba(255, 138, 210, 0.24),
+      inset 0 1px 0 rgba(255, 232, 246, 0.32),
+      inset 0 -1px 0 rgba(245, 199, 107, 0.18);
   }
 
   /* Pointer-reactive luminous Cursor Glow surface (mouse-only & motion-aware) */

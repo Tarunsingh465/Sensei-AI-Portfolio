@@ -458,28 +458,24 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       triggerSwirlBurstRef.current?.();
     }, 380);
 
-    // Sustained gentle sakura swirl waves across the 4.5-second showcase
+    // Gentle sakura swirl wave midway through the 3-second showcase
     const t1b = window.setTimeout(() => {
       triggerSwirlBurstRef.current?.();
-    }, 1750);
+    }, 1680);
 
-    const t1c = window.setTimeout(() => {
-      triggerSwirlBurstRef.current?.();
-    }, 3200);
-
-    // Hold full Welcome Broadcast for 4.5 seconds (380ms -> 4880ms) before starting smooth crossfade
+    // Hold full Welcome Broadcast for exactly 3.0 seconds (380ms -> 3380ms) before starting smooth crossfade
     const t2 = window.setTimeout(() => {
       phaseRef.current = 'fadeout';
       setPhase('fadeout');
       onRevealRef.current?.();
-    }, 4880);
+    }, 3380);
 
     // Unmount cleanly only after the 960ms crossfade has fully settled to opacity 0
     const t3 = window.setTimeout(() => {
       onCompleteRef.current();
-    }, 5860);
+    }, 4360);
 
-    portalTimersRef.current.push(t1, t1b, t1c, t2, t3);
+    portalTimersRef.current.push(t1, t1b, t2, t3);
   }, [ensureAudioUnlockedOnce]);
 
   useEffect(() => {

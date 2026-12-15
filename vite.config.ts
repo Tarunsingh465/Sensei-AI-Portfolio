@@ -3,8 +3,30 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+function disableViteClientWsPlugin() {
+  return {
+    name: 'disable-vite-client-ws',
+    apply: 'serve' as const,
+    transform(code: string, id: string) {
+      if (id.endsWith('/vite/dist/client/client.mjs') || id === '/@vite/client') {
+        return code
+          .replace(
+            'transport.connect(createHMRHandler(handleMessage));',
+            '/* WebSocket HMR disabled in container environment */'
+          )
+          .replace(
+            'setupForwardConsoleHandler(transport, forwardConsole);',
+            '/* Console forwarding disabled when WS is disabled */'
+          );
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
+    disableViteClientWsPlugin(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -152,6 +174,7 @@ export default defineConfig({
     port: 3000,
     host: '0.0.0.0',
     hmr: false,
+    ws: false,
   },
   build: {
     outDir: 'dist',
