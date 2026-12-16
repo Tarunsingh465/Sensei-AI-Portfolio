@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import bundledProfile from '../profile_report.json';
 import { AboutSenseiPage } from './components/AboutSenseiPage';
 import { CommandPalette } from './components/CommandPalette';
+import { DynamicMetricStrip } from './components/DynamicMetricStrip';
 import { ExperienceSection } from './components/ExperienceSection';
 import { Footer } from './components/Footer';
 import { Header, type ThemeMode } from './components/Header';
@@ -446,9 +447,11 @@ export const App: React.FC = () => {
               isDark={isDark}
               entranceKey={entranceKey}
               sakuraMode={sakuraMode}
-              onOpenAboutPage={handleOpenAboutPage}
-              onExploreProjects={() => handleNavigate('projects')}
-              onOpenBot={() => setBotOpen(true)}
+            />
+            <DynamicMetricStrip
+              stats={profile.stats}
+              motionOn={motionOn}
+              isDark={isDark}
             />
             <ScrollReveal motionOn={motionOn} variant="hairline-draw">
               <TieredSkillsSection skillTiers={profile.skillTiers} />

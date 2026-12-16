@@ -1014,6 +1014,176 @@ footer {
       inset 0 -1px 0 rgba(245, 199, 107, 0.18);
   }
 
+  /* Dynamic Scroll-Triggered 4-Box KPI Showcase (Zero Blue: 4 Shaded Pinks in Dark, 4 Botanical Blush/Coral/Champagne Shades in Light) */
+  .kpi-shade-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    border-width: 1.5px;
+    border-style: solid;
+    transition:
+      transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease;
+  }
+
+  .kpi-shade-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 48%;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.28) 50%,
+      transparent 100%
+    );
+    transform: translateX(-160%) skewX(-18deg);
+    opacity: 0;
+  }
+
+  html.motion-on .kpi-shade-card[data-revealed="true"]::after {
+    animation: kpiCardArriveSheen 1050ms cubic-bezier(0.22, 1, 0.36, 1) var(--kpi-delay, 0ms) both;
+  }
+
+  /* Light Mode Shades: Petal Cream-Blush -> Warm Sakura-Coral -> Peony Apricot -> Sunlit Champagne-Rose */
+  .kpi-shade-1 {
+    background: linear-gradient(148deg, #FFF2F8 0%, #FFDCEB 100%);
+    border-color: rgba(184, 37, 122, 0.38);
+    color: #2A1420;
+    --kpi-num: #9D1763;
+    --kpi-bar: #C82B86;
+    --kpi-idx: #7A2956;
+    --kpi-label: #3D1F30;
+    box-shadow: 0 10px 26px rgba(184, 37, 122, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  }
+  .kpi-shade-1:hover {
+    border-color: #B8257A;
+    box-shadow: 0 16px 34px rgba(184, 37, 122, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .kpi-shade-2 {
+    background: linear-gradient(148deg, #FFE8EF 0%, #FFCEE0 100%);
+    border-color: rgba(214, 31, 105, 0.40);
+    color: #2B121D;
+    --kpi-num: #A61052;
+    --kpi-bar: #D61F69;
+    --kpi-idx: #7F1D47;
+    --kpi-label: #3F1929;
+    box-shadow: 0 10px 26px rgba(214, 31, 105, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  }
+  .kpi-shade-2:hover {
+    border-color: #D61F69;
+    box-shadow: 0 16px 34px rgba(214, 31, 105, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .kpi-shade-3 {
+    background: linear-gradient(148deg, #FFEDE6 0%, #FFD4C6 100%);
+    border-color: rgba(196, 68, 50, 0.40);
+    color: #2B1612;
+    --kpi-num: #A32A1C;
+    --kpi-bar: #C94A38;
+    --kpi-idx: #7D2D22;
+    --kpi-label: #40201A;
+    box-shadow: 0 10px 26px rgba(196, 68, 50, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  }
+  .kpi-shade-3:hover {
+    border-color: #C94A38;
+    box-shadow: 0 16px 34px rgba(196, 68, 50, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .kpi-shade-4 {
+    background: linear-gradient(148deg, #FFF3E0 0%, #FCDEB8 100%);
+    border-color: rgba(180, 108, 22, 0.42);
+    color: #281B0D;
+    --kpi-num: #8A4B08;
+    --kpi-bar: #B46E18;
+    --kpi-idx: #75440B;
+    --kpi-label: #3D2812;
+    box-shadow: 0 10px 26px rgba(180, 108, 22, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  }
+  .kpi-shade-4:hover {
+    border-color: #B46E18;
+    box-shadow: 0 16px 34px rgba(180, 108, 22, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  /* Dark Mode Shades: 4 Progressive Velvet Sakura, Orchid, Magenta & Peony Pinks (Zero Blue) */
+  .dark .kpi-shade-1 {
+    background: linear-gradient(148deg, #33142B 0%, #4D1E42 100%);
+    border-color: rgba(255, 154, 213, 0.54);
+    color: #FFF4FA;
+    --kpi-num: #FFB8E4;
+    --kpi-bar: #FF8AD2;
+    --kpi-idx: #F4A6D6;
+    --kpi-label: #F7DCEB;
+    box-shadow: 0 14px 34px rgba(22, 5, 18, 0.55), 0 0 24px rgba(255, 138, 210, 0.14), inset 0 1px 0 rgba(255, 220, 242, 0.22);
+  }
+  .dark .kpi-shade-1:hover {
+    border-color: rgba(255, 178, 226, 0.85);
+    box-shadow: 0 18px 40px rgba(22, 5, 18, 0.65), 0 0 32px rgba(255, 138, 210, 0.26), inset 0 1px 0 rgba(255, 232, 248, 0.30);
+  }
+
+  .dark .kpi-shade-2 {
+    background: linear-gradient(148deg, #431637 0%, #652154 100%);
+    border-color: rgba(244, 114, 182, 0.58);
+    color: #FFF4FA;
+    --kpi-num: #FFD2EE;
+    --kpi-bar: #F472B6;
+    --kpi-idx: #F9B8DF;
+    --kpi-label: #FCE4F2;
+    box-shadow: 0 14px 34px rgba(26, 5, 22, 0.58), 0 0 26px rgba(244, 114, 182, 0.16), inset 0 1px 0 rgba(255, 224, 244, 0.24);
+  }
+  .dark .kpi-shade-2:hover {
+    border-color: rgba(255, 170, 218, 0.88);
+    box-shadow: 0 18px 40px rgba(26, 5, 22, 0.68), 0 0 34px rgba(244, 114, 182, 0.28), inset 0 1px 0 rgba(255, 236, 248, 0.32);
+  }
+
+  .dark .kpi-shade-3 {
+    background: linear-gradient(148deg, #541942 0%, #7C2460 100%);
+    border-color: rgba(251, 136, 198, 0.64);
+    color: #FFF6FB;
+    --kpi-num: #FFE0F2;
+    --kpi-bar: #FF9ED6;
+    --kpi-idx: #FFC7E6;
+    --kpi-label: #FFEAF6;
+    box-shadow: 0 14px 34px rgba(30, 6, 24, 0.60), 0 0 28px rgba(251, 113, 184, 0.18), inset 0 1px 0 rgba(255, 230, 245, 0.26);
+  }
+  .dark .kpi-shade-3:hover {
+    border-color: rgba(255, 186, 224, 0.92);
+    box-shadow: 0 18px 40px rgba(30, 6, 24, 0.70), 0 0 36px rgba(251, 113, 184, 0.30), inset 0 1px 0 rgba(255, 240, 250, 0.34);
+  }
+
+  .dark .kpi-shade-4 {
+    background: linear-gradient(148deg, #3D1230 0%, #5D1B49 100%);
+    border-color: rgba(249, 168, 212, 0.58);
+    color: #FFF5FA;
+    --kpi-num: #FFD7EB;
+    --kpi-bar: #FDA4D5;
+    --kpi-idx: #FBC2DF;
+    --kpi-label: #FAE3F0;
+    box-shadow: 0 14px 34px rgba(24, 5, 20, 0.56), 0 0 24px rgba(249, 168, 212, 0.15), inset 0 1px 0 rgba(255, 224, 240, 0.22);
+  }
+  .dark .kpi-shade-4:hover {
+    border-color: rgba(255, 190, 226, 0.88);
+    box-shadow: 0 18px 40px rgba(24, 5, 20, 0.66), 0 0 34px rgba(249, 168, 212, 0.28), inset 0 1px 0 rgba(255, 236, 246, 0.32);
+  }
+
+  @keyframes kpiCardArriveSheen {
+    0% {
+      transform: translateX(-160%) skewX(-18deg);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.72;
+    }
+    100% {
+      transform: translateX(260%) skewX(-18deg);
+      opacity: 0;
+    }
+  }
+
   /* Pointer-reactive luminous Cursor Glow surface (mouse-only & motion-aware) */
   .cursor-glow-surface {
     --gx: 50%;

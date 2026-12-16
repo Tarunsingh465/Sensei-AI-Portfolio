@@ -17,6 +17,14 @@ function disableViteClientWsPlugin() {
           .replace(
             'setupForwardConsoleHandler(transport, forwardConsole);',
             '/* Console forwarding disabled when WS is disabled */'
+          )
+          .replace(
+            'else throw new SendBeforeConnectError("send was called before connect");',
+            'else return;'
+          )
+          .replace(
+            'else throw new SendBeforeConnectError("invoke was called before connect");',
+            'else return;'
           );
       }
       return null;
@@ -165,8 +173,7 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        enabled: true,
-        type: 'module',
+        enabled: false,
       },
     }),
   ],
