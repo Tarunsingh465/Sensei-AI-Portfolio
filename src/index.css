@@ -2400,148 +2400,366 @@ html.motion-on .btn-gold-glow {
   box-shadow: 0 0 0 3px rgba(255, 138, 210, 0.20), 0 12px 26px rgba(184, 37, 122, 0.15);
 }
 
-/* Constellation Observatory Container */
+/* Shifting Aurora Observatory Stage (Dramatic Figure-Ground Contrast in Light & Dark Modes) */
+@keyframes auroraDriftA {
+  0%, 100% {
+    transform: translate3d(-6%, -4%, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(8%, 6%, 0) scale(1.12) rotate(12deg);
+  }
+}
+
+@keyframes auroraDriftB {
+  0%, 100% {
+    transform: translate3d(6%, 5%, 0) scale(1.06) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-8%, -6%, 0) scale(0.95) rotate(-14deg);
+  }
+}
+
+@keyframes auroraShimmerBand {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
 .constellation-stage {
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
-  border: 1.5px solid rgba(79, 70, 229, 0.18);
+  border-radius: 26px;
+  border: 1.5px solid rgba(167, 139, 250, 0.36);
   background:
-    radial-gradient(ellipse 46% 42% at 22% 28%, rgba(214, 51, 132, 0.08) 0%, transparent 70%),
-    radial-gradient(ellipse 44% 40% at 78% 72%, rgba(37, 99, 235, 0.07) 0%, transparent 70%),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.86) 0%, rgba(244, 241, 252, 0.92) 100%);
+    radial-gradient(ellipse 68% 54% at 15% 18%, rgba(236, 72, 153, 0.26) 0%, transparent 65%),
+    radial-gradient(ellipse 64% 56% at 86% 24%, rgba(56, 189, 248, 0.24) 0%, transparent 64%),
+    radial-gradient(ellipse 62% 54% at 52% 88%, rgba(16, 185, 129, 0.22) 0%, transparent 64%),
+    linear-gradient(135deg, #161842 0%, #24194A 36%, #132A4A 70%, #102B3D 100%);
+  background-size: 160% 160%;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 20px 50px rgba(15, 23, 42, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(167, 139, 250, 0.22),
+    0 26px 64px rgba(15, 18, 46, 0.24);
 }
 
 .dark .constellation-stage {
-  border-color: rgba(167, 139, 250, 0.26);
+  border-color: rgba(192, 132, 252, 0.42);
   background:
-    radial-gradient(ellipse 48% 42% at 20% 24%, rgba(255, 138, 210, 0.11) 0%, transparent 70%),
-    radial-gradient(ellipse 46% 44% at 80% 74%, rgba(56, 189, 248, 0.10) 0%, transparent 70%),
-    linear-gradient(160deg, rgba(10, 15, 34, 0.94) 0%, rgba(7, 11, 25, 0.98) 100%);
+    radial-gradient(ellipse 70% 54% at 16% 20%, rgba(255, 138, 210, 0.24) 0%, transparent 65%),
+    radial-gradient(ellipse 66% 56% at 86% 22%, rgba(56, 189, 248, 0.22) 0%, transparent 64%),
+    radial-gradient(ellipse 62% 56% at 50% 88%, rgba(52, 211, 153, 0.20) 0%, transparent 64%),
+    linear-gradient(135deg, #0E1438 0%, #1C133D 38%, #0C2342 72%, #0B2536 100%);
+  background-size: 160% 160%;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 26px 60px rgba(2, 5, 16, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 30px 72px rgba(2, 5, 18, 0.72);
 }
 
-/* Domain Color Tokens per Floating Pod */
-.pod-tone-backend {
-  --pod-accent: #B8257A;
-  --pod-bg: rgba(255, 255, 255, 0.96);
-  --pod-border: rgba(184, 37, 122, 0.28);
-  --pod-soft: rgba(184, 37, 122, 0.11);
-  --pod-glow: rgba(184, 37, 122, 0.28);
+html.motion-on .constellation-stage {
+  animation: auroraShimmerBand 18s ease-in-out infinite;
 }
+
+.constellation-aurora-blob-a {
+  position: absolute;
+  top: -18%;
+  left: -10%;
+  width: 62%;
+  height: 70%;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(244, 114, 182, 0.34) 0%,
+    rgba(167, 139, 250, 0.18) 42%,
+    transparent 72%
+  );
+  filter: blur(36px);
+  will-change: transform;
+}
+
+.constellation-aurora-blob-b {
+  position: absolute;
+  right: -12%;
+  bottom: -20%;
+  width: 66%;
+  height: 72%;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(45, 212, 191, 0.32) 0%,
+    rgba(56, 189, 248, 0.20) 44%,
+    transparent 74%
+  );
+  filter: blur(38px);
+  will-change: transform;
+}
+
+html.motion-on .constellation-aurora-blob-a {
+  animation: auroraDriftA 14s ease-in-out infinite;
+}
+
+html.motion-on .constellation-aurora-blob-b {
+  animation: auroraDriftB 17s ease-in-out infinite;
+}
+
+/* Bright Frosted Ivory Pod Tokens per Domain (Crisp 13:1+ Ink Contrast Against Deep Aurora Stage) */
+.pod-tone-backend {
+  --pod-accent: #9D1763;
+  --pod-ribbon: #FF8AD2;
+  --pod-bg: linear-gradient(156deg, rgba(255, 254, 252, 0.97) 0%, rgba(255, 241, 249, 0.94) 100%);
+  --pod-border: rgba(219, 39, 119, 0.42);
+  --pod-border-solid: linear-gradient(135deg, #F472B6, #C026D3, #FB7185);
+  --pod-ink: #17121E;
+  --pod-muted: #52425B;
+  --pod-rule: rgba(157, 23, 99, 0.18);
+  --pod-glow: rgba(255, 138, 210, 0.48);
+}
+
 .pod-tone-ml {
   --pod-accent: #1D4ED8;
-  --pod-bg: rgba(255, 255, 255, 0.96);
-  --pod-border: rgba(29, 78, 216, 0.26);
-  --pod-soft: rgba(29, 78, 216, 0.10);
-  --pod-glow: rgba(37, 99, 235, 0.24);
+  --pod-ribbon: #7CC0FF;
+  --pod-bg: linear-gradient(156deg, rgba(255, 254, 252, 0.97) 0%, rgba(239, 246, 255, 0.94) 100%);
+  --pod-border: rgba(37, 99, 235, 0.38);
+  --pod-border-solid: linear-gradient(135deg, #60A5FA, #2563EB, #38BDF8);
+  --pod-ink: #111827;
+  --pod-muted: #3B4C6B;
+  --pod-rule: rgba(29, 78, 216, 0.18);
+  --pod-glow: rgba(96, 165, 250, 0.46);
 }
+
 .pod-tone-nlp {
   --pod-accent: #6D28D9;
-  --pod-bg: rgba(255, 255, 255, 0.96);
-  --pod-border: rgba(109, 40, 217, 0.26);
-  --pod-soft: rgba(109, 40, 217, 0.10);
-  --pod-glow: rgba(124, 58, 237, 0.25);
+  --pod-ribbon: #C4B5FD;
+  --pod-bg: linear-gradient(156deg, rgba(255, 254, 252, 0.97) 0%, rgba(245, 240, 255, 0.94) 100%);
+  --pod-border: rgba(124, 58, 237, 0.38);
+  --pod-border-solid: linear-gradient(135deg, #C084FC, #7C3AED, #F472B6);
+  --pod-ink: #161326;
+  --pod-muted: #4A4068;
+  --pod-rule: rgba(109, 40, 217, 0.18);
+  --pod-glow: rgba(167, 139, 250, 0.48);
 }
+
 .pod-tone-data {
   --pod-accent: #0F766E;
-  --pod-bg: rgba(255, 255, 255, 0.96);
-  --pod-border: rgba(15, 118, 110, 0.26);
-  --pod-soft: rgba(15, 118, 110, 0.10);
-  --pod-glow: rgba(13, 148, 136, 0.24);
+  --pod-ribbon: #5EEAD4;
+  --pod-bg: linear-gradient(156deg, rgba(255, 254, 252, 0.97) 0%, rgba(236, 253, 247, 0.94) 100%);
+  --pod-border: rgba(13, 148, 136, 0.38);
+  --pod-border-solid: linear-gradient(135deg, #34D399, #0D9488, #38BDF8);
+  --pod-ink: #102022;
+  --pod-muted: #375758;
+  --pod-rule: rgba(15, 118, 110, 0.18);
+  --pod-glow: rgba(52, 211, 153, 0.46);
 }
 
-.dark .pod-tone-backend {
-  --pod-accent: #FF9ED6;
-  --pod-bg: rgba(22, 23, 50, 0.90);
-  --pod-border: rgba(255, 138, 210, 0.34);
-  --pod-soft: rgba(255, 138, 210, 0.14);
-  --pod-glow: rgba(255, 138, 210, 0.34);
-}
-.dark .pod-tone-ml {
-  --pod-accent: #7CC0FF;
-  --pod-bg: rgba(16, 28, 56, 0.90);
-  --pod-border: rgba(96, 165, 250, 0.32);
-  --pod-soft: rgba(96, 165, 250, 0.14);
-  --pod-glow: rgba(96, 165, 250, 0.30);
-}
-.dark .pod-tone-nlp {
-  --pod-accent: #C4B5FD;
-  --pod-bg: rgba(25, 24, 58, 0.90);
-  --pod-border: rgba(167, 139, 250, 0.34);
-  --pod-soft: rgba(167, 139, 250, 0.14);
-  --pod-glow: rgba(167, 139, 250, 0.32);
-}
-.dark .pod-tone-data {
-  --pod-accent: #5EEAD4;
-  --pod-bg: rgba(15, 34, 46, 0.90);
-  --pod-border: rgba(52, 211, 153, 0.32);
-  --pod-soft: rgba(52, 211, 153, 0.14);
-  --pod-glow: rgba(52, 211, 153, 0.30);
-}
-
-/* Individual Drifting Physics Constellation Pod */
+/* Individual Drifting, Draggable & Focus-Dimmed Constellation Pods */
 .constellation-pod-anchor {
   position: absolute;
   top: 0;
   left: 0;
-  width: 244px;
-  will-change: transform;
-  z-index: 2;
+  width: 298px;
+  will-change: transform, opacity;
+  z-index: 3;
+  user-select: none;
+  touch-action: none;
+  transition:
+    opacity 240ms ease,
+    filter 240ms ease;
 }
 
-.constellation-pod-anchor[data-frozen="true"] {
-  z-index: 30;
+.constellation-pod-anchor[data-focus-state="focused"] {
+  z-index: 32;
+  opacity: 1;
+}
+
+.constellation-pod-anchor[data-focus-state="neighbor"] {
+  z-index: 16;
+  opacity: 1;
+}
+
+.constellation-pod-anchor[data-focus-state="dimmed"] {
+  opacity: 0.42;
+  filter: saturate(0.75);
 }
 
 .constellation-pod-card {
   position: relative;
   width: 100%;
-  padding: 15px 16px 14px;
-  border-radius: 20px;
-  border: 1.5px solid var(--pod-border);
+  min-height: 168px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 2px solid var(--pod-border);
   background: var(--pod-bg);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   text-align: left;
-  cursor: pointer;
-  box-shadow: 0 10px 26px rgba(6, 10, 24, 0.12);
+  cursor: grab;
+  box-shadow:
+    0 14px 32px rgba(4, 8, 28, 0.34),
+    0 0 0 1px rgba(255, 255, 255, 0.85) inset;
   transform: scale(1);
   transition:
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease,
-    box-shadow 300ms ease,
-    background 220ms ease;
+    box-shadow 280ms ease;
 }
 
-.dark .constellation-pod-card {
-  box-shadow: 0 14px 30px rgba(2, 5, 16, 0.55);
+.constellation-pod-anchor[data-dragging="true"] .constellation-pod-card {
+  cursor: grabbing;
 }
 
-.constellation-pod-anchor[data-frozen="true"] .constellation-pod-card,
+.constellation-pod-anchor[data-focus-state="focused"] .constellation-pod-card,
 .constellation-pod-card:focus-visible {
-  transform: scale(1.06);
+  transform: scale(1.045);
   border-color: var(--pod-accent);
   box-shadow:
-    0 22px 44px rgba(5, 8, 22, 0.28),
-    0 0 0 1.5px var(--pod-accent),
-    0 0 30px var(--pod-glow);
+    0 24px 52px rgba(4, 8, 28, 0.48),
+    0 0 0 2px var(--pod-ribbon),
+    0 0 34px var(--pod-glow);
+}
+
+.constellation-pod-anchor[data-focus-state="neighbor"] .constellation-pod-card {
+  border-color: var(--pod-accent);
+  box-shadow:
+    0 16px 38px rgba(4, 8, 28, 0.40),
+    0 0 22px var(--pod-glow);
+}
+
+/* Four Sculpted Box Silhouettes (Arches, Chamfers, Organic Pebbles, Leaf Corners) */
+.pod-shape-arch {
+  border-radius: 68px 68px 22px 22px;
+  padding: 26px 22px 18px;
+}
+
+.pod-shape-pebble {
+  border-radius: 40px 18px 48px 22px / 24px 44px 20px 38px;
+  padding: 20px 22px 18px;
+}
+
+.pod-shape-leaf {
+  border-radius: 44px 10px 44px 10px;
+  padding: 20px 22px 18px;
+}
+
+/* Dual-Shell Faceted Chamfer Plate (Preserves Sharp Colored Rim + Drop Glow) */
+.pod-chamfer-shell {
+  width: 100%;
+  padding: 2px;
+  background: var(--pod-border-solid);
+  clip-path: polygon(
+    20px 0%,
+    calc(100% - 20px) 0%,
+    100% 20px,
+    100% calc(100% - 20px),
+    calc(100% - 20px) 100%,
+    20px 100%,
+    0% calc(100% - 20px),
+    0% 20px
+  );
+  filter: drop-shadow(0 14px 26px rgba(4, 8, 28, 0.36));
+  transform: scale(1);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 280ms ease;
+}
+
+.constellation-pod-anchor[data-focus-state="focused"] .pod-chamfer-shell,
+.constellation-pod-anchor:focus-within .pod-chamfer-shell {
+  transform: scale(1.045);
+  filter: drop-shadow(0 20px 34px var(--pod-glow));
+}
+
+.constellation-pod-anchor[data-focus-state="neighbor"] .pod-chamfer-shell {
+  filter: drop-shadow(0 14px 26px var(--pod-glow));
+}
+
+.pod-chamfer-core {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  padding: 20px 22px 18px;
+  background: var(--pod-bg);
+  clip-path: polygon(
+    18px 0%,
+    calc(100% - 18px) 0%,
+    100% 18px,
+    100% calc(100% - 18px),
+    calc(100% - 18px) 100%,
+    18px 100%,
+    0% calc(100% - 18px),
+    0% 18px
+  );
 }
 
 .constellation-pod-cue {
-  opacity: 0.72;
+  opacity: 0.84;
   transform: translate3d(0, 0, 0);
   transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.constellation-pod-anchor[data-frozen="true"] .constellation-pod-cue,
+.constellation-pod-anchor[data-focus-state="focused"] .constellation-pod-cue,
 .constellation-pod-card:focus-visible .constellation-pod-cue {
   opacity: 1;
   transform: translate3d(3px, 0, 0);
+}
+
+/* Floating Bottom Scatter & Pause HUD Dock Inside Aurora Stage */
+.constellation-hud-dock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 9999px;
+  background: rgba(11, 16, 40, 0.80);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 14px 36px rgba(2, 6, 23, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.constellation-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0.38rem 0.95rem;
+  border-radius: 9999px;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  color: #F8FAFC;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease;
+}
+
+.constellation-hud-btn:hover {
+  background: rgba(255, 138, 210, 0.24);
+  border-color: #FF8AD2;
+  color: #FFFFFF;
+  transform: translate3d(0, -1px, 0);
+}
+
+.constellation-hud-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, #FF8AD2, #A78BFA);
+  border-color: #FFD6EE;
+  color: #090D1D;
 }
 
 /* Mobile Gentle Levitation Cluster (< md screens) */
@@ -2607,14 +2825,24 @@ html.motion-on .constellation-mobile-pod {
 
 .dark .spotlight-modal-card {
   background: #0B1226;
+  border-color: var(--pod-ribbon, var(--rose));
   box-shadow:
     0 32px 72px rgba(2, 4, 14, 0.78),
     0 0 42px var(--pod-glow, rgba(255, 138, 210, 0.28));
 }
 
+.dark .spotlight-modal-card.pod-tone-backend { --pod-accent: #FF9ED6; }
+.dark .spotlight-modal-card.pod-tone-ml { --pod-accent: #7CC0FF; }
+.dark .spotlight-modal-card.pod-tone-nlp { --pod-accent: #C4B5FD; }
+.dark .spotlight-modal-card.pod-tone-data { --pod-accent: #5EEAD4; }
+
 @media (prefers-reduced-motion: reduce) {
+  .constellation-stage,
+  .constellation-aurora-blob-a,
+  .constellation-aurora-blob-b,
   .constellation-pod-anchor,
   .constellation-pod-card,
+  .pod-chamfer-shell,
   .constellation-mobile-pod,
   .additional-sliding-pill,
   .spotlight-modal-card {
