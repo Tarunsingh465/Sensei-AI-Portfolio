@@ -2,8 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PROJECT_VISUALS } from '../data/projectVisuals';
 import type { ArchiveGroup, FeaturedProject } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import {
+  AdditionalProjectsConstellation,
+  type AdditionalProjectItem,
+} from './AdditionalProjectsConstellation';
 import { HeroChapterHeader } from './ChapterMarker';
-import { CursorGlow } from './CursorGlow';
 
 interface ProjectsSectionProps {
   featuredProjects: FeaturedProject[];
@@ -90,32 +93,43 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
 }) => {
   const [selectedGroup, setSelectedGroup] = useState<'all' | ArchiveGroup['id']>('all');
   const [query, setQuery] = useState('');
-  const [expandedArchive, setExpandedArchive] = useState<string[]>([]);
 
-  // Trigger lively cascading spring entrance whenever Archive enters viewport
-  const archiveListRef = useRef<HTMLDivElement | null>(null);
-  const [archiveEntered, setArchiveEntered] = useState(false);
+  // Animated sliding pill measurement across the enlarged 15px frosted filter dock
+  const dockRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pillRect, setPillRect] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    ready: boolean;
+  }>({ x: 0, y: 0, w: 0, h: 0, ready: false });
 
   useEffect(() => {
-    const el = archiveListRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setArchiveEntered(true);
-      return;
+    const syncPill = () => {
+      const btn = tabRefs.current[selectedGroup];
+      if (!btn) return;
+      setPillRect({
+        x: btn.offsetLeft,
+        y: btn.offsetTop,
+        w: btn.offsetWidth,
+        h: btn.offsetHeight,
+        ready: true,
+      });
+    };
+
+    syncPill();
+    window.addEventListener('resize', syncPill);
+    const fontsPromise =
+      typeof document !== 'undefined' && 'fonts' in document
+        ? (document as Document & { fonts?: FontFaceSet }).fonts?.ready
+        : undefined;
+    if (fontsPromise) {
+      fontsPromise.then(syncPill).catch(() => {});
     }
-    const obs = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setArchiveEntered(true);
-            obs.disconnect();
-          }
-        }
-      },
-      { threshold: 0.06 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
+
+    return () => window.removeEventListener('resize', syncPill);
+  }, [selectedGroup]);
 
   // Active expanded panel index in the Horizontal Kinetic Photo Gallery
   const projectCount = featuredProjects.length;
@@ -134,7 +148,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     [archiveGroups]
   );
 
-  const visibleArchiveProjects = useMemo(() => {
+  const visibleArchiveProjects: AdditionalProjectItem[] = useMemo(() => {
     const q = query.trim().toLowerCase();
     return archiveGroups
       .filter((g) => selectedGroup === 'all' || g.id === selectedGroup)
@@ -152,18 +166,6 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       )
       .sort((a, b) => Number(a.number) - Number(b.number));
   }, [archiveGroups, selectedGroup, query]);
-
-  const toggleArchiveItem = (
-    num: string,
-    e?: React.MouseEvent<HTMLElement>
-  ) => {
-    if (e) {
-      triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
-    }
-    setExpandedArchive((prev) =>
-      prev.includes(num) ? prev.filter((x) => x !== num) : [...prev, num]
-    );
-  };
 
   const handleOpenProject = (
     project: FeaturedProject,
@@ -549,7 +551,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         </div>
       </section>
 
-      {/* 03. Additional Projects (06–17) — Floating Aurora Slats & Portal-Flip Index */}
+      {/* 03. Additional Projects (06–17) — Zero-Gravity Floating Constellation & Spotlight Modal */}
       <section
         id="project-archive"
         className="additional-projects-plane studio-sec"
@@ -572,14 +574,29 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               </em>
             </h2>
 
-            {/* Same-Line Unified Command Toolbar: Filters Left · Dedicated Search Block Right */}
-            <div className="mt-6 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+            {/* Enlarged 15px Sliding Frosted Filter Tabs (Left) + Inline 15px Search Input (Right) */}
+            <div className="mt-6 flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
               <div
+                ref={dockRef}
                 className="additional-filter-dock"
                 role="group"
                 aria-label="Filter additional projects"
               >
+                <span
+                  aria-hidden="true"
+                  className="additional-sliding-pill"
+                  style={{
+                    transform: `translate3d(${pillRect.x}px, ${pillRect.y}px, 0)`,
+                    width: `${pillRect.w}px`,
+                    height: `${pillRect.h}px`,
+                    opacity: pillRect.ready ? 1 : 0,
+                  }}
+                />
+
                 <button
+                  ref={(el) => {
+                    tabRefs.current.all = el;
+                  }}
                   type="button"
                   aria-pressed={selectedGroup === 'all'}
                   onClick={(e) => {
@@ -593,6 +610,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 {archiveGroups.map((g) => (
                   <button
                     key={g.id}
+                    ref={(el) => {
+                      tabRefs.current[g.id] = el;
+                    }}
                     type="button"
                     aria-pressed={selectedGroup === g.id}
                     onClick={(e) => {
@@ -609,7 +629,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5 xl:shrink-0">
                 {(query || selectedGroup !== 'all') && (
                   <button
                     type="button"
@@ -618,13 +638,13 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       setQuery('');
                       setSelectedGroup('all');
                     }}
-                    className="additional-filter-btn min-h-[44px] border-[var(--rose)]/45 text-[var(--rose)]"
+                    className="additional-filter-btn rounded-xl border border-[var(--rose)]/45 bg-[var(--surface-elevated)] text-[var(--rose)]"
                   >
-                    Reset filters
+                    Reset
                   </button>
                 )}
 
-                <div className="additional-search-shell h-11 w-full sm:w-80 lg:w-64 xl:w-72">
+                <div className="additional-search-shell w-full sm:w-80 xl:w-72">
                   <label htmlFor="archive-search" className="sr-only">
                     Search additional projects
                   </label>
@@ -634,7 +654,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2"
-                    className="ml-3.5 h-4 w-4 shrink-0 text-[var(--ink-muted)]"
+                    className="ml-3.5 h-4.5 w-4.5 shrink-0 text-[var(--ink-muted)]"
                   >
                     <circle cx="11" cy="11" r="7" />
                     <path d="m20 20-3.5-3.5" strokeLinecap="round" />
@@ -644,15 +664,15 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Filter FastAPI, BERT, Power BI..."
-                    className="h-full w-full bg-transparent pr-4 pl-2.5 font-ui text-sm font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+                    placeholder="Search FastAPI, BERT, Power BI..."
+                    className="h-full w-full bg-transparent py-2.5 pr-4 pl-2.5 font-ui text-[15px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
             {visibleArchiveProjects.length === 0 ? (
-              <div className="aurora-slat slat-tone-backend mt-8 py-12 text-center">
+              <div className="constellation-stage mt-6 py-16 text-center">
                 <p className="t-lead text-[var(--ink)]">
                   No additional projects match that search.
                 </p>
@@ -663,132 +683,13 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     setQuery('');
                     setSelectedGroup('all');
                   }}
-                  className="additional-filter-btn mt-4"
+                  className="additional-filter-btn mt-4 rounded-xl border border-[var(--rose)]/45 bg-[var(--surface-elevated)] text-[var(--rose)]"
                 >
                   Show all 12 projects
                 </button>
               </div>
             ) : (
-              <div ref={archiveListRef} className="mt-6">
-                {/* Larger Contrasted Column Header Strip (Desktop) */}
-                <div className="additional-header-strip hidden grid-cols-12 items-center gap-4 px-5 py-3.5 font-mono-num text-[13px] font-extrabold tracking-[0.15em] uppercase lg:grid">
-                  <span className="col-span-1">No.</span>
-                  <span className="col-span-5">Project &amp; Scope</span>
-                  <span className="col-span-3">Core Stack</span>
-                  <span className="col-span-3 text-right">Actions</span>
-                </div>
-
-                {/* Floating Kinetic Aurora Slats with Portal-Flip Controls */}
-                <div
-                  key={`${selectedGroup}-${archiveEntered ? 'in' : 'wait'}`}
-                  className="mt-3.5 space-y-3"
-                >
-                  {visibleArchiveProjects.map((proj, rowIdx) => {
-                    const isOpen = expandedArchive.includes(proj.number);
-                    const toneClass = `slat-tone-${proj.groupId}`;
-                    return (
-                      <CursorGlow
-                        key={proj.number}
-                        radius={340}
-                        role="button"
-                        tabIndex={0}
-                        aria-expanded={isOpen}
-                        data-open={isOpen ? 'true' : 'false'}
-                        onClick={(e) => toggleArchiveItem(proj.number, e)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            toggleArchiveItem(proj.number);
-                          }
-                        }}
-                        style={
-                          {
-                            '--row-index': rowIdx,
-                            '--orb-delay': `${(rowIdx % 6) * 0.5}s`,
-                          } as React.CSSProperties
-                        }
-                        className={`aurora-slat ${toneClass} group cursor-pointer ${
-                          archiveEntered ? 'archive-cascade-row' : ''
-                        }`}
-                      >
-                        <div className="relative z-10 px-4 py-4 sm:px-5 sm:py-5">
-                          <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-12 lg:gap-4">
-                            <div className="flex items-center justify-between lg:col-span-1">
-                              <span className="slat-index-orb">
-                                {proj.number}
-                              </span>
-                              <span className="font-mono-num text-[11px] font-semibold text-[var(--ink-muted)] lg:hidden">
-                                {proj.stack.slice(0, 2).join(' · ')}
-                              </span>
-                            </div>
-
-                            <div className="lg:col-span-5">
-                              <p
-                                className="font-mono-num text-[11px] font-bold tracking-[0.12em] uppercase"
-                                style={{ color: 'var(--slat-accent)' }}
-                              >
-                                {proj.groupLabel
-                                  .replace(' Projects', '')
-                                  .replace(' & Exploratory Data Analysis', '')}
-                              </p>
-                              <h3 className="font-display mt-0.5 text-[1.14rem] leading-snug font-semibold tracking-[-0.015em] text-[var(--ink)] transition-colors group-hover:text-[var(--slat-accent)]">
-                                {proj.title}
-                              </h3>
-                              <p className="t-micro mt-1 text-[var(--ink-muted)]">
-                                {proj.summary}
-                              </p>
-                            </div>
-
-                            <div className="hidden lg:col-span-3 lg:block">
-                              <p className="font-mono-num text-xs leading-relaxed font-medium text-[var(--ink-muted)]">
-                                {proj.stack.slice(0, 4).join(' · ')}
-                              </p>
-                            </div>
-
-                            <div className="flex items-center justify-start pt-1 lg:col-span-3 lg:justify-end lg:pt-0">
-                              <span aria-hidden="true" className="btn-portal-flip">
-                                <span className="portal-flip-window">
-                                  <span className="portal-flip-face">
-                                    {isOpen ? 'Close' : 'Details'}
-                                  </span>
-                                  <span className="portal-flip-face">
-                                    {isOpen ? 'Collapse' : 'Inspect'}
-                                  </span>
-                                </span>
-                                <span className="portal-flip-glyph font-mono-num">
-                                  {isOpen ? '−' : '+'}
-                                </span>
-                              </span>
-                            </div>
-                          </div>
-
-                          {isOpen && (
-                            <div className="pixel-reveal mt-4 border-t shoji-rule pt-4 lg:ml-[8.333%]">
-                              <ul className="grid grid-cols-1 gap-2.5 text-[15px] text-[var(--ink)] md:grid-cols-2 md:gap-x-8">
-                                {proj.bullets.map((pt, idx) => (
-                                  <li key={idx} className="flex gap-2.5 leading-relaxed">
-                                    <span
-                                      aria-hidden="true"
-                                      className="font-mono-num pt-1 text-xs font-bold"
-                                      style={{ color: 'var(--slat-accent)' }}
-                                    >
-                                      0{idx + 1}
-                                    </span>
-                                    <span>{pt}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                              <p className="font-mono-num mt-3.5 text-xs text-[var(--ink-muted)]">
-                                Full stack: {proj.stack.join(' · ')}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      </CursorGlow>
-                    );
-                  })}
-                </div>
-              </div>
+              <AdditionalProjectsConstellation projects={visibleArchiveProjects} />
             )}
           </div>
         </div>
