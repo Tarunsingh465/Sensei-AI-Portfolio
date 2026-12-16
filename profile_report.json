@@ -290,7 +290,7 @@
       "label": "Machine Learning Projects",
       "projects": [
         {
-          "number": "06",
+          "number": "07",
           "title": "Customer Churn Prediction",
           "summary": "Supervised churn modeling focused on class-imbalance handling and precision-recall trade-offs.",
           "bullets": [
@@ -301,7 +301,7 @@
           "stack": ["Python", "Scikit-learn", "Classification", "Feature Engineering"]
         },
         {
-          "number": "07",
+          "number": "08",
           "title": "Flight Price Prediction",
           "summary": "Random Forest regression on 10,683 airline records achieving 0.872 R² on held-out test data.",
           "bullets": [
@@ -312,7 +312,7 @@
           "stack": ["Random Forest", "Regression", "Scikit-learn", "Pandas"]
         },
         {
-          "number": "08",
+          "number": "09",
           "title": "House Price Prediction",
           "summary": "End-to-end tabular regression workflow benchmarking property valuation error metrics.",
           "bullets": [
@@ -323,7 +323,7 @@
           "stack": ["Python", "Regression", "Scikit-learn", "EDA"]
         },
         {
-          "number": "09",
+          "number": "10",
           "title": "ML-Based Network Intrusion Detection System",
           "summary": "Classical Random Forest baseline on CIC-IDS2017 for multi-class network traffic classification.",
           "bullets": [
@@ -334,7 +334,7 @@
           "stack": ["CICIDS2017", "Random Forest", "Scikit-learn", "Network Security"]
         },
         {
-          "number": "10",
+          "number": "11",
           "title": "Industrial-RUL",
           "summary": "Multivariate sensor degradation modeling for remaining equipment cycle estimation.",
           "bullets": [
@@ -351,7 +351,7 @@
       "label": "NLP & Transformer Projects",
       "projects": [
         {
-          "number": "11",
+          "number": "12",
           "title": "BERT-Based Text Analysis",
           "summary": "Contextual transformer embeddings for semantic similarity and text classification.",
           "bullets": [
@@ -362,7 +362,7 @@
           "stack": ["BERT", "Transformers", "Hugging Face", "PyTorch"]
         },
         {
-          "number": "12",
+          "number": "13",
           "title": "NLP Text Analysis / Movie Review Analysis",
           "summary": "Classical text preprocessing, vectorization, and sentiment modeling pipeline.",
           "bullets": [
@@ -379,7 +379,7 @@
       "label": "Data Science & Exploratory Data Analysis",
       "projects": [
         {
-          "number": "13",
+          "number": "14",
           "title": "Red Wine Quality Analysis",
           "summary": "Distributional analysis, correlation mapping, and physicochemical quality exploration.",
           "bullets": [
@@ -390,7 +390,7 @@
           "stack": ["Pandas", "NumPy", "SciPy", "Matplotlib", "Seaborn"]
         },
         {
-          "number": "14",
+          "number": "15",
           "title": "Google Play Store App Data Analysis",
           "summary": "Catalog cleaning and category-level analysis of ratings, installs, and pricing tiers.",
           "bullets": [
@@ -401,7 +401,7 @@
           "stack": ["EDA", "Pandas", "Data Cleaning", "Seaborn"]
         },
         {
-          "number": "15",
+          "number": "16",
           "title": "Chocolate Sales Analysis",
           "summary": "Transaction-level revenue analytics, segment comparisons, and Power BI reporting.",
           "bullets": [
@@ -418,7 +418,7 @@
       "label": "Backend & Other Engineering Projects",
       "projects": [
         {
-          "number": "16",
+          "number": "06",
           "title": "AIRA — Aviation Intelligence & Flight Monitoring Platform",
           "summary": "Asynchronous FastAPI service pairing PostgreSQL persistence with Redis query caching.",
           "bullets": [
@@ -426,8 +426,7 @@
             "Layered Redis caching over PostgreSQL to keep recurring flight-status queries fast.",
             "Defined strict Pydantic request and response schemas for clean API contracts."
           ],
-          "stack": ["FastAPI", "Redis", "PostgreSQL", "Pydantic", "Python"],
-          "githubUrl": "https://github.com/Tarunsingh465"
+          "stack": ["FastAPI", "Redis", "PostgreSQL", "Pydantic", "Python"]
         },
         {
           "number": "17",
@@ -438,8 +437,7 @@
             "Enforced relational schema constraints and server-side input checks for data integrity.",
             "Organized backend logic with modular OOP Python structure for straightforward maintenance."
           ],
-          "stack": ["Python", "SQL", "CRUD", "Backend"],
-          "githubUrl": "https://github.com/Tarunsingh465"
+          "stack": ["Python", "SQL", "CRUD", "Backend"]
         }
       ]
     }
