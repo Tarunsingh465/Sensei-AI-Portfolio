@@ -117,9 +117,6 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                 <span className="font-mono-num text-xs font-extrabold text-[var(--rose)]">
                   {showEnhancedPortrait ? 'ENHANCED PORTRAIT' : 'SAKURA PIXEL MODE'}
                 </span>
-                <span className="font-mono-num text-xs font-bold text-[var(--ink-muted)]">
-                  Hover / Click
-                </span>
               </div>
 
               {/* Interactive Square Portrait Stage */}
@@ -189,15 +186,6 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                     }`}
                   />
                 )}
-
-                {/* Subtle Bottom Interaction Hint Bar */}
-                <div className="pointer-events-none absolute right-2 bottom-2 left-2 rounded-lg border border-[#0A0A0A] bg-[#0A0A0A]/85 px-2.5 py-1 text-center font-mono-num text-[11px] font-bold text-[#FF9AD5]">
-                  {portraitLocked
-                    ? 'Click to return to Pixel Art'
-                    : showEnhancedPortrait
-                      ? 'Click to lock Enhanced View'
-                      : 'Interact to reveal portrait'}
-                </div>
               </button>
 
               {/* Explicit Toggle Button + Pixel Palette Controls */}

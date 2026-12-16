@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { CertificationItem, ExperienceItem, ProfileMeta } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
-import { InlineChapterStamp, VerticalChapterRail } from './ChapterMarker';
+import { HeroChapterHeader } from './ChapterMarker';
 import { CursorGlow } from './CursorGlow';
 
 interface ExperienceSectionProps {
@@ -67,31 +67,24 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
       className="studio-sec border-b shoji-rule bg-[var(--canvas)]"
     >
       <div className="studio-wrap">
-        <div className="flex items-stretch gap-8 xl:gap-10">
-          <VerticalChapterRail
+        <div className="min-w-0 flex-1">
+          {/* Bold Horizontal 04 JOURNEY Chapter Header */}
+          <HeroChapterHeader
             english="JOURNEY"
             kanji="歴"
             number="04"
             meaning="History"
+            className="mb-5 sm:mb-6"
           />
 
-          <div className="min-w-0 flex-1">
-            {/* Editorial Header Row */}
-            <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-              <div>
-                <InlineChapterStamp
-                  english="JOURNEY"
-                  kanji="歴"
-                  number="04"
-                  meaning="History"
-                />
-                <h2 className="t-h2 mt-2.5 text-[var(--ink)]">
-                  Engineering Roles, Internships &amp;{' '}
-                  <em className="font-editorial-italic text-[var(--rose)]">
-                    B.Tech
-                  </em>
-                </h2>
-              </div>
+          {/* Editorial Header Row */}
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <h2 className="t-h1 text-[var(--ink)]">
+              Engineering Roles, Internships &amp;{' '}
+              <em className="font-editorial-italic text-[var(--rose)]">
+                B.Tech
+              </em>
+            </h2>
 
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
@@ -361,7 +354,6 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                 })}
               </div>
             </div>
-          </div>
         </div>
       </div>
     </section>

@@ -1,27 +1,71 @@
 import React, { useMemo, useState } from 'react';
 import type { SkillCategory, SkillTier } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
-import { InlineChapterStamp, VerticalChapterRail } from './ChapterMarker';
-import { CursorGlow } from './CursorGlow';
+import { HeroChapterHeader } from './ChapterMarker';
 
 interface TieredSkillsSectionProps {
   skillTiers: SkillTier[];
 }
 
 type TierFilter = 'all' | 'primary' | 'foundation' | 'supporting';
+type CardVariant = 'glass' | 'lacquer' | 'origami';
 
-const CATEGORY_THEMES: Record<
-  string,
-  { accent: string; glow: string; waveHex: string }
-> = {
-  'ai-ml': { accent: 'var(--rose)', glow: 'rgba(255, 154, 213, 0.14)', waveHex: '#FF9AD5' },
-  'deep-learning': { accent: 'var(--blue)', glow: 'rgba(96, 165, 250, 0.14)', waveHex: '#60A5FA' },
-  'genai-nlp': { accent: 'var(--violet)', glow: 'rgba(167, 139, 250, 0.14)', waveHex: '#A78BFA' },
-  'data-science': { accent: 'var(--teal)', glow: 'rgba(52, 211, 153, 0.14)', waveHex: '#34D399' },
-  'math-stats': { accent: 'var(--rose)', glow: 'rgba(255, 154, 213, 0.14)', waveHex: '#FF9AD5' },
-  optimization: { accent: 'var(--teal)', glow: 'rgba(52, 211, 153, 0.14)', waveHex: '#34D399' },
-  'computer-vision': { accent: 'var(--blue)', glow: 'rgba(96, 165, 250, 0.14)', waveHex: '#60A5FA' },
-  'ai-infra': { accent: 'var(--kintsugi)', glow: 'rgba(244, 200, 106, 0.15)', waveHex: '#F4C86A' },
+interface DomainVisualConfig {
+  variant: CardVariant;
+  toneClass: string;
+  waveHex: string;
+  emblemAccent: string;
+}
+
+const DOMAIN_CONFIG: Record<string, DomainVisualConfig> = {
+  'ai-ml': {
+    variant: 'glass',
+    toneClass: 'skill-tone-1',
+    waveHex: '#FF8AD2',
+    emblemAccent: 'var(--sk-accent)',
+  },
+  'deep-learning': {
+    variant: 'lacquer',
+    toneClass: 'skill-tone-2',
+    waveHex: '#60A5FA',
+    emblemAccent: 'var(--sk-accent)',
+  },
+  'genai-nlp': {
+    variant: 'glass',
+    toneClass: 'skill-tone-3',
+    waveHex: '#A78BFA',
+    emblemAccent: 'var(--sk-accent)',
+  },
+  'data-science': {
+    variant: 'lacquer',
+    toneClass: 'skill-tone-4',
+    waveHex: '#34D399',
+    emblemAccent: 'var(--sk-accent)',
+  },
+  'math-stats': {
+    variant: 'origami',
+    toneClass: 'skill-tone-5',
+    waveHex: '#FB7185',
+    emblemAccent: 'var(--sk-accent)',
+  },
+  optimization: {
+    variant: 'origami',
+    toneClass: 'skill-tone-6',
+    waveHex: '#2DD4BF',
+    emblemAccent: 'var(--sk-accent)',
+  },
+  'computer-vision': {
+    variant: 'lacquer',
+    toneClass: 'skill-tone-7',
+    waveHex: '#38BDF8',
+    emblemAccent: 'var(--sk-accent)',
+  },
+  'ai-infra': {
+    variant: 'glass',
+    toneClass: 'skill-tone-8',
+    waveHex: '#F5C76B',
+    emblemAccent: 'var(--sk-accent)',
+  },
 };
 
 // Crisp 10x10 Pixel-Art AI & Data Science Domain Emblems
@@ -150,25 +194,218 @@ const PixelDomainEmblem: React.FC<{ id: string; accent: string }> = ({ id, accen
   );
 };
 
+interface SkillCardProps {
+  cat: SkillCategory;
+  index: number;
+  isOpen: boolean;
+  onToggle: (id: string, waveHex: string, e: React.MouseEvent<HTMLButtonElement>) => void;
+}
+
+const renderPreviewHighlights = (cat: SkillCategory): string => {
+  const toolsGroup =
+    cat.groups.find(
+      (g) =>
+        g.heading.toLowerCase().includes('tool') ||
+        g.heading.toLowerCase().includes('framework') ||
+        g.heading.toLowerCase().includes('librar') ||
+        g.heading.toLowerCase().includes('backend')
+    ) ?? cat.groups[0];
+  return (toolsGroup?.items ?? []).slice(0, 4).join(' · ');
+};
+
+const SkillDomainCard: React.FC<SkillCardProps> = ({
+  cat,
+  index,
+  isOpen,
+  onToggle,
+}) => {
+  const cfg = DOMAIN_CONFIG[cat.id] ?? {
+    variant: 'glass' as CardVariant,
+    toneClass: 'skill-tone-1',
+    waveHex: '#FF8AD2',
+    emblemAccent: 'var(--sk-accent)',
+  };
+
+  const totalItems = cat.groups.reduce((sum, g) => sum + g.items.length, 0);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--gx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--gy', `${e.clientY - rect.top}px`);
+  };
+
+  const innerContent = (
+    <div className="relative z-10 p-5 sm:p-6">
+      {/* Living Bioluminescent Ambient Breathing Core */}
+      <span
+        aria-hidden="true"
+        className="living-bio-core -top-12 -right-10 h-44 w-44"
+        style={{ '--bio-delay': `${(index * 0.8).toFixed(2)}s` } as React.CSSProperties}
+      />
+
+      <button
+        type="button"
+        onClick={(e) => onToggle(cat.id, cfg.waveHex, e)}
+        aria-expanded={isOpen}
+        aria-controls={`skill-panel-${cat.id}`}
+        className="group relative z-10 flex w-full items-start justify-between gap-4 text-left"
+      >
+        <div className="flex items-start gap-4">
+          <div
+            className="emblem-alive flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border transition-transform duration-300 group-hover:scale-110"
+            style={{
+              '--emblem-delay': `${(index * 0.65).toFixed(2)}s`,
+              backgroundColor: 'var(--sk-badge-bg)',
+              borderColor: 'var(--sk-border)',
+            } as React.CSSProperties}
+          >
+            <PixelDomainEmblem id={cat.id} accent={cfg.emblemAccent} />
+          </div>
+
+          <div className="min-w-0">
+            <p
+              className="font-mono-num text-xs font-extrabold tracking-[0.13em] uppercase"
+              style={{ color: 'var(--sk-accent)' }}
+            >
+              {cat.number} · {cat.badge} · {totalItems} skills
+            </p>
+            <h4 className="t-lead mt-1.5 text-[var(--ink)] transition-colors">
+              {cat.title}
+            </h4>
+            <p className="t-micro mt-2 text-[var(--ink-muted)]">
+              {renderPreviewHighlights(cat)}
+            </p>
+          </div>
+        </div>
+
+        <span
+          aria-hidden="true"
+          className={`shape-chamfer font-mono-num inline-flex h-10 w-10 shrink-0 items-center justify-center border text-lg font-extrabold transition-all duration-300 ${
+            isOpen ? 'rotate-180 scale-105' : 'group-hover:scale-110'
+          }`}
+          style={{
+            backgroundColor: isOpen ? 'var(--sk-accent)' : 'var(--sk-badge-bg)',
+            borderColor: 'var(--sk-border)',
+            color: isOpen ? 'var(--canvas)' : 'var(--sk-accent)',
+          }}
+        >
+          {isOpen ? '−' : '+'}
+        </span>
+      </button>
+
+      {isOpen && (
+        <div
+          id={`skill-panel-${cat.id}`}
+          className="pixel-reveal relative z-10 mt-5 space-y-4 border-t pt-5"
+          style={{ borderColor: 'var(--sk-border)' }}
+        >
+          {cat.studyDisclaimer && (
+            <p
+              className="border-b pb-3.5 text-sm leading-relaxed text-[var(--ink)] italic"
+              style={{ borderColor: 'var(--shoji-hairline)' }}
+            >
+              <span
+                className="font-semibold not-italic"
+                style={{ color: 'var(--sk-accent)' }}
+              >
+                Scope Note:{' '}
+              </span>
+              {cat.studyDisclaimer}
+            </p>
+          )}
+
+          {cat.groups.map((grp) => (
+            <div
+              key={grp.heading}
+              className="border-b pb-3.5 last:border-b-0 last:pb-0"
+              style={{ borderColor: 'var(--shoji-hairline)' }}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p
+                  className="font-mono-num text-xs font-extrabold tracking-wider uppercase"
+                  style={{ color: 'var(--sk-accent)' }}
+                >
+                  {grp.heading}
+                </p>
+                {grp.studyOnly && (
+                  <span
+                    className="font-mono-num text-[11px] font-bold uppercase"
+                    style={{ color: 'var(--sk-accent)' }}
+                  >
+                    Area of Mathematical Study
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {grp.items.map((item) => (
+                  <span
+                    key={item}
+                    className="rounded-lg border px-2.5 py-1 text-xs font-semibold text-[var(--ink)] transition-transform duration-200 hover:-translate-y-0.5"
+                    style={{
+                      backgroundColor: 'var(--sk-badge-bg)',
+                      borderColor: 'var(--sk-border)',
+                    }}
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  if (cfg.variant === 'lacquer') {
+    return (
+      <div
+        onPointerMove={handlePointerMove}
+        className={`skill-spring-card ${cfg.toneClass}`}
+      >
+        <div className="skill-lacquer-shell" data-open={isOpen ? 'true' : 'false'}>
+          <div className="skill-lacquer-inner">{innerContent}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (cfg.variant === 'origami') {
+    return (
+      <div
+        onPointerMove={handlePointerMove}
+        data-open={isOpen ? 'true' : 'false'}
+        className={`skill-spring-card skill-card-origami ${cfg.toneClass}`}
+      >
+        <span aria-hidden="true" className="skill-origami-flap" />
+        {innerContent}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      onPointerMove={handlePointerMove}
+      data-open={isOpen ? 'true' : 'false'}
+      className={`skill-spring-card skill-card-glass ${cfg.toneClass}`}
+    >
+      <span aria-hidden="true" className="skill-luminous-ring" />
+      {innerContent}
+    </div>
+  );
+};
+
 export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
   skillTiers,
 }) => {
   const [tierFilter, setTierFilter] = useState<TierFilter>('all');
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const visibleTiers = useMemo(() => {
     if (tierFilter === 'all') return skillTiers;
     return skillTiers.filter((t) => t.id === tierFilter);
   }, [skillTiers, tierFilter]);
-
-  const visibleCategoryIds = useMemo(
-    () => visibleTiers.flatMap((t) => t.categories.map((c) => c.id)),
-    [visibleTiers]
-  );
-
-  const allExpanded =
-    visibleCategoryIds.length > 0 &&
-    visibleCategoryIds.every((id) => expandedIds.includes(id));
 
   const toggleCategory = (
     id: string,
@@ -176,235 +413,127 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
     triggerNeuronWaveFromEvent(e, 'widget', waveHex);
-    setExpandedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
-
-  const toggleAll = (e: React.MouseEvent<HTMLButtonElement>) => {
-    triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
-    setExpandedIds(allExpanded ? [] : visibleCategoryIds);
-  };
-
-  const renderPreviewHighlights = (cat: SkillCategory): string => {
-    const toolsGroup =
-      cat.groups.find(
-        (g) =>
-          g.heading.toLowerCase().includes('tool') ||
-          g.heading.toLowerCase().includes('framework') ||
-          g.heading.toLowerCase().includes('librar') ||
-          g.heading.toLowerCase().includes('backend')
-      ) ?? cat.groups[0];
-    return (toolsGroup?.items ?? []).slice(0, 4).join(' · ');
+    setExpandedId((prev) => (prev === id ? null : id));
   };
 
   return (
     <section
       id="skills"
-      className="studio-sec border-b shoji-rule bg-[var(--surface)]"
+      className="skills-stage-plane studio-sec relative overflow-hidden"
     >
-      <div className="studio-wrap">
-        <div className="flex items-stretch gap-8 xl:gap-10">
-          {/* Desktop Vertical English → Kanji Margin Rail */}
-          <VerticalChapterRail
+      <div className="studio-wrap relative z-10">
+        <div className="min-w-0 flex-1">
+          {/* Consistent Bold Horizontal 01 SKILLS Header (Matches 00 PROFILE) */}
+          <HeroChapterHeader
             english="SKILLS"
             kanji="技"
             number="01"
             meaning="Craft"
+            className="mb-5 sm:mb-6"
           />
 
-          <div className="min-w-0 flex-1">
-            {/* Editorial Section Header + Hairline Tier Filter */}
-            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-              <div>
-                <InlineChapterStamp
-                  english="SKILLS"
-                  kanji="技"
-                  number="01"
-                  meaning="Craft"
-                />
-                <h2 className="t-h2 mt-2.5 text-[var(--ink)]">
-                  AI, Data Science &amp;{' '}
-                  <em className="font-editorial-italic text-[var(--rose)]">
-                    Mathematical Toolkit
-                  </em>
-                </h2>
-              </div>
+          {/* Display Title (.t-h1 Matching Hero) + Tier Filter Controls */}
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <h2 className="t-h1 text-[var(--ink)]">
+              AI, Data Science &amp;{' '}
+              <em className="font-editorial-italic text-[var(--rose)]">
+                Mathematical Toolkit
+              </em>
+            </h2>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <div
-                  className="filter-tab-bar"
-                  role="group"
-                  aria-label="Filter skill tiers"
-                >
-                  {(
-                    [
-                      { id: 'all', label: 'All (8)' },
-                      { id: 'primary', label: 'Primary (4)' },
-                      { id: 'foundation', label: 'Foundation (2)' },
-                      { id: 'supporting', label: 'Supporting (2)' },
-                    ] as { id: TierFilter; label: string }[]
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      aria-pressed={tierFilter === tab.id}
-                      onClick={(e) => {
-                        triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
-                        setTierFilter(tab.id);
-                      }}
-                      className="filter-tab-btn shape-chamfer"
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={toggleAll}
-                  className="btn-frosted-accent shape-chamfer btn-shimmer-sweep"
-                >
-                  {allExpanded ? 'Collapse all −' : 'Expand all +'}
-                </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <div
+                className="filter-tab-bar"
+                role="group"
+                aria-label="Filter skill tiers"
+              >
+                {(
+                  [
+                    { id: 'all', label: 'All (8)' },
+                    { id: 'primary', label: 'Primary (4)' },
+                    { id: 'foundation', label: 'Foundation (2)' },
+                    { id: 'supporting', label: 'Supporting (2)' },
+                  ] as { id: TierFilter; label: string }[]
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={tierFilter === tab.id}
+                    onClick={(e) => {
+                      triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+                      setTierFilter(tab.id);
+                      setExpandedId(null);
+                    }}
+                    className="filter-tab-btn shape-chamfer"
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             </div>
+          </div>
 
-            {/* Open Shoji Hairline Architectural Matrix (Replaces 8 Identical Boxes) */}
-            <div className="mt-11 space-y-12">
-              {visibleTiers.map((tier) => (
+          {/* Independent Two-Track Column Architecture: Expanding 1 Skill Never Moves or Stretches Siblings */}
+          <div className="mt-10 space-y-12">
+            {visibleTiers.map((tier, tierIdx) => {
+              const leftCats = tier.categories.filter((_, idx) => idx % 2 === 0);
+              const rightCats = tier.categories.filter((_, idx) => idx % 2 === 1);
+              const baseOffset = tierIdx * 3;
+
+              return (
                 <div key={tier.id}>
-                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="h-2 w-2 rotate-45 bg-[var(--rose)]"
-                      />
-                      <h3 className="font-display text-lg font-semibold tracking-[-0.015em] text-[var(--ink)] sm:text-xl">
-                        {tier.tierLabel}
-                      </h3>
-                    </div>
-                    <span className="font-mono-num text-xs text-[var(--ink-muted)]">
-                      Click any partition to inspect detailed stack
-                    </span>
+                  <div className="mb-5 flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="h-2.5 w-2.5 rotate-45 bg-[var(--rose)] shadow-[0_0_10px_var(--sakura)]"
+                    />
+                    <h3 className="font-display text-xl font-semibold tracking-[-0.015em] text-[var(--ink)] sm:text-2xl">
+                      {tier.tierLabel}
+                    </h3>
                   </div>
 
-                  {/* Intersecting 1px Shoji Partition Grid */}
-                  <div className="grid grid-cols-1 border-t border-b shoji-rule md:grid-cols-2">
-                    {tier.categories.map((cat, idx) => {
-                      const theme = CATEGORY_THEMES[cat.id] ?? {
-                        accent: 'var(--rose)',
-                        glow: 'rgba(255, 154, 213, 0.14)',
-                        waveHex: '#FF9AD5',
-                      };
-                      const isOpen = expandedIds.includes(cat.id);
-                      const totalItems = cat.groups.reduce(
-                        (sum, g) => sum + g.items.length,
-                        0
-                      );
-                      const isRightCol = idx % 2 === 1;
-                      const isSecondRowOrLater = idx >= 2;
+                  {/* Mobile / Small Screens: Natural Sequential Vertical Stack */}
+                  <div className="flex flex-col gap-5 md:hidden">
+                    {tier.categories.map((cat, idx) => (
+                      <SkillDomainCard
+                        key={cat.id}
+                        cat={cat}
+                        index={baseOffset + idx}
+                        isOpen={expandedId === cat.id}
+                        onToggle={toggleCategory}
+                      />
+                    ))}
+                  </div>
 
-                      return (
-                        <CursorGlow
+                  {/* Tablet & Desktop: Independent Left & Right Vertical Flex Columns (Zero Cross-Column Stretch) */}
+                  <div className="hidden items-start gap-6 md:flex">
+                    <div className="flex min-w-0 flex-1 flex-col gap-6">
+                      {leftCats.map((cat, colIdx) => (
+                        <SkillDomainCard
                           key={cat.id}
-                          glowColor={theme.glow}
-                          radius={340}
-                          className={`transition-colors duration-300 ${
-                            isRightCol ? 'md:border-l shoji-rule' : ''
-                          } ${
-                            idx > 0 ? 'border-t shoji-rule' : ''
-                          } ${
-                            !isSecondRowOrLater && isRightCol ? 'md:border-t-0' : ''
-                          } ${
-                            isOpen
-                              ? 'bg-[var(--sodium-soft)]/75'
-                              : 'bg-transparent hover:bg-[var(--sodium-soft)]/35'
-                          }`}
-                        >
-                          <div className="relative z-10 p-5 sm:p-7">
-                            <button
-                              type="button"
-                              onClick={(e) => toggleCategory(cat.id, theme.waveHex, e)}
-                              aria-expanded={isOpen}
-                              className="group flex w-full items-start justify-between gap-4 text-left"
-                            >
-                              <div className="flex items-start gap-4">
-                                <div
-                                  className="emblem-alive pt-0.5 transition-transform duration-300 group-hover:scale-110"
-                                  style={{ '--emblem-delay': `${(idx * 0.65).toFixed(2)}s` } as React.CSSProperties}
-                                >
-                                  <PixelDomainEmblem id={cat.id} accent={theme.accent} />
-                                </div>
-                                <div>
-                                  <p className="font-mono-num text-xs font-bold tracking-[0.12em] uppercase" style={{ color: theme.accent }}>
-                                    {cat.number} · {cat.badge} · {totalItems} skills
-                                  </p>
-                                  <h4 className="t-lead mt-1.5 text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
-                                    {cat.title}
-                                  </h4>
-                                  <p className="t-micro mt-2 text-[var(--ink-muted)]">
-                                    {renderPreviewHighlights(cat)}
-                                  </p>
-                                </div>
-                              </div>
+                          cat={cat}
+                          index={baseOffset + colIdx * 2}
+                          isOpen={expandedId === cat.id}
+                          onToggle={toggleCategory}
+                        />
+                      ))}
+                    </div>
 
-                              <span
-                                aria-hidden="true"
-                                className={`shape-chamfer font-mono-num inline-flex h-9 w-9 shrink-0 items-center justify-center text-lg font-bold transition-all duration-300 ${
-                                  isOpen
-                                    ? 'rotate-180 bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)] shadow-[0_4px_14px_var(--btn-glass-glow)]'
-                                    : 'bg-[var(--btn-glass-bg)] text-[var(--ink)] ring-1 ring-[var(--btn-glass-border)] group-hover:bg-[var(--btn-glass-hover-bg)] group-hover:text-[var(--rose)]'
-                                }`}
-                              >
-                                {isOpen ? '−' : '+'}
-                              </span>
-                            </button>
-
-                            {isOpen && (
-                              <div className="pixel-reveal mt-5 space-y-4 border-t shoji-rule pt-5">
-                                {cat.studyDisclaimer && (
-                                  <p className="border-b shoji-rule pb-3.5 text-sm leading-relaxed text-[var(--ink)] italic">
-                                    <span className="font-semibold not-italic text-[var(--rose)]">
-                                      Scope Note:{' '}
-                                    </span>
-                                    {cat.studyDisclaimer}
-                                  </p>
-                                )}
-
-                                {cat.groups.map((grp) => (
-                                  <div
-                                    key={grp.heading}
-                                    className="border-b shoji-rule pb-3.5 last:border-b-0 last:pb-0"
-                                  >
-                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                      <p
-                                        className="font-mono-num text-xs font-bold tracking-wider uppercase"
-                                        style={{ color: theme.accent }}
-                                      >
-                                        {grp.heading}
-                                      </p>
-                                      {grp.studyOnly && (
-                                        <span className="text-xs font-semibold text-[var(--rose)]">
-                                          Area of Mathematical Study
-                                        </span>
-                                      )}
-                                    </div>
-                                    <p className="t-small mt-1.5 text-[var(--ink)]">
-                                      {grp.items.join(' · ')}
-                                    </p>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </CursorGlow>
-                      );
-                    })}
+                    <div className="flex min-w-0 flex-1 flex-col gap-6">
+                      {rightCats.map((cat, colIdx) => (
+                        <SkillDomainCard
+                          key={cat.id}
+                          cat={cat}
+                          index={baseOffset + colIdx * 2 + 1}
+                          isOpen={expandedId === cat.id}
+                          onToggle={toggleCategory}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
       </div>

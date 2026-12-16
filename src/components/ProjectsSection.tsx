@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PROJECT_VISUALS } from '../data/projectVisuals';
 import type { ArchiveGroup, FeaturedProject } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
-import { InlineChapterStamp, VerticalChapterRail } from './ChapterMarker';
+import { HeroChapterHeader } from './ChapterMarker';
 import { CursorGlow } from './CursorGlow';
 
 interface ProjectsSectionProps {
@@ -184,41 +184,34 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         className="border-b shoji-rule bg-[var(--canvas)] pt-[var(--sec-pad)] pb-12"
       >
         <div className="studio-wrap">
-          <div className="flex items-stretch gap-6 xl:gap-10">
-            <VerticalChapterRail
+          <div className="min-w-0 flex-1">
+            {/* Bold Horizontal 02 SYSTEMS Chapter Header */}
+            <HeroChapterHeader
               english="SYSTEMS"
               kanji="作"
               number="02"
               meaning="Works"
+              className="mb-5 sm:mb-6"
             />
 
-            <div className="min-w-0 flex-1">
-              {/* Section Heading + Lacquer Capsule GitHub Action */}
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                <div>
-                  <InlineChapterStamp
-                    english="SYSTEMS"
-                    kanji="作"
-                    number="02"
-                    meaning="Works"
-                  />
-                  <h2 className="t-h2 mt-2 text-[var(--ink)]">
-                    AI, Machine Learning &amp;{' '}
-                    <em className="font-editorial-italic text-[var(--rose)]">
-                      Engineering Highlights
-                    </em>
-                  </h2>
-                </div>
+            {/* Section Heading + Lacquer Capsule GitHub Action */}
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <h2 className="t-h1 text-[var(--ink)]">
+                AI, Machine Learning &amp;{' '}
+                <em className="font-editorial-italic text-[var(--rose)]">
+                  Engineering Highlights
+                </em>
+              </h2>
 
-                <a
-                  href={githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-frosted shape-capsule self-start sm:self-auto"
-                >
-                  All Repositories on GitHub ↗
-                </a>
-              </div>
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-frosted shape-capsule shrink-0 self-start sm:self-auto"
+              >
+                All Repositories on GitHub ↗
+              </a>
+            </div>
 
               {/* Tight Sticky Scroll Runway — Zero Dead Gap Above the Deck Bar */}
               <div
@@ -261,9 +254,6 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                           </button>
                         );
                       })}
-                      <span className="ml-2 hidden text-xs font-medium text-[var(--ink-muted)] md:inline">
-                        Scroll to glide through all 5 builds
-                      </span>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -501,7 +491,6 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 </div>
               </div>
             </div>
-          </div>
         </div>
       </section>
 
@@ -511,33 +500,23 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         className="studio-sec border-b shoji-rule bg-[var(--surface)]"
       >
         <div className="studio-wrap">
-          <div className="flex items-stretch gap-6 xl:gap-10">
-            <VerticalChapterRail
+          <div className="min-w-0 flex-1">
+            {/* Bold Horizontal 03 ARCHIVE Chapter Header */}
+            <HeroChapterHeader
               english="ARCHIVE"
               kanji="録"
               number="03"
               meaning="Record"
+              className="mb-5 sm:mb-6"
             />
 
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-                <div>
-                  <InlineChapterStamp
-                    english="ARCHIVE"
-                    kanji="録"
-                    number="03"
-                    meaning="Record"
-                  />
-                  <h2 className="t-h2 mt-2.5 text-[var(--ink)]">
-                    12 Additional ML, NLP, Data &amp;{' '}
-                    <em className="font-editorial-italic text-[var(--rose)]">
-                      Backend Builds
-                    </em>
-                  </h2>
-                  <p className="t-micro mt-1.5 text-[var(--ink-muted)]">
-                    Click anywhere on any project row to expand its architecture highlights and full stack.
-                  </p>
-                </div>
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+              <h2 className="t-h1 text-[var(--ink)]">
+                12 Additional ML, NLP, Data &amp;{' '}
+                <em className="font-editorial-italic text-[var(--rose)]">
+                  Backend Builds
+                </em>
+              </h2>
 
                 {/* High-Contrast Frosted Search Input */}
                 <div className="w-full sm:w-80">
@@ -738,7 +717,6 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   </div>
                 </div>
               )}
-            </div>
           </div>
         </div>
       </section>

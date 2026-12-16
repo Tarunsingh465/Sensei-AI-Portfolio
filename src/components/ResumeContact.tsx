@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ProfileMeta } from '../types/profile';
 import { triggerNeuronWave } from '../utils/neuronWave';
-import { InlineChapterStamp, VerticalChapterRail } from './ChapterMarker';
+import { HeroChapterHeader } from './ChapterMarker';
 import { CursorGlow } from './CursorGlow';
 
 interface ResumeContactProps {
@@ -252,29 +252,24 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
   return (
     <section id="contact" className="studio-sec bg-[var(--canvas)]">
       <div className="studio-wrap">
-        <div className="flex items-stretch gap-8 xl:gap-10">
-          <VerticalChapterRail
+        <div className="min-w-0 flex-1">
+          {/* Bold Horizontal 06 CONNECT Chapter Header */}
+          <HeroChapterHeader
             english="CONNECT"
             kanji="縁"
             number="06"
             meaning="Bond"
+            className="mb-5 sm:mb-6"
           />
 
-          <div className="min-w-0 flex-1">
-            <div>
-              <InlineChapterStamp
-                english="CONNECT"
-                kanji="縁"
-                number="06"
-                meaning="Bond"
-              />
-              <h2 className="t-h2 mt-2.5 text-[var(--ink)]">
-                Download Resume or Start a{' '}
-                <em className="font-editorial-italic text-[var(--rose)]">
-                  Conversation
-                </em>
-              </h2>
-            </div>
+          <div>
+            <h2 className="t-h1 text-[var(--ink)]">
+              Download Resume or Start a{' '}
+              <em className="font-editorial-italic text-[var(--rose)]">
+                Conversation
+              </em>
+            </h2>
+          </div>
 
             {/* Asymmetric Ink & Paper Dossier Split (Replaces 3 Identical Stacked Rectangles) */}
             <div className="mt-10 grid grid-cols-1 gap-10 border-t shoji-rule pt-9 lg:grid-cols-12 lg:gap-0">
@@ -633,7 +628,6 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({ meta }) => {
               </CursorGlow>
             </div>
           </div>
-        </div>
       </div>
     </section>
   );

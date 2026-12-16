@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ResearchInterest } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
-import { InlineChapterStamp, VerticalChapterRail } from './ChapterMarker';
+import { HeroChapterHeader } from './ChapterMarker';
 import { CursorGlow } from './CursorGlow';
 
 interface ResearchInterestsSectionProps {
@@ -143,30 +143,23 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
       className="studio-sec border-b shoji-rule bg-[var(--surface)]"
     >
       <div className="studio-wrap">
-        <div className="flex items-stretch gap-8 xl:gap-10">
-          <VerticalChapterRail
+        <div className="min-w-0 flex-1">
+          {/* Bold Horizontal 05 INQUIRY Chapter Header */}
+          <HeroChapterHeader
             english="INQUIRY"
             kanji="研"
             number="05"
             meaning="Study"
+            className="mb-5 sm:mb-6"
           />
 
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-              <div>
-                <InlineChapterStamp
-                  english="INQUIRY"
-                  kanji="研"
-                  number="05"
-                  meaning="Study"
-                />
-                <h2 className="t-h2 mt-2.5 text-[var(--ink)]">
-                  Undergraduate Research &amp;{' '}
-                  <em className="font-editorial-italic text-[var(--rose)]">
-                    Independent Study
-                  </em>
-                </h2>
-              </div>
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+            <h2 className="t-h1 text-[var(--ink)]">
+              Undergraduate Research &amp;{' '}
+              <em className="font-editorial-italic text-[var(--rose)]">
+                Independent Study
+              </em>
+            </h2>
 
               <button
                 type="button"
@@ -294,7 +287,6 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
               })}
             </div>
           </div>
-        </div>
       </div>
     </section>
   );

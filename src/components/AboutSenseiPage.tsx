@@ -119,9 +119,6 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
               <span className="font-mono-num text-xs font-extrabold text-[var(--rose)]">
                 {showEnhancedPortrait ? 'ENHANCED PORTRAIT' : 'SAKURA PIXEL MODE'}
               </span>
-              <span className="font-mono-num text-xs font-bold text-[var(--ink-muted)]">
-                Hover / Tap
-              </span>
             </div>
 
             <button
@@ -184,14 +181,6 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
                   }`}
                 />
               )}
-
-              <div className="pointer-events-none absolute right-2 bottom-2 left-2 rounded-lg border border-[#0A0A0A] bg-[#0A0A0A]/85 px-2.5 py-1.5 text-center font-mono-num text-[11px] font-bold text-[#FF9AD5]">
-                {portraitLocked
-                  ? 'Tap to return to Pixel Art'
-                  : showEnhancedPortrait
-                    ? 'Tap to lock Studio Portrait'
-                    : 'Tap to reveal Studio Portrait'}
-              </div>
             </button>
 
             <div className="mt-4 flex w-full flex-col gap-2.5">

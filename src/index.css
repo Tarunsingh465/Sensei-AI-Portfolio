@@ -1563,3 +1563,445 @@ html.motion-on .btn-alive-nudge {
   animation: buttonSpringNudge 5.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
   animation-delay: var(--nudge-delay, 0s);
 }
+
+/* ==========================================================================
+   01 SKILLS — DISTINGUISHED SECTION BACKDROP & 3 BLENDED ARCHITECTURAL STYLES
+   ========================================================================== */
+.skills-stage-plane {
+  background:
+    radial-gradient(ellipse 62% 48% at 14% 16%, rgba(184, 37, 122, 0.085) 0%, transparent 64%),
+    radial-gradient(ellipse 58% 48% at 88% 24%, rgba(29, 78, 216, 0.075) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 52% at 52% 90%, rgba(15, 118, 110, 0.07) 0%, transparent 64%),
+    linear-gradient(180deg, #F6EEF4 0%, #EFE8F6 52%, #F3ECF4 100%);
+  border-top: 1.5px solid rgba(184, 37, 122, 0.16);
+  border-bottom: 1.5px solid rgba(109, 40, 217, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.dark .skills-stage-plane {
+  background:
+    radial-gradient(ellipse 60% 44% at 15% 18%, rgba(255, 138, 210, 0.11) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 44% at 86% 24%, rgba(96, 165, 250, 0.10) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 48% at 48% 88%, rgba(52, 211, 153, 0.085) 0%, transparent 62%),
+    linear-gradient(180deg, #0C1226 0%, #111834 52%, #0A1022 100%);
+  border-top: 1.5px solid rgba(255, 138, 210, 0.22);
+  border-bottom: 1.5px solid rgba(96, 165, 250, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 214, 255, 0.08),
+    inset 0 -1px 0 rgba(255, 138, 210, 0.08);
+}
+
+/* 8 Distinct Per-Domain Color Palettes (Light & Dark) */
+.skill-tone-1 {
+  --sk-bg: linear-gradient(145deg, rgba(255, 240, 248, 0.92), rgba(252, 224, 240, 0.84));
+  --sk-bg-open: linear-gradient(145deg, rgba(255, 234, 246, 0.98), rgba(250, 212, 234, 0.94));
+  --sk-border: rgba(184, 37, 122, 0.44);
+  --sk-rim: linear-gradient(135deg, #D63384, #F472B6, #B8257A);
+  --sk-accent: #9D1763;
+  --sk-aura: rgba(244, 114, 182, 0.24);
+  --sk-badge-bg: rgba(184, 37, 122, 0.12);
+  --sk-ring: rgba(214, 51, 132, 0.65);
+  --sk-shadow: rgba(184, 37, 122, 0.16);
+}
+.dark .skill-tone-1 {
+  --sk-bg: linear-gradient(145deg, rgba(56, 20, 48, 0.82), rgba(34, 16, 42, 0.88));
+  --sk-bg-open: linear-gradient(145deg, rgba(72, 24, 62, 0.92), rgba(44, 18, 54, 0.94));
+  --sk-border: rgba(255, 138, 210, 0.52);
+  --sk-rim: linear-gradient(135deg, #FF8AD2, #F472B6, #C084FC);
+  --sk-accent: #FFA6DD;
+  --sk-aura: rgba(255, 138, 210, 0.24);
+  --sk-badge-bg: rgba(255, 138, 210, 0.16);
+  --sk-ring: rgba(255, 154, 213, 0.85);
+  --sk-shadow: rgba(255, 138, 210, 0.22);
+}
+
+.skill-tone-2 {
+  --sk-bg: linear-gradient(148deg, #EEF5FF 0%, #DCEBFF 100%);
+  --sk-bg-open: linear-gradient(148deg, #E5F0FF 0%, #CFE3FF 100%);
+  --sk-border: rgba(29, 78, 216, 0.46);
+  --sk-rim: linear-gradient(135deg, #1D4ED8, #60A5FA, #2563EB);
+  --sk-accent: #1E40AF;
+  --sk-aura: rgba(59, 130, 246, 0.22);
+  --sk-badge-bg: rgba(29, 78, 216, 0.12);
+  --sk-ring: rgba(37, 99, 235, 0.72);
+  --sk-shadow: rgba(29, 78, 216, 0.18);
+}
+.dark .skill-tone-2 {
+  --sk-bg: linear-gradient(148deg, #0F1E3D 0%, #15294F 100%);
+  --sk-bg-open: linear-gradient(148deg, #142750 0%, #1B3466 100%);
+  --sk-border: rgba(96, 165, 250, 0.58);
+  --sk-rim: linear-gradient(135deg, #60A5FA, #38BDF8, #818CF8);
+  --sk-accent: #7CC0FF;
+  --sk-aura: rgba(96, 165, 250, 0.24);
+  --sk-badge-bg: rgba(96, 165, 250, 0.16);
+  --sk-ring: rgba(96, 165, 250, 0.86);
+  --sk-shadow: rgba(59, 130, 246, 0.24);
+}
+
+.skill-tone-3 {
+  --sk-bg: linear-gradient(145deg, rgba(244, 239, 255, 0.92), rgba(232, 221, 255, 0.84));
+  --sk-bg-open: linear-gradient(145deg, rgba(239, 231, 255, 0.98), rgba(221, 206, 255, 0.94));
+  --sk-border: rgba(109, 40, 217, 0.44);
+  --sk-rim: linear-gradient(135deg, #7C3AED, #A78BFA, #6D28D9);
+  --sk-accent: #5B21B6;
+  --sk-aura: rgba(139, 92, 246, 0.22);
+  --sk-badge-bg: rgba(109, 40, 217, 0.12);
+  --sk-ring: rgba(124, 58, 237, 0.72);
+  --sk-shadow: rgba(109, 40, 217, 0.16);
+}
+.dark .skill-tone-3 {
+  --sk-bg: linear-gradient(145deg, rgba(38, 26, 72, 0.84), rgba(24, 19, 52, 0.90));
+  --sk-bg-open: linear-gradient(145deg, rgba(48, 33, 90, 0.94), rgba(32, 24, 68, 0.96));
+  --sk-border: rgba(167, 139, 250, 0.56);
+  --sk-rim: linear-gradient(135deg, #A78BFA, #C084FC, #F472B6);
+  --sk-accent: #C4B5FD;
+  --sk-aura: rgba(167, 139, 250, 0.25);
+  --sk-badge-bg: rgba(167, 139, 250, 0.16);
+  --sk-ring: rgba(167, 139, 250, 0.88);
+  --sk-shadow: rgba(139, 92, 246, 0.24);
+}
+
+.skill-tone-4 {
+  --sk-bg: linear-gradient(148deg, #EAFBF6 0%, #D2F4EA 100%);
+  --sk-bg-open: linear-gradient(148deg, #E1F8F1 0%, #BFECE0 100%);
+  --sk-border: rgba(15, 118, 110, 0.46);
+  --sk-rim: linear-gradient(135deg, #0D9488, #34D399, #0F766E);
+  --sk-accent: #0F766E;
+  --sk-aura: rgba(20, 184, 166, 0.22);
+  --sk-badge-bg: rgba(15, 118, 110, 0.12);
+  --sk-ring: rgba(13, 148, 136, 0.72);
+  --sk-shadow: rgba(15, 118, 110, 0.18);
+}
+.dark .skill-tone-4 {
+  --sk-bg: linear-gradient(148deg, #0D292B 0%, #123638 100%);
+  --sk-bg-open: linear-gradient(148deg, #113538 0%, #164446 100%);
+  --sk-border: rgba(52, 211, 153, 0.56);
+  --sk-rim: linear-gradient(135deg, #34D399, #2DD4BF, #60A5FA);
+  --sk-accent: #5EEAD4;
+  --sk-aura: rgba(52, 211, 153, 0.24);
+  --sk-badge-bg: rgba(52, 211, 153, 0.16);
+  --sk-ring: rgba(52, 211, 153, 0.86);
+  --sk-shadow: rgba(16, 185, 129, 0.22);
+}
+
+.skill-tone-5 {
+  --sk-bg: linear-gradient(145deg, #FFF1F3 0%, #FFE0E6 100%);
+  --sk-bg-open: linear-gradient(145deg, #FFE8EC 0%, #FFD1DB 100%);
+  --sk-border: rgba(190, 18, 60, 0.44);
+  --sk-rim: linear-gradient(135deg, #E11D48, #FB7185, #BE123C);
+  --sk-accent: #9F1239;
+  --sk-aura: rgba(244, 63, 94, 0.22);
+  --sk-badge-bg: rgba(190, 18, 60, 0.11);
+  --sk-ring: rgba(225, 29, 72, 0.70);
+  --sk-shadow: rgba(190, 18, 60, 0.16);
+}
+.dark .skill-tone-5 {
+  --sk-bg: linear-gradient(145deg, #2D1528 0%, #3E1A32 100%);
+  --sk-bg-open: linear-gradient(145deg, #3B1A33 0%, #4E203F 100%);
+  --sk-border: rgba(251, 113, 133, 0.56);
+  --sk-rim: linear-gradient(135deg, #FB7185, #FF8AD2, #F472B6);
+  --sk-accent: #FDA4AF;
+  --sk-aura: rgba(251, 113, 133, 0.24);
+  --sk-badge-bg: rgba(251, 113, 133, 0.16);
+  --sk-ring: rgba(251, 113, 133, 0.86);
+  --sk-shadow: rgba(244, 63, 94, 0.24);
+}
+
+.skill-tone-6 {
+  --sk-bg: linear-gradient(145deg, #ECFDF5 0%, #D4F7E6 100%);
+  --sk-bg-open: linear-gradient(145deg, #E2FBEB 0%, #C2F2DA 100%);
+  --sk-border: rgba(4, 120, 87, 0.44);
+  --sk-rim: linear-gradient(135deg, #059669, #34D399, #047857);
+  --sk-accent: #065F46;
+  --sk-aura: rgba(16, 185, 129, 0.22);
+  --sk-badge-bg: rgba(4, 120, 87, 0.11);
+  --sk-ring: rgba(5, 150, 105, 0.70);
+  --sk-shadow: rgba(4, 120, 87, 0.16);
+}
+.dark .skill-tone-6 {
+  --sk-bg: linear-gradient(145deg, #0E2622 0%, #14362E 100%);
+  --sk-bg-open: linear-gradient(145deg, #12312B 0%, #1A453B 100%);
+  --sk-border: rgba(45, 212, 191, 0.54);
+  --sk-rim: linear-gradient(135deg, #2DD4BF, #34D399, #A7F3D0);
+  --sk-accent: #6EE7B7;
+  --sk-aura: rgba(45, 212, 191, 0.24);
+  --sk-badge-bg: rgba(45, 212, 191, 0.16);
+  --sk-ring: rgba(45, 212, 191, 0.86);
+  --sk-shadow: rgba(20, 184, 166, 0.22);
+}
+
+.skill-tone-7 {
+  --sk-bg: linear-gradient(148deg, #EAF6FF 0%, #D4ECFF 100%);
+  --sk-bg-open: linear-gradient(148deg, #E0F1FF 0%, #C2E4FF 100%);
+  --sk-border: rgba(3, 105, 161, 0.46);
+  --sk-rim: linear-gradient(135deg, #0284C7, #38BDF8, #0369A1);
+  --sk-accent: #075985;
+  --sk-aura: rgba(14, 165, 233, 0.22);
+  --sk-badge-bg: rgba(3, 105, 161, 0.12);
+  --sk-ring: rgba(2, 132, 199, 0.72);
+  --sk-shadow: rgba(3, 105, 161, 0.18);
+}
+.dark .skill-tone-7 {
+  --sk-bg: linear-gradient(148deg, #0D2136 0%, #122E4B 100%);
+  --sk-bg-open: linear-gradient(148deg, #112C48 0%, #173B60 100%);
+  --sk-border: rgba(56, 189, 248, 0.56);
+  --sk-rim: linear-gradient(135deg, #38BDF8, #60A5FA, #2DD4BF);
+  --sk-accent: #7DD3FC;
+  --sk-aura: rgba(56, 189, 248, 0.24);
+  --sk-badge-bg: rgba(56, 189, 248, 0.16);
+  --sk-ring: rgba(56, 189, 248, 0.86);
+  --sk-shadow: rgba(14, 165, 233, 0.24);
+}
+
+.skill-tone-8 {
+  --sk-bg: linear-gradient(145deg, rgba(255, 248, 232, 0.94), rgba(254, 234, 195, 0.86));
+  --sk-bg-open: linear-gradient(145deg, rgba(255, 243, 218, 0.98), rgba(253, 224, 172, 0.94));
+  --sk-border: rgba(180, 83, 9, 0.44);
+  --sk-rim: linear-gradient(135deg, #D97706, #F59E0B, #B45309);
+  --sk-accent: #92400E;
+  --sk-aura: rgba(245, 158, 11, 0.22);
+  --sk-badge-bg: rgba(180, 83, 9, 0.12);
+  --sk-ring: rgba(217, 119, 6, 0.72);
+  --sk-shadow: rgba(180, 83, 9, 0.16);
+}
+.dark .skill-tone-8 {
+  --sk-bg: linear-gradient(145deg, rgba(46, 33, 18, 0.84), rgba(32, 22, 16, 0.90));
+  --sk-bg-open: linear-gradient(145deg, rgba(60, 42, 22, 0.94), rgba(40, 27, 18, 0.96));
+  --sk-border: rgba(245, 199, 107, 0.56);
+  --sk-rim: linear-gradient(135deg, #F5C76B, #FBBF24, #FF8AD2);
+  --sk-accent: #FDE68A;
+  --sk-aura: rgba(245, 199, 107, 0.24);
+  --sk-badge-bg: rgba(245, 199, 107, 0.16);
+  --sk-ring: rgba(245, 199, 107, 0.88);
+  --sk-shadow: rgba(245, 158, 11, 0.24);
+}
+
+/* Shared Spring Overshoot Card Physics */
+.skill-spring-card {
+  --gx: 50%;
+  --gy: 50%;
+  --hover-active: 0;
+  transition:
+    transform 340ms cubic-bezier(0.175, 0.885, 0.32, 1.275),
+    filter 280ms ease;
+}
+
+.skill-spring-card:hover {
+  --hover-active: 1;
+  transform: translate3d(0, -4px, 0) scale(1.008);
+}
+
+.skill-spring-card:active {
+  transform: translate3d(0, -1px, 0) scale(0.992);
+}
+
+/* Style 1: Multi-Tint Frosted Glass Tile + Pointer-Reactive Luminous Perimeter Ring */
+.skill-card-glass {
+  position: relative;
+  border-radius: 20px;
+  border: 1.5px solid var(--sk-border);
+  background: var(--sk-bg);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  box-shadow:
+    0 12px 28px -10px var(--sk-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  overflow: hidden;
+}
+
+.dark .skill-card-glass {
+  box-shadow:
+    0 16px 36px -12px rgba(2, 6, 23, 0.65),
+    0 0 26px -8px var(--sk-aura),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.skill-card-glass[data-open="true"] {
+  background: var(--sk-bg-open);
+  box-shadow:
+    0 20px 44px -12px var(--sk-shadow),
+    0 0 34px -6px var(--sk-aura),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.dark .skill-card-glass[data-open="true"] {
+  box-shadow:
+    0 22px 46px -10px rgba(2, 6, 23, 0.78),
+    0 0 38px -4px var(--sk-aura),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.skill-luminous-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    220px circle at var(--gx) var(--gy),
+    var(--sk-ring),
+    transparent 74%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: calc(0.25 + var(--hover-active) * 0.75);
+  transition: opacity 260ms ease;
+}
+
+/* Style 2: Chamfered Japanese Lacquer Plate with Sharp Colored Perimeter Rim */
+.skill-lacquer-shell {
+  position: relative;
+  padding: 2px;
+  background: var(--sk-rim);
+  clip-path: polygon(
+    16px 0%,
+    calc(100% - 16px) 0%,
+    100% 16px,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    16px 100%,
+    0% calc(100% - 16px),
+    0% 16px
+  );
+  filter: drop-shadow(0 10px 20px var(--sk-shadow));
+  transition: filter 280ms ease;
+}
+
+.skill-spring-card:hover .skill-lacquer-shell,
+.skill-lacquer-shell[data-open="true"] {
+  filter: drop-shadow(0 14px 28px var(--sk-shadow));
+}
+
+.skill-lacquer-inner {
+  position: relative;
+  overflow: hidden;
+  background: var(--sk-bg);
+  clip-path: polygon(
+    15px 0%,
+    calc(100% - 15px) 0%,
+    100% 15px,
+    100% calc(100% - 15px),
+    calc(100% - 15px) 100%,
+    15px 100%,
+    0% calc(100% - 15px),
+    0% 15px
+  );
+}
+
+.skill-lacquer-shell[data-open="true"] .skill-lacquer-inner {
+  background: var(--sk-bg-open);
+}
+
+.skill-lacquer-inner::after {
+  content: "";
+  position: absolute;
+  inset: 0 24px auto 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+  pointer-events: none;
+}
+
+.dark .skill-lacquer-inner::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+}
+
+/* Style 3: Sculpted Origami-Corner Card with Folded Corner Flap & Soft Inner Aura */
+.skill-card-origami {
+  position: relative;
+  border-radius: 18px 2px 18px 18px;
+  border: 1.5px solid var(--sk-border);
+  background: var(--sk-bg);
+  clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%);
+  box-shadow:
+    0 12px 26px -10px var(--sk-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  overflow: hidden;
+}
+
+.dark .skill-card-origami {
+  box-shadow:
+    0 16px 34px -10px rgba(2, 6, 23, 0.68),
+    0 0 24px -8px var(--sk-aura),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.skill-card-origami[data-open="true"] {
+  background: var(--sk-bg-open);
+  box-shadow:
+    0 18px 38px -10px var(--sk-shadow),
+    0 0 34px -6px var(--sk-aura);
+}
+
+.skill-origami-flap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 34px;
+  height: 34px;
+  background: var(--sk-rim);
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+  box-shadow: -3px 3px 8px rgba(15, 23, 42, 0.18);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.dark .skill-origami-flap {
+  box-shadow: -3px 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* Living Bioluminescent Breathing Core (GPU transform + opacity only) */
+@keyframes livingBioBreathe {
+  0%, 100% {
+    opacity: 0.48;
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translate3d(0, -3px, 0) scale(1.08);
+  }
+}
+
+.living-bio-core {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--sk-aura) 0%, transparent 70%);
+  z-index: 0;
+  opacity: 0.45;
+  will-change: transform, opacity;
+}
+
+html.motion-on .living-bio-core {
+  animation: livingBioBreathe 6.5s ease-in-out infinite;
+  animation-delay: var(--bio-delay, 0s);
+}
+
+html.motion-on .skill-spring-card:hover .living-bio-core {
+  animation-duration: 2.6s;
+}
+
+/* Subtle Living Breath Across Site Interactive Tabs & Luminous Controls */
+@keyframes bioButtonBreath {
+  0%, 100% {
+    box-shadow: 0 3px 12px var(--btn-glass-glow);
+  }
+  50% {
+    box-shadow: 0 5px 20px var(--btn-glass-glow), 0 0 14px rgba(255, 138, 210, 0.22);
+  }
+}
+
+html.motion-on .filter-tab-btn[aria-pressed="true"],
+html.motion-on .btn-frosted-accent,
+html.motion-on .btn-gold-glow {
+  animation: bioButtonBreath 4.8s ease-in-out infinite;
+}
+

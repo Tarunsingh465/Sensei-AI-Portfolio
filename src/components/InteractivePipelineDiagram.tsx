@@ -42,7 +42,7 @@ export const InteractivePipelineDiagram: React.FC<InteractivePipelineDiagramProp
           </p>
         </div>
         <span className="font-mono-num text-xs font-bold text-[var(--ink-muted)]">
-          Click any stage to inspect ({activeIdx + 1}/{stages.length})
+          Stage 0{activeIdx + 1} / 0{stages.length}
         </span>
       </div>
 
