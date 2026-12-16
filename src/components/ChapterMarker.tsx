@@ -202,9 +202,9 @@ export const HeroChapterHeader: React.FC<ChapterMarkerProps> = ({
           }`}
         />
 
-        <span className="relative inline-flex min-w-[116px] items-center sm:min-w-[138px]">
+        <span className="inline-grid items-center">
           <span
-            className={`font-mono-num text-base font-extrabold tracking-[0.24em] text-[var(--ink)] uppercase transition-all duration-300 ease-out sm:text-lg ${
+            className={`font-mono-num col-start-1 row-start-1 text-base font-extrabold tracking-[0.22em] whitespace-nowrap text-[var(--ink)] uppercase transition-all duration-300 ease-out sm:text-lg ${
               revealed
                 ? '-translate-y-1.5 opacity-0'
                 : 'translate-y-0 opacity-100'
@@ -214,7 +214,7 @@ export const HeroChapterHeader: React.FC<ChapterMarkerProps> = ({
           </span>
           <span
             aria-hidden={!revealed}
-            className={`font-display absolute left-0 inline-flex items-center gap-2 text-lg leading-none font-semibold whitespace-nowrap text-[var(--rose)] transition-all duration-300 ease-out sm:text-xl ${
+            className={`font-display col-start-1 row-start-1 inline-flex items-center gap-2 text-lg leading-none font-semibold whitespace-nowrap text-[var(--rose)] transition-all duration-300 ease-out sm:text-xl ${
               revealed
                 ? 'translate-y-0 opacity-100 drop-shadow-[0_0_12px_rgba(255,138,210,0.45)]'
                 : 'translate-y-2 opacity-0'

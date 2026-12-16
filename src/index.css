@@ -2005,3 +2005,266 @@ html.motion-on .btn-gold-glow {
   animation: bioButtonBreath 4.8s ease-in-out infinite;
 }
 
+/* ==========================================================================
+   02 FEATURED PROJECTS — KINETIC PHOTO GALLERY & MAGNETIC SLIDING BUTTONS
+   ========================================================================== */
+.featured-gallery-plane {
+  background:
+    radial-gradient(ellipse 56% 44% at 85% 18%, rgba(184, 37, 122, 0.06) 0%, transparent 64%),
+    radial-gradient(ellipse 48% 44% at 12% 84%, rgba(29, 78, 216, 0.05) 0%, transparent 64%),
+    linear-gradient(180deg, #F6F2ED 0%, #F1ECE6 52%, #F5F0EB 100%);
+  border-bottom: 1.5px solid rgba(20, 18, 24, 0.14);
+}
+
+.dark .featured-gallery-plane {
+  background:
+    radial-gradient(ellipse 58% 48% at 84% 18%, rgba(255, 138, 210, 0.075) 0%, transparent 64%),
+    radial-gradient(ellipse 52% 46% at 15% 84%, rgba(56, 189, 248, 0.065) 0%, transparent 64%),
+    linear-gradient(180deg, #070B16 0%, #091020 55%, #070C18 100%);
+  border-bottom: 1.5px solid rgba(148, 184, 235, 0.20);
+}
+
+/* Per-project crisp gallery accent colors */
+.proj-accent-tyrion { --gal-accent: #FF8AD2; --gal-glow: rgba(255, 138, 210, 0.28); }
+.proj-accent-turbofan { --gal-accent: #60A5FA; --gal-glow: rgba(96, 165, 250, 0.28); }
+.proj-accent-guardian { --gal-accent: #A78BFA; --gal-glow: rgba(167, 139, 250, 0.28); }
+.proj-accent-barracuda { --gal-accent: #38BDF8; --gal-glow: rgba(56, 189, 248, 0.28); }
+.proj-accent-thoraxlens { --gal-accent: #34D399; --gal-glow: rgba(52, 211, 153, 0.28); }
+
+/* Horizontal Flex-Accordion Museum Gallery Frame */
+.gallery-accordion-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(20, 18, 24, 0.16);
+  background: #090D18;
+  flex: 0.72 1 0%;
+  min-width: 0;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(10, 14, 26, 0.10);
+  transition:
+    flex 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms ease,
+    box-shadow 420ms ease,
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: flex;
+}
+
+.dark .gallery-accordion-panel {
+  border-color: rgba(148, 184, 235, 0.20);
+  box-shadow: 0 14px 30px rgba(2, 6, 18, 0.45);
+}
+
+.gallery-accordion-panel:hover:not([data-active="true"]) {
+  flex: 0.88 1 0%;
+  border-color: var(--gal-accent);
+  transform: translate3d(0, -3px, 0);
+}
+
+.gallery-accordion-panel[data-active="true"] {
+  flex: 3.75 1 0%;
+  cursor: default;
+  border-color: var(--gal-accent);
+  box-shadow:
+    0 24px 48px rgba(4, 7, 18, 0.32),
+    0 0 0 1px var(--gal-accent),
+    0 12px 32px var(--gal-glow);
+}
+
+.gallery-panel-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.09);
+  filter: blur(3.5px) saturate(0.55) contrast(0.96) brightness(0.60);
+  transition:
+    transform 760ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, filter;
+}
+
+.gallery-accordion-panel[data-active="true"] .gallery-panel-photo {
+  transform: scale(1.03);
+  filter: blur(2.2px) saturate(1.02) contrast(1.02) brightness(0.76);
+}
+
+/* Compressed Vertical Spine Typography */
+.gallery-vertical-title {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+/* Smooth Content Reveal Inside Expanded Frame */
+.gallery-expanded-content {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  pointer-events: none;
+  transition:
+    opacity 320ms ease,
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gallery-accordion-panel[data-active="true"] .gallery-expanded-content {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  transition-delay: 140ms;
+}
+
+.gallery-collapsed-spine {
+  opacity: 1;
+  transition: opacity 200ms ease;
+}
+
+.gallery-accordion-panel[data-active="true"] .gallery-collapsed-spine {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Mobile & Tablet Gallery Cards */
+.gallery-mobile-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(20, 18, 24, 0.16);
+  background: #090D18;
+  transition: border-color 280ms ease, box-shadow 340ms ease;
+}
+
+.dark .gallery-mobile-card {
+  border-color: rgba(148, 184, 235, 0.22);
+}
+
+.gallery-mobile-card[data-active="true"] {
+  border-color: var(--gal-accent);
+  box-shadow: 0 18px 36px rgba(4, 7, 18, 0.28), 0 0 0 1px var(--gal-accent);
+}
+
+/* Dynamic Magnetic Sliding-Fill Buttons */
+.btn-magnetic-fill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border-radius: 9999px;
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  isolation: isolate;
+  cursor: pointer;
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 300ms ease;
+  will-change: transform;
+}
+
+.btn-magnetic-fill::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  transform: translate3d(-103%, 0, 0);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.btn-magnetic-fill:hover::before,
+.btn-magnetic-fill:focus-visible::before {
+  transform: translate3d(0, 0, 0);
+}
+
+.btn-magnetic-fill .magnetic-arrow {
+  display: inline-block;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-magnetic-fill:hover .magnetic-arrow,
+.btn-magnetic-fill:focus-visible .magnetic-arrow {
+  transform: translate3d(4px, 0, 0);
+}
+
+.btn-magnetic-fill:active {
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0) scale(0.97);
+}
+
+/* Primary Magnetic Fill over Dark Gallery Photography */
+.btn-magnetic-gallery-primary {
+  background: #FFFFFF;
+  color: #090D18;
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 8px 22px rgba(4, 7, 18, 0.35);
+}
+
+.btn-magnetic-gallery-primary::before {
+  background: var(--gal-accent, #FF8AD2);
+}
+
+.btn-magnetic-gallery-primary:hover,
+.btn-magnetic-gallery-primary:focus-visible {
+  color: #070B14;
+  border-color: var(--gal-accent, #FF8AD2);
+  box-shadow: 0 12px 28px var(--gal-glow, rgba(255, 138, 210, 0.36));
+}
+
+/* Ghost Magnetic Fill over Dark Gallery Photography */
+.btn-magnetic-gallery-ghost {
+  background: rgba(11, 16, 30, 0.72);
+  color: #F8FAFC;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(10px);
+}
+
+.btn-magnetic-gallery-ghost::before {
+  background: #FFFFFF;
+}
+
+.btn-magnetic-gallery-ghost:hover,
+.btn-magnetic-gallery-ghost:focus-visible {
+  color: #090D18;
+  border-color: #FFFFFF;
+}
+
+/* Theme-Aware Surface Magnetic Fill (Header / Section Action Links) */
+.btn-magnetic-surface {
+  background: var(--surface-elevated);
+  color: var(--ink);
+  border: 1.5px solid var(--btn-glass-border);
+  box-shadow: 0 4px 14px var(--btn-glass-glow);
+}
+
+.btn-magnetic-surface::before {
+  background: var(--ink);
+}
+
+.btn-magnetic-surface:hover,
+.btn-magnetic-surface:focus-visible {
+  color: var(--surface);
+  border-color: var(--ink);
+  box-shadow: 0 10px 24px rgba(184, 37, 122, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-accordion-panel,
+  .gallery-panel-photo,
+  .gallery-expanded-content,
+  .btn-magnetic-fill,
+  .btn-magnetic-fill::before {
+    transition: none !important;
+  }
+}
+
+
+
