@@ -515,79 +515,117 @@
       "detail": "Co-authored the Hindi poetry anthology Abhivyakti and served as Vice President of the Poetry Club."
     }
   ],
-  "researchIntro": "My technical reading centers on the mathematical and statistical foundations that make machine learning systems dependable in practice. Through independent undergraduate study and small Python experiments, I explore optimization theory, distribution shift, explainability, and grounded retrieval.",
+  "researchIntro": "My research explores the mathematical, algorithmic, and physical boundaries of modern machine learning—with an active research paper in preparation on Discrete & Continuous Optimization in ML based on experimental findings across optimization landscapes, activation functions, cryptographic hash search, and future Quantum Machine Learning.",
   "researchInterests": [
     {
-      "id": "discrete-optimization",
+      "id": "optimization-in-ml",
       "number": "01",
-      "title": "Discrete & Mathematical Optimization",
-      "trackColor": "#22C98A",
-      "summary": "Convex, combinatorial, and discrete formulations—including optimization perspectives on outlier detection.",
+      "title": "Optimization in Machine Learning (Discrete & Continuous)",
+      "trackColor": "#FF8AD2",
+      "summary": "Comparative research toward a working paper on continuous gradient curvature versus discrete combinatorial formulations in ML.",
       "focusAreas": [
-        "Discrete Optimization",
-        "Combinatorial Optimization",
-        "Convex Optimization",
-        "Optimization for Outlier Detection"
+        "Continuous Gradient Landscapes",
+        "Discrete & Combinatorial Search",
+        "Convex & Non-Convex Relaxation",
+        "Adaptive Momentum & Convergence"
       ],
-      "explorationNote": "Studying convexity properties, duality intuition, and algorithmic trade-offs via undergraduate coursework and clean NumPy prototypes."
+      "explorationNote": "Currently authoring a research paper synthesizing experimental findings on when continuous relaxations outperform discrete solvers—and where discrete structure preserves sharper guarantees in feature selection, routing, and outlier formulations."
+    },
+    {
+      "id": "activation-functions",
+      "number": "02",
+      "title": "Activation Functions & Gradient Flow Research",
+      "trackColor": "#F5C76B",
+      "summary": "Studying smooth, non-monotonic, and learnable activation curves to improve Jacobian conditioning and representation capacity.",
+      "focusAreas": [
+        "Smooth vs. Piecewise Linear Units",
+        "Learnable Parametric Activations",
+        "Jacobian & Spectral Conditioning",
+        "Dead-Neuron & Saturation Prevention"
+      ],
+      "explorationNote": "Benchmarking how curvature transitions in SiLU, GELU, Mish, and rational activations alter loss smoothness, high-frequency expressivity, and convergence stability in deep tabular and vision architectures."
+    },
+    {
+      "id": "cryptographic-hash-ml",
+      "number": "03",
+      "title": "ML for Cryptographic Hash Analysis & Bitcoin Mining",
+      "trackColor": "#60A5FA",
+      "summary": "Investigating learned models and heuristic search boundaries on hash preimage structures, nonce spaces, and SHA-256 avalanche entropy.",
+      "focusAreas": [
+        "SHA-256 Avalanche Behavior",
+        "Nonce Search Space Heuristics",
+        "Neural Preimage Boundaries",
+        "Bitcoin Proof-of-Work Complexity"
+      ],
+      "explorationNote": "Testing neural approximators and hybrid discrete search on reduced-round cryptographic hashes to map precisely where diffusion and strict avalanche properties defeat statistical gradient signals—building first-principles clarity on cryptographic hardness."
+    },
+    {
+      "id": "quantum-machine-learning",
+      "number": "04",
+      "title": "Quantum Machine Learning (QML) & Model Training",
+      "trackColor": "#A78BFA",
+      "summary": "Exploring parameterized quantum circuits, variational model training, barren plateau mitigation, and post-classical ML workflows.",
+      "focusAreas": [
+        "Parameterized Quantum Circuits",
+        "Variational Quantum Classifiers",
+        "Parameter-Shift Gradient Training",
+        "Barren Plateau Mitigation"
+      ],
+      "explorationNote": "Studying hybrid quantum-classical training loops, quantum feature maps, and ansatz expressivity—investigating how future fault-tolerant QML may reshape kernel methods and high-dimensional combinatorial optimization."
     },
     {
       "id": "ml-drift-reliability",
-      "number": "02",
+      "number": "05",
       "title": "Machine Learning Model Drift & Reliability",
-      "trackColor": "#D873B3",
-      "summary": "How covariate shift, concept drift, and silent degradation affect deployed models over time.",
+      "trackColor": "#38BDF8",
+      "summary": "How covariate shift, concept drift, and silent degradation affect deployed predictive pipelines over time.",
       "focusAreas": [
         "Concept Drift",
-        "Data Drift",
-        "Model Monitoring",
-        "Performance Degradation",
-        "Adaptation Strategies"
+        "Covariate Shift",
+        "Statistical Drift Monitoring",
+        "Recalibration Workflows"
       ],
       "explorationNote": "Examining statistical drift tests, monitoring signals, and lightweight recalibration workflows for long-lived predictive pipelines."
     },
     {
       "id": "robust-explainable-ai",
-      "number": "03",
-      "title": "Robust & Explainable AI",
-      "trackColor": "#A98BF7",
+      "number": "06",
+      "title": "Robust & Explainable AI (XAI)",
+      "trackColor": "#F472B6",
       "summary": "SHAP attribution, Grad-CAM visual grounding, noise stress-testing, and consensus anomaly scoring.",
       "focusAreas": [
         "Explainable ML",
-        "SHAP",
-        "Noise Robustness",
-        "Model Validation",
-        "Reliable Anomaly Detection"
+        "SHAP & Grad-CAM",
+        "Noise Perturbation Robustness",
+        "Consensus Anomaly Scoring"
       ],
       "explorationNote": "Testing how post-hoc explanations behave under perturbed inputs and comparing ensemble consensus vs. single-model anomaly flags."
     },
     {
       "id": "statistical-learning",
-      "number": "04",
-      "title": "Statistical Learning & Data Science",
-      "trackColor": "#2370E8",
-      "summary": "Statistical inference, resampling diagnostics, feature selection, and calibrated uncertainty bounds.",
+      "number": "07",
+      "title": "Statistical Learning & Uncertainty Quantification",
+      "trackColor": "#34D399",
+      "summary": "Statistical inference, resampling diagnostics, feature selection, and calibrated conformal prediction intervals.",
       "focusAreas": [
         "Statistical Inference",
-        "Probability Distributions",
-        "Hypothesis Testing",
-        "Feature Selection",
-        "Uncertainty Analysis"
+        "Conformal Prediction",
+        "Resampling Diagnostics",
+        "Hypothesis Testing"
       ],
       "explorationNote": "Exploring bootstrap stability, distributional assumptions, and conformal intervals to pair point predictions with honest uncertainty."
     },
     {
       "id": "genai-retrieval",
-      "number": "05",
-      "title": "Generative AI & Retrieval Systems",
-      "trackColor": "#2BA676",
-      "summary": "Dense-lexical hybrid retrieval, rank fusion, relevance cutoffs, and grounded LLM evaluation.",
+      "number": "08",
+      "title": "Generative AI & Grounded Retrieval (RAG)",
+      "trackColor": "#2DD4BF",
+      "summary": "Dense-lexical hybrid retrieval, reciprocal rank fusion, relevance cutoffs, and grounded LLM evaluation.",
       "focusAreas": [
-        "Retrieval-Augmented Generation (RAG)",
-        "Hybrid Retrieval",
-        "Embeddings",
-        "Retrieval Ranking",
-        "LLM Evaluation"
+        "Hybrid BM25 + Vector RAG",
+        "Reciprocal Rank Fusion",
+        "Abstention Calibration",
+        "Grounded LLM Evaluation"
       ],
       "explorationNote": "Investigating dense-BM25 fusion weights, abstention calibration, and repeatable retrieval test suites to minimize unsupported generations."
     }

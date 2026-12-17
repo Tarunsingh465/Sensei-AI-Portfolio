@@ -1433,7 +1433,7 @@ html.motion-on .hero-hairline-sweep {
   50% { transform: translateY(-4px); }
 }
 
-html.motion-on .bot-bob {
+.bot-bob {
   animation: botBob 1.35s ease-in-out infinite;
 }
 
@@ -1442,7 +1442,7 @@ html.motion-on .bot-bob {
   50% { opacity: 0.35; transform: scale(0.85); }
 }
 
-html.motion-on .bot-thinking-sq {
+.bot-thinking-sq {
   animation: botPulseDot 750ms ease-in-out infinite;
 }
 
@@ -2845,8 +2845,919 @@ html.motion-on .constellation-mobile-pod {
   .pod-chamfer-shell,
   .constellation-mobile-pod,
   .additional-sliding-pill,
-  .spotlight-modal-card {
+  .spotlight-modal-card,
+  .pearl-story-card::before,
+  .pearl-story-card::after,
+  .timeline-landmark-plaque::before,
+  .timeline-landmark-plaque::after,
+  .btn-sensei-plum,
+  .torii-laser-pulse,
+  .washi-sakura-orbit,
+  .washi-wax-seal,
+  .research-manuscript-spotlight::before,
+  .research-folio-card::before,
+  .research-folio-card::after,
+  .research-svg-pulse {
     animation: none !important;
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   04 EXPERIENCE AND EDUCATION — SMOKED SAKURA SILK & CHAMPAGNE KINTSUGI
+      TIMELINE + AGED WASHI PARCHMENT LETTERS WITH GLOWING SAKURA WAX SEALS
+   ========================================================================== */
+.experience-sakura-plane {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 50% at 88% 12%, rgba(168, 42, 108, 0.14) 0%, transparent 64%),
+    radial-gradient(ellipse 60% 48% at 10% 84%, rgba(62, 56, 122, 0.12) 0%, transparent 64%),
+    linear-gradient(180deg, #DCD1DF 0%, #D3C3D8 52%, #DDD2E1 100%);
+  border-bottom: 1.5px solid rgba(157, 23, 99, 0.24);
+}
+
+.dark .experience-sakura-plane {
+  background:
+    radial-gradient(ellipse 66% 48% at 88% 14%, rgba(244, 114, 182, 0.11) 0%, transparent 64%),
+    radial-gradient(ellipse 58% 48% at 10% 82%, rgba(245, 199, 107, 0.08) 0%, transparent 64%),
+    linear-gradient(180deg, #060713 0%, #0D0B1E 52%, #070815 100%);
+  border-bottom: 1.5px solid rgba(245, 199, 107, 0.22);
+}
+
+/* Curated Smoked Sakura Silk Color Grading + Champagne Kintsugi Accents */
+.pearl-tone-rose {
+  --pearl-accent: #8B1551;
+  --pearl-ribbon: #E89CC3;
+  --pearl-kintsugi: #F5C76B;
+  --pearl-border: rgba(188, 92, 142, 0.48);
+  --pearl-bg:
+    repeating-linear-gradient(128deg, rgba(139, 21, 81, 0.024) 0px, rgba(139, 21, 81, 0.024) 1px, transparent 1px, transparent 7px),
+    radial-gradient(circle at 92% 14%, rgba(245, 199, 107, 0.18) 0%, transparent 48%),
+    linear-gradient(152deg, #F6EBF0 0%, #ECD7E2 54%, #E3C6D6 100%);
+  --pearl-open-bg:
+    repeating-linear-gradient(128deg, rgba(139, 21, 81, 0.022) 0px, rgba(139, 21, 81, 0.022) 1px, transparent 1px, transparent 7px),
+    radial-gradient(circle at 90% 10%, rgba(245, 199, 107, 0.24) 0%, transparent 50%),
+    linear-gradient(152deg, #FAF1F5 0%, #F1DEE8 54%, #E7CBD9 100%);
+  --pearl-impact: rgba(139, 21, 81, 0.085);
+  --pearl-glow: rgba(244, 143, 195, 0.40);
+  --plaque-glow-tint: rgba(255, 138, 210, 0.34);
+  --plaque-kanji: #FF9AD5;
+}
+
+.pearl-tone-azure {
+  --pearl-accent: #273A7A;
+  --pearl-ribbon: #A5B4FC;
+  --pearl-kintsugi: #F5C76B;
+  --pearl-border: rgba(99, 114, 178, 0.46);
+  --pearl-bg:
+    repeating-linear-gradient(128deg, rgba(39, 58, 122, 0.024) 0px, rgba(39, 58, 122, 0.024) 1px, transparent 1px, transparent 7px),
+    radial-gradient(circle at 92% 14%, rgba(245, 199, 107, 0.16) 0%, transparent 48%),
+    linear-gradient(152deg, #F0EEF6 0%, #E2E0EE 54%, #D5D5E8 100%);
+  --pearl-open-bg:
+    repeating-linear-gradient(128deg, rgba(39, 58, 122, 0.022) 0px, rgba(39, 58, 122, 0.022) 1px, transparent 1px, transparent 7px),
+    radial-gradient(circle at 90% 10%, rgba(245, 199, 107, 0.22) 0%, transparent 50%),
+    linear-gradient(152deg, #F5F3FA 0%, #E8E6F4 54%, #DCDCEF 100%);
+  --pearl-impact: rgba(39, 58, 122, 0.08);
+  --pearl-glow: rgba(165, 180, 252, 0.38);
+  --plaque-glow-tint: rgba(129, 162, 255, 0.34);
+  --plaque-kanji: #93C5FD;
+}
+
+.pearl-tone-jade {
+  --pearl-accent: #14594B;
+  --pearl-ribbon: #6EE7B7;
+  --pearl-kintsugi: #F5C76B;
+  --pearl-border: rgba(45, 122, 106, 0.45);
+  --pearl-bg:
+    repeating-linear-gradient(128deg, rgba(20, 89, 75, 0.024) 0px, rgba(20, 89, 75, 0.024) 1px, transparent 1px, transparent 7px),
+    radial-gradient(circle at 92% 14%, rgba(245, 199, 107, 0.17) 0%, transparent 48%),
+    linear-gradient(152deg, #EEF3F1 0%, #DEE8E4 54%, #D0DFDA 100%);
+  --pearl-open-bg:
+    repeating-linear-gradient(128deg, rgba(20, 89, 75, 0.022) 0px, rgba(20, 89, 75, 0.022) 1px, transparent 1px, transparent 7px),
+    radial-gradient(circle at 90% 10%, rgba(245, 199, 107, 0.23) 0%, transparent 50%),
+    linear-gradient(152deg, #F4F8F6 0%, #E5EFEA 54%, #D7E7E0 100%);
+  --pearl-impact: rgba(20, 89, 75, 0.08);
+  --pearl-glow: rgba(110, 231, 183, 0.35);
+  --plaque-glow-tint: rgba(52, 211, 153, 0.32);
+  --plaque-kanji: #6EE7B7;
+}
+
+/* Smoked Sakura Silk Story Card with Cursor Spotlight + Kintsugi Sweep */
+@keyframes pearlSheenGlide {
+  0%, 62% {
+    transform: translateX(-150%) skewX(-20deg);
+    opacity: 0;
+  }
+  74% {
+    opacity: 0.55;
+  }
+  94% {
+    transform: translateX(265%) skewX(-20deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(265%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.pearl-story-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px 8px 26px 8px;
+  border: 1.75px solid var(--pearl-border);
+  background: var(--pearl-bg);
+  color: #191022;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 18px 42px rgba(10, 7, 22, 0.20),
+    inset 0 1px 0 rgba(255, 250, 245, 0.85),
+    inset 0 -1px 0 rgba(245, 199, 107, 0.35);
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, 0, 0);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 280ms ease,
+    background 260ms ease;
+  will-change: transform;
+}
+
+.dark .pearl-story-card {
+  box-shadow:
+    0 22px 52px rgba(3, 4, 16, 0.60),
+    0 0 34px -8px var(--pearl-glow),
+    inset 0 1px 0 rgba(255, 248, 240, 0.82),
+    inset 0 -1px 0 rgba(245, 199, 107, 0.42);
+}
+
+.pearl-story-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(245, 199, 107, 0.24),
+    rgba(244, 143, 195, 0.14) 45%,
+    transparent 74%
+  );
+  transition: opacity 240ms ease;
+}
+
+.pearl-story-card:hover::before {
+  opacity: 1;
+}
+
+.pearl-story-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245, 199, 107, 0.26),
+    rgba(255, 250, 242, 0.42),
+    transparent
+  );
+  transform: translateX(-150%) skewX(-20deg);
+  opacity: 0;
+}
+
+html.motion-on .pearl-story-card:hover::after,
+html.motion-on .pearl-story-card[data-expanded="true"]::after {
+  animation: pearlSheenGlide 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.pearl-story-card:hover {
+  border-color: #D49B38;
+  box-shadow:
+    0 24px 56px rgba(10, 7, 22, 0.24),
+    0 0 34px -4px var(--pearl-glow),
+    0 0 18px -2px rgba(245, 199, 107, 0.35),
+    inset 0 1px 0 rgba(255, 252, 247, 0.92);
+}
+
+.pearl-story-card[data-expanded="true"] {
+  background: var(--pearl-open-bg);
+  border-color: #D49B38;
+  box-shadow:
+    0 26px 60px rgba(10, 7, 22, 0.28),
+    0 0 40px -2px var(--pearl-glow),
+    0 0 20px rgba(245, 199, 107, 0.28);
+}
+
+.pearl-rim-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--pearl-accent) 0%,
+    var(--pearl-kintsugi) 48%,
+    var(--pearl-ribbon) 100%
+  );
+}
+
+/* Enlarged Opposite-Side Interactive Kintsugi Timeline Landmark Plaques */
+@keyframes plaqueKintsugiSweep {
+  0%, 58% {
+    transform: translateX(-160%) skewX(-22deg);
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.65;
+  }
+  92% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.timeline-landmark-plaque {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px 6px 18px 6px;
+  border: 1.5px solid rgba(245, 199, 107, 0.36);
+  background:
+    radial-gradient(circle at 88% 15%, rgba(245, 199, 107, 0.14) 0%, transparent 50%),
+    linear-gradient(148deg, rgba(246, 236, 241, 0.94) 0%, rgba(232, 214, 224, 0.92) 100%);
+  color: #1A1124;
+  box-shadow:
+    0 12px 28px rgba(10, 7, 22, 0.14),
+    inset 0 1px 0 rgba(255, 252, 246, 0.85);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 260ms ease,
+    background 240ms ease;
+}
+
+.dark .timeline-landmark-plaque {
+  border-color: rgba(245, 199, 107, 0.34);
+  background:
+    radial-gradient(circle at 12% 18%, var(--plaque-glow-tint, rgba(255, 138, 210, 0.24)) 0%, transparent 56%),
+    radial-gradient(circle at 92% 88%, rgba(245, 199, 107, 0.14) 0%, transparent 52%),
+    linear-gradient(148deg, rgba(25, 17, 42, 0.92) 0%, rgba(16, 12, 30, 0.95) 100%);
+  color: #FAF4F8;
+  box-shadow:
+    0 14px 34px rgba(2, 4, 15, 0.56),
+    inset 0 1px 0 rgba(255, 244, 230, 0.14);
+}
+
+.timeline-landmark-plaque::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(245, 199, 107, 0.26),
+    var(--plaque-glow-tint, rgba(255, 138, 210, 0.18)) 48%,
+    transparent 76%
+  );
+  transition: opacity 220ms ease;
+}
+
+.timeline-landmark-plaque:hover::before,
+.timeline-landmark-plaque[data-active="true"]::before {
+  opacity: 1;
+}
+
+.timeline-landmark-plaque::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245, 199, 107, 0.30),
+    rgba(255, 235, 245, 0.36),
+    transparent
+  );
+  transform: translateX(-160%) skewX(-22deg);
+  opacity: 0;
+}
+
+html.motion-on .timeline-landmark-plaque::after {
+  animation: plaqueKintsugiSweep 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation-delay: var(--plaque-delay, 0s);
+}
+
+.timeline-landmark-plaque:hover {
+  transform: translate3d(0, -3px, 0) scale(1.015);
+  border-color: #F5C76B;
+  box-shadow:
+    0 18px 38px rgba(4, 6, 20, 0.34),
+    0 0 24px -2px var(--plaque-glow-tint, rgba(255, 138, 210, 0.34)),
+    0 0 14px rgba(245, 199, 107, 0.32);
+}
+
+.timeline-landmark-plaque[data-active="true"] {
+  border-color: #F5C76B;
+  box-shadow:
+    0 18px 42px rgba(4, 6, 20, 0.38),
+    0 0 0 1.5px rgba(245, 199, 107, 0.65),
+    0 0 28px var(--plaque-glow-tint, rgba(255, 138, 210, 0.42));
+}
+
+/* Dedicated High-Contrast Deep Plum-Indigo CTA Button for Smoked Silk Cards */
+.btn-sensei-plum {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1E1035 0%, #311B54 55%, #241242 100%);
+  color: #FFFDF8;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: -0.006em;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1.5px solid #E5B454;
+  box-shadow:
+    0 6px 18px rgba(30, 16, 53, 0.30),
+    inset 0 1px 0 rgba(245, 199, 107, 0.42);
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 220ms ease,
+    border-color 200ms ease,
+    box-shadow 240ms ease;
+}
+
+.btn-sensei-plum:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2D1750 0%, #432473 55%, #321A5B 100%);
+  color: #FFFFFF;
+  border-color: #FDE68A;
+  transform: translate3d(0, -2px, 0) scale(1.02);
+  box-shadow:
+    0 10px 26px rgba(38, 20, 68, 0.44),
+    0 0 18px rgba(245, 199, 107, 0.38);
+}
+
+/* Central Vertical Sakura Spine & Animated Luminous Beam (Preserved Stem Style) */
+@keyframes toriiLaserFlow {
+  0% {
+    top: -10%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 96%;
+    opacity: 0;
+  }
+}
+
+.torii-laser-spine {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 138, 210, 0.92) 0%,
+    rgba(96, 165, 250, 0.85) 50%,
+    rgba(52, 211, 153, 0.92) 100%
+  );
+  box-shadow: 0 0 16px rgba(255, 138, 210, 0.40);
+}
+
+.torii-laser-pulse {
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 76px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    #F5C76B 48%,
+    #FF8AD2 85%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px #FF8AD2, 0 0 32px #F5C76B;
+  opacity: 0.85;
+}
+
+html.motion-on .torii-laser-pulse {
+  animation: toriiLaserFlow 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ==========================================================================
+   CERTIFICATIONS & ACHIEVEMENTS — AGED WASHI PARCHMENT LETTERS & SAKURA SEALS
+   ========================================================================== */
+@keyframes washiSakuraOrbit {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 10px rgba(255, 110, 192, 0.85));
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale(1.14) rotate(8deg);
+    filter: drop-shadow(0 0 18px rgba(255, 154, 213, 1));
+  }
+}
+
+.washi-letter-card {
+  position: relative;
+  border-radius: 10px 22px 10px 22px;
+  border: 2px solid #D9C29C;
+  background:
+    radial-gradient(circle at 88% 14%, rgba(255, 154, 213, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 14% 88%, rgba(217, 168, 96, 0.14) 0%, transparent 48%),
+    linear-gradient(158deg, #FFF9EB 0%, #F7E8CA 58%, #EEDAB4 100%);
+  color: #241913;
+  box-shadow:
+    0 14px 32px rgba(10, 12, 26, 0.22),
+    inset 0 0 24px rgba(180, 130, 68, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms ease,
+    box-shadow 320ms ease;
+}
+
+.dark .washi-letter-card {
+  box-shadow:
+    0 18px 44px rgba(2, 5, 18, 0.62),
+    inset 0 0 26px rgba(180, 130, 68, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.washi-letter-card:hover,
+.washi-letter-card:focus-visible,
+.washi-letter-card[data-lit="true"] {
+  transform: translate3d(0, -7px, 0);
+  border-color: #FF7BC6;
+  background:
+    radial-gradient(circle at 86% 14%, rgba(255, 138, 210, 0.28) 0%, transparent 52%),
+    radial-gradient(circle at 12% 88%, rgba(255, 154, 213, 0.24) 0%, transparent 52%),
+    linear-gradient(158deg, #FFFDF5 0%, #FCEAD6 54%, #F7DBBF 100%);
+  box-shadow:
+    0 24px 54px rgba(8, 10, 24, 0.34),
+    0 0 0 2px rgba(255, 138, 210, 0.82),
+    0 0 42px rgba(255, 118, 198, 0.58),
+    inset 0 0 24px rgba(255, 138, 210, 0.18);
+}
+
+/* Folded Parchment Envelope Top V-Flap Crease */
+.washi-envelope-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  pointer-events: none;
+  border-bottom: 1px dashed rgba(138, 92, 54, 0.28);
+  background: linear-gradient(
+    180deg,
+    rgba(196, 154, 102, 0.16) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  border-radius: 8px 20px 0 0;
+}
+
+/* Crimson-Sakura Sculpted Wax Seal Stamp */
+.washi-wax-seal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 30%, #D9467A 0%, #9E1B4D 62%, #6B0E32 100%);
+  border: 2px solid #F7C7D9;
+  box-shadow:
+    0 5px 12px rgba(107, 14, 50, 0.38),
+    inset 0 2px 4px rgba(255, 224, 236, 0.45),
+    inset 0 -3px 5px rgba(58, 6, 26, 0.55);
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 280ms ease;
+}
+
+.washi-letter-card:hover .washi-wax-seal,
+.washi-letter-card:focus-visible .washi-wax-seal,
+.washi-letter-card[data-lit="true"] .washi-wax-seal {
+  transform: scale(1.15) rotate(8deg);
+  background: radial-gradient(circle at 32% 30%, #FF62AC 0%, #D61F69 64%, #9E124D 100%);
+  border-color: #FFF0F7;
+  box-shadow:
+    0 0 22px rgba(255, 118, 198, 0.92),
+    0 0 40px rgba(244, 114, 182, 0.65),
+    inset 0 2px 4px rgba(255, 255, 255, 0.65);
+}
+
+/* Corner Pixelated Sakura Flowers Glowing Around Hovered or Clicked Letter */
+.washi-sakura-orbit {
+  position: absolute;
+  pointer-events: none;
+  z-index: 25;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 260ms ease,
+    transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.washi-letter-card:hover .washi-sakura-orbit,
+.washi-letter-card:focus-visible .washi-sakura-orbit,
+.washi-letter-card[data-lit="true"] .washi-sakura-orbit {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html.motion-on .washi-letter-card:hover .washi-sakura-orbit,
+html.motion-on .washi-letter-card:focus-visible .washi-sakura-orbit,
+html.motion-on .washi-letter-card[data-lit="true"] .washi-sakura-orbit {
+  animation: washiSakuraOrbit 2.6s ease-in-out infinite;
+  animation-delay: var(--sakura-delay, 0s);
+}
+
+/* ==========================================================================
+   05 RESEARCH — DEEP TWILIGHT SAKURA OBSERVATORY & PLUM-TINTED IVORY FOLIOS
+   ========================================================================== */
+.research-twilight-canvas {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 50% at 86% 12%, rgba(219, 39, 119, 0.14) 0%, transparent 64%),
+    radial-gradient(ellipse 58% 46% at 14% 84%, rgba(99, 102, 241, 0.12) 0%, transparent 64%),
+    linear-gradient(180deg, #DBD2E3 0%, #CFC3DC 52%, #DCD3E4 100%);
+  border-bottom: 1.5px solid rgba(157, 23, 99, 0.24);
+}
+
+.dark .research-twilight-canvas {
+  background:
+    radial-gradient(ellipse 68% 48% at 84% 12%, rgba(244, 114, 182, 0.13) 0%, transparent 64%),
+    radial-gradient(ellipse 60% 48% at 12% 84%, rgba(245, 199, 107, 0.08) 0%, transparent 64%),
+    linear-gradient(180deg, #060716 0%, #0E0B24 52%, #070917 100%);
+  border-bottom: 1.5px solid rgba(255, 138, 210, 0.26);
+}
+
+/* Top Featured Working-Paper Manuscript Spotlight */
+.research-manuscript-spotlight {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px 10px 28px 10px;
+  border: 2px solid rgba(229, 180, 84, 0.62);
+  background:
+    radial-gradient(circle at 90% 14%, rgba(255, 138, 210, 0.24) 0%, transparent 52%),
+    radial-gradient(circle at 10% 88%, rgba(245, 199, 107, 0.20) 0%, transparent 52%),
+    linear-gradient(148deg, #FDF9FB 0%, #F5E8F0 54%, #ECDAE7 100%);
+  color: #190E23;
+  box-shadow:
+    0 22px 54px rgba(8, 10, 26, 0.24),
+    0 0 38px -4px rgba(255, 138, 210, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.dark .research-manuscript-spotlight {
+  box-shadow:
+    0 28px 66px rgba(2, 4, 16, 0.72),
+    0 0 46px -4px rgba(255, 138, 210, 0.42),
+    0 0 26px rgba(245, 199, 107, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.research-manuscript-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(
+    460px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(245, 199, 107, 0.25),
+    rgba(255, 138, 210, 0.16) 48%,
+    transparent 76%
+  );
+  transition: opacity 240ms ease;
+}
+
+.research-manuscript-spotlight:hover::before {
+  opacity: 1;
+}
+
+/* Interactive Glowing Paper Drafting Stage Buttons */
+.research-stage-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1.5px solid rgba(139, 21, 81, 0.22);
+  background: rgba(255, 253, 250, 0.78);
+  color: #190E23;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(25, 14, 35, 0.08);
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 220ms ease,
+    background 220ms ease,
+    box-shadow 260ms ease;
+}
+
+.research-stage-btn:hover,
+.research-stage-btn:focus-visible {
+  transform: translate3d(0, -3px, 0) scale(1.02);
+  border-color: #D9468F;
+  background: linear-gradient(142deg, #FFFDF9 0%, #FCE7F3 100%);
+  box-shadow:
+    0 10px 24px rgba(157, 23, 99, 0.22),
+    0 0 22px rgba(255, 138, 210, 0.55),
+    0 0 12px rgba(245, 199, 107, 0.42);
+}
+
+.research-stage-btn[data-active="true"] {
+  border-color: #9D1763;
+  background: linear-gradient(142deg, #FFF5FA 0%, #FDE8F3 60%, #FEF3C7 100%);
+  box-shadow:
+    0 8px 22px rgba(157, 23, 99, 0.22),
+    0 0 18px rgba(255, 138, 210, 0.45);
+}
+
+/* Luminous Sakura-Gold Filter Dock & Tabs */
+.research-filter-dock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 18px;
+  border: 1.75px solid rgba(157, 23, 99, 0.28);
+  background: linear-gradient(135deg, rgba(255, 251, 253, 0.90) 0%, rgba(248, 234, 243, 0.88) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 12px 30px rgba(24, 14, 38, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .research-filter-dock {
+  border-color: rgba(245, 199, 107, 0.42);
+  background: linear-gradient(135deg, rgba(38, 20, 62, 0.88) 0%, rgba(25, 14, 44, 0.92) 100%);
+  box-shadow:
+    0 14px 36px rgba(3, 4, 16, 0.56),
+    0 0 28px rgba(255, 138, 210, 0.18),
+    inset 0 1px 0 rgba(255, 235, 248, 0.14);
+}
+
+.research-filter-tab {
+  cursor: pointer;
+  border-radius: 12px;
+  padding: 10px 18px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1.5px solid transparent;
+  color: #2A173B;
+  background: transparent;
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 220ms ease,
+    border-color 220ms ease,
+    color 200ms ease,
+    box-shadow 240ms ease;
+}
+
+.dark .research-filter-tab {
+  color: #F7ECF9;
+}
+
+.research-filter-tab:hover:not([data-active="true"]) {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(245, 199, 107, 0.65);
+  background: rgba(255, 138, 210, 0.18);
+  color: #8B1551;
+  box-shadow: 0 0 18px rgba(255, 138, 210, 0.34);
+}
+
+.dark .research-filter-tab:hover:not([data-active="true"]) {
+  color: #FFF4F9;
+  background: rgba(255, 138, 210, 0.22);
+  box-shadow: 0 0 20px rgba(255, 138, 210, 0.40);
+}
+
+.research-filter-tab[data-active="true"] {
+  border-color: #F5C76B;
+  background: linear-gradient(135deg, #FCE7F3 0%, #FDE68A 58%, #FBCFE8 100%);
+  color: #1A0B24;
+  box-shadow:
+    0 8px 22px rgba(245, 199, 107, 0.36),
+    0 0 20px rgba(255, 138, 210, 0.44);
+}
+
+/* Warm Plum-Tinted Ivory Folio Cards with 3D Tilt & Sakura Halo Glow */
+.folio-tone-rose {
+  --folio-accent: #9D1763;
+  --folio-ribbon: #FF8AD2;
+  --folio-halo: rgba(255, 138, 210, 0.48);
+}
+
+.folio-tone-gold {
+  --folio-accent: #9A5B13;
+  --folio-ribbon: #F5C76B;
+  --folio-halo: rgba(245, 199, 107, 0.46);
+}
+
+.folio-tone-indigo {
+  --folio-accent: #1E40AF;
+  --folio-ribbon: #60A5FA;
+  --folio-halo: rgba(96, 165, 250, 0.44);
+}
+
+.folio-tone-violet {
+  --folio-accent: #5B21B6;
+  --folio-ribbon: #A78BFA;
+  --folio-halo: rgba(167, 139, 250, 0.46);
+}
+
+.folio-tone-cyan {
+  --folio-accent: #0E7490;
+  --folio-ribbon: #38BDF8;
+  --folio-halo: rgba(56, 189, 248, 0.44);
+}
+
+.folio-tone-magenta {
+  --folio-accent: #A21CAF;
+  --folio-ribbon: #F472B6;
+  --folio-halo: rgba(244, 114, 182, 0.46);
+}
+
+.folio-tone-emerald {
+  --folio-accent: #047857;
+  --folio-ribbon: #34D399;
+  --folio-halo: rgba(52, 211, 153, 0.44);
+}
+
+.folio-tone-teal {
+  --folio-accent: #0F766E;
+  --folio-ribbon: #2DD4BF;
+  --folio-halo: rgba(45, 212, 191, 0.44);
+}
+
+@keyframes folioKintsugiSweep {
+  0%, 62% {
+    transform: translateX(-150%) skewX(-20deg);
+    opacity: 0;
+  }
+  74% {
+    opacity: 0.56;
+  }
+  94% {
+    transform: translateX(265%) skewX(-20deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(265%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.research-folio-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px 8px 24px 8px;
+  border: 2px solid rgba(188, 122, 166, 0.48);
+  background:
+    radial-gradient(circle at 90% 14%, rgba(245, 199, 107, 0.16) 0%, transparent 48%),
+    radial-gradient(circle at 8% 88%, rgba(219, 39, 119, 0.08) 0%, transparent 48%),
+    linear-gradient(152deg, #FDF8FB 0%, #F4E6EF 56%, #EAD5E4 100%);
+  color: #190E23;
+  box-shadow:
+    0 18px 40px rgba(8, 10, 26, 0.20),
+    0 0 26px -8px var(--folio-halo, rgba(255, 138, 210, 0.34)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, 0, 0);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 280ms ease;
+  will-change: transform;
+}
+
+.dark .research-folio-card {
+  box-shadow:
+    0 22px 50px rgba(2, 4, 15, 0.60),
+    0 0 34px -6px var(--folio-halo, rgba(255, 138, 210, 0.38)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.research-folio-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(245, 199, 107, 0.28),
+    var(--folio-halo, rgba(255, 138, 210, 0.18)) 48%,
+    transparent 76%
+  );
+  transition: opacity 220ms ease;
+}
+
+.research-folio-card:hover::before,
+.research-folio-card[data-open="true"]::before {
+  opacity: 1;
+}
+
+.research-folio-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245, 199, 107, 0.30),
+    rgba(255, 255, 255, 0.48),
+    transparent
+  );
+  transform: translateX(-150%) skewX(-20deg);
+  opacity: 0;
+}
+
+html.motion-on .research-folio-card:hover::after,
+html.motion-on .research-folio-card[data-open="true"]::after {
+  animation: folioKintsugiSweep 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.research-folio-card:hover {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, -6px, 0);
+  border-color: #FF8AD2;
+  box-shadow:
+    0 26px 58px rgba(6, 9, 24, 0.32),
+    0 0 0 1.5px rgba(255, 138, 210, 0.78),
+    0 0 44px var(--folio-halo, rgba(255, 138, 210, 0.48)),
+    0 0 22px rgba(245, 199, 107, 0.35);
+}
+
+.research-folio-card[data-open="true"] {
+  border-color: #E5B454;
+  box-shadow:
+    0 28px 62px rgba(6, 9, 24, 0.34),
+    0 0 0 2px rgba(245, 199, 107, 0.78),
+    0 0 46px var(--folio-halo, rgba(255, 138, 210, 0.48));
+}
+
+.research-folio-rim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--folio-accent, #9D1763) 0%,
+    var(--folio-ribbon, #FF8AD2) 52%,
+    #F5C76B 100%
+  );
+}
+
+@keyframes svgPulseDash {
+  0% {
+    stroke-dashoffset: 96;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+html.motion-on .research-svg-pulse {
+  stroke-dasharray: 96;
+  animation: svgPulseDash 4.2s linear infinite;
+}
+
+
+
+

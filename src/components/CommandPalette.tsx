@@ -145,9 +145,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'sec-research',
         group: 'Sections',
-        title: 'Research Interests',
-        subtitle: '5 undergraduate AI, optimization & reliability areas',
-        keywords: 'research optimization drift explainable statistical rag',
+        title: 'Research Observatory',
+        subtitle: '8 research areas · ML Optimization Paper, Activation Functions, Hash ML & QML',
+        keywords: 'research optimization discrete continuous activation function hash bitcoin cryptography qml quantum drift xai rag',
         run: () => onNavigate('research'),
       },
       {

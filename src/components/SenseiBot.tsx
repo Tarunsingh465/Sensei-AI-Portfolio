@@ -185,7 +185,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
   const reactionTimerRef = useRef<number | null>(null);
 
   const isActuallyRoaming =
-    roamingEnabled && motionOn && !isOpen && !isHovered && !isDragging && !isCrying;
+    roamingEnabled && !isOpen && !isHovered && !isDragging && !isCrying;
 
   useEffect(() => {
     const unlock = () => unlockAudioOnGesture();
@@ -916,7 +916,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                   />
                 </>
               )}
-              <div className={isDragging || isCrying ? 'bot-drag-wiggle' : 'bot-bob'}>
+              <div className={isDragging || isCrying ? 'bot-drag-wiggle' : roamingEnabled ? 'bot-bob' : ''}>
                 <PixelRobotSprite frame={spriteFrame} size={46} flipX={facingLeft} />
               </div>
               <span className="sr-only">Chat with or drag {config.name}</span>
@@ -971,11 +971,12 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
+                aria-pressed={!roamingEnabled}
                 onClick={() => setRoamingEnabled((r) => !r)}
                 className="rounded-lg border border-[#3A5085] px-2.5 py-1 text-xs font-bold text-[#E6ECF9] transition-colors hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
-                title="Toggle autonomous roaming when closed"
+                title="Stop or resume Sensei-AI roaming"
               >
-                {roamingEnabled ? 'Roam: On' : 'Docked'}
+                {roamingEnabled ? 'Roam: On' : 'Stopped'}
               </button>
               <button
                 type="button"

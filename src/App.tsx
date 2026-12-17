@@ -364,6 +364,11 @@ export const App: React.FC = () => {
     setBotOpen(true);
   }, []);
 
+  const handleAskBotAboutResearch = useCallback((_topicTitle: string, prompt: string) => {
+    setExternalBotPrompt(prompt);
+    setBotOpen(true);
+  }, []);
+
   const handleAskBotPrompt = useCallback((prompt?: string) => {
     if (prompt && prompt.trim()) {
       setExternalBotPrompt(prompt.trim());
@@ -470,6 +475,8 @@ export const App: React.FC = () => {
                 certifications={profile.certifications}
                 meta={profile.meta}
                 botName={profile.bot.name}
+                motionOn={motionOn}
+                isDark={isDark}
                 onAskBotAboutExperience={handleAskBotAboutExperience}
               />
             </ScrollReveal>
@@ -477,6 +484,10 @@ export const App: React.FC = () => {
               <ResearchInterestsSection
                 intro={profile.researchIntro}
                 interests={profile.researchInterests}
+                botName={profile.bot.name}
+                motionOn={motionOn}
+                isDark={isDark}
+                onAskBotAboutResearch={handleAskBotAboutResearch}
               />
             </ScrollReveal>
             <ScrollReveal motionOn={motionOn} variant="hairline-draw">
