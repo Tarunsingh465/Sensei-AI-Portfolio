@@ -264,7 +264,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
 }) => {
   const [activeTrack, setActiveTrack] = useState<ResearchTrack>('all');
   const [paperLens, setPaperLens] = useState<PaperLens>('continuous');
-  const [selectedStageStep, setSelectedStageStep] = useState<string>('02');
+  const [selectedStageStep, setSelectedStageStep] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
   const resolvedMotion =
@@ -295,8 +295,9 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
     allVisibleIds.length > 0 &&
     allVisibleIds.every((id) => expandedIds.includes(id));
 
-  const activeStage =
-    DRAFTING_STAGES.find((s) => s.step === selectedStageStep) ?? DRAFTING_STAGES[1];
+  const activeStage = selectedStageStep
+    ? DRAFTING_STAGES.find((s) => s.step === selectedStageStep) ?? null
+    : null;
 
   const toggleFolio = (
     id: string,
@@ -522,18 +523,13 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
             className="mb-5 sm:mb-6"
           />
 
-          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-            <div className="max-w-3xl">
-              <h2 className="t-h1 text-[var(--ink)]">
-                Active Research &amp;{' '}
-                <em className="font-editorial-italic text-[var(--rose)]">
-                  Mathematical Inquiry
-                </em>
-              </h2>
-              <p className="mt-3.5 text-[16.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[17.5px]">
-                {intro}
-              </p>
-            </div>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <h2 className="font-display text-[clamp(1.65rem,2.85vw,2.85rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--ink)] lg:whitespace-nowrap">
+              Active Research &amp;{' '}
+              <em className="font-editorial-italic text-[var(--rose)]">
+                Mathematical Research
+              </em>
+            </h2>
 
             <button
               type="button"
@@ -546,6 +542,10 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
             </button>
           </div>
 
+          <p className="mt-4 w-full text-[16.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[17.5px]">
+            {intro}
+          </p>
+
           {/* =================================================================
               FULL-WIDTH FEATURED WORKING PAPER SPOTLIGHT — OPTIMIZATION IN ML
              ================================================================= */}
@@ -556,8 +556,8 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
           >
             <span aria-hidden="true" className="research-folio-rim" />
 
-            <div className="relative z-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
-              <div className="flex flex-col justify-between lg:col-span-6">
+            <div className="relative z-10 grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-stretch">
+              <div className="flex flex-col justify-center gap-6 lg:col-span-6">
                 <div>
                   <p className="font-mono-num text-[13px] font-extrabold tracking-[0.14em] text-[#9D1763] uppercase sm:text-sm">
                     Active Paper In Progress · Discrete &amp; Continuous Optimization
@@ -576,8 +576,8 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                   </p>
                 </div>
 
-                {/* Enlarged Interactive Glowing 4-Stage Paper Tracker Buttons */}
-                <div className="mt-6">
+                {/* Uniform Interactive Drafting Stage Buttons (Equal by Default, Glow on Hover, Toggle Note on Click) */}
+                <div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {DRAFTING_STAGES.map((stage) => {
                       const isSelected = selectedStageStep === stage.step;
@@ -588,9 +588,12 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                           key={stage.step}
                           type="button"
                           data-active={isSelected ? 'true' : 'false'}
+                          aria-pressed={isSelected}
                           onClick={(e) => {
                             triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
-                            setSelectedStageStep(stage.step);
+                            setSelectedStageStep((prev) =>
+                              prev === stage.step ? null : stage.step
+                            );
                           }}
                           className="research-stage-btn px-4 py-3.5 focus-visible:ring-2 focus-visible:ring-[#9D1763] focus-visible:outline-none"
                         >
@@ -618,151 +621,164 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                     })}
                   </div>
 
-                  {/* Interactive Stage Note Below Glowing Stage Buttons */}
-                  <p className="mt-3 rounded-xl border border-[#9D1763]/20 bg-white/70 px-4 py-2.5 text-[14.5px] leading-relaxed text-[#291B36]">
-                    <strong className="font-display italic text-[#9D1763]">
-                      {activeStage.label} ({activeStage.status}):
-                    </strong>{' '}
-                    {activeStage.detail}
-                  </p>
+                  {/* Contextual Stage Note Revealed on Click */}
+                  {activeStage && (
+                    <p className="pixel-reveal mt-3 rounded-xl border border-[#9D1763]/20 bg-white/75 px-4 py-2.5 text-[14.5px] leading-relaxed text-[#291B36]">
+                      <strong className="font-display italic text-[#9D1763]">
+                        {activeStage.label} ({activeStage.status}):
+                      </strong>{' '}
+                      {activeStage.detail}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              {/* Tall Enlarged Continuous vs. Discrete Lens & Animated SVG Plot */}
-              <div className="flex flex-col justify-between rounded-2xl border border-[#190E23]/15 bg-white/78 p-5 shadow-inner sm:p-6 lg:col-span-6">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="font-display text-base font-semibold italic tracking-[-0.01em] text-[#4C3260]">
-                      Paper Finding Visualization
-                    </span>
+              {/* Centered Full-Span Continuous vs. Discrete Lens & Animated SVG Plot */}
+              <div className="flex flex-col gap-4 rounded-2xl border border-[#190E23]/15 bg-white/80 p-5 shadow-inner sm:p-6 lg:col-span-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-display text-base font-semibold italic tracking-[-0.01em] text-[#4C3260]">
+                    Paper Finding Visualization
+                  </span>
 
-                    <div className="inline-flex rounded-xl border border-[#190E23]/20 bg-[#EFE1EC] p-1">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
-                          setPaperLens('continuous');
-                        }}
-                        className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-bold transition-all ${
-                          paperLens === 'continuous'
-                            ? 'bg-[#1E1035] text-[#FFFDF8] shadow-md'
-                            : 'text-[#3B264C] hover:bg-white/60 hover:text-[#190E23]'
-                        }`}
-                      >
-                        Continuous
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          triggerNeuronWaveFromEvent(e, 'widget', '#60A5FA');
-                          setPaperLens('discrete');
-                        }}
-                        className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-bold transition-all ${
-                          paperLens === 'discrete'
-                            ? 'bg-[#1E1035] text-[#FFFDF8] shadow-md'
-                            : 'text-[#3B264C] hover:bg-white/60 hover:text-[#190E23]'
-                        }`}
-                      >
-                        Discrete
-                      </button>
-                    </div>
+                  <div className="inline-flex rounded-xl border border-[#190E23]/20 bg-[#EFE1EC] p-1">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+                        setPaperLens('continuous');
+                      }}
+                      className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-bold transition-all ${
+                        paperLens === 'continuous'
+                          ? 'bg-[#1E1035] text-[#FFFDF8] shadow-md'
+                          : 'text-[#3B264C] hover:bg-white/60 hover:text-[#190E23]'
+                      }`}
+                    >
+                      Continuous
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        triggerNeuronWaveFromEvent(e, 'widget', '#60A5FA');
+                        setPaperLens('discrete');
+                      }}
+                      className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-bold transition-all ${
+                        paperLens === 'discrete'
+                          ? 'bg-[#1E1035] text-[#FFFDF8] shadow-md'
+                          : 'text-[#3B264C] hover:bg-white/60 hover:text-[#190E23]'
+                      }`}
+                    >
+                      Discrete
+                    </button>
                   </div>
-
-                  {/* Tall High-Visibility Animated SVG Plot with Crisp 13.5px Labels */}
-                  <div className="mt-4 rounded-2xl border border-[#F5C76B]/35 bg-[#150E26] p-4 text-white shadow-[inset_0_0_28px_rgba(255,138,210,0.12)] sm:p-5">
-                    {paperLens === 'continuous' ? (
-                      <svg viewBox="0 0 420 176" className="h-44 w-full" aria-hidden="true">
-                        {/* Subtle coordinate rules */}
-                        <line x1="20" y1="128" x2="400" y2="128" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
-                        <line x1="20" y1="30" x2="20" y2="132" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
-
-                        {/* Non-convex loss contour */}
-                        <path
-                          d="M 24 34 C 90 124, 150 132, 212 78 C 266 30, 326 116, 396 36"
-                          fill="none"
-                          stroke="rgba(255, 138, 210, 0.42)"
-                          strokeWidth="3"
-                        />
-                        {/* Active continuous optimization path */}
-                        <path
-                          id="continuousTrajectory"
-                          d="M 38 50 C 110 112, 168 104, 236 66 C 288 38, 342 74, 378 44"
-                          fill="none"
-                          stroke="#F5C76B"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                          className="research-svg-pulse"
-                        />
-                        <circle cx="40" cy="52" r="6" fill="#FF8AD2" />
-                        <circle cx="152" cy="96" r="6" fill="#F5C76B" />
-                        <circle cx="236" cy="66" r="7" fill="#34D399" />
-
-                        {resolvedMotion && (
-                          <circle r="5.5" fill="#FFFFFF" stroke="#FF8AD2" strokeWidth="2">
-                            <animateMotion
-                              dur="4.4s"
-                              repeatCount="indefinite"
-                              path="M 38 50 C 110 112, 168 104, 236 66 C 288 38, 342 74, 378 44"
-                            />
-                          </circle>
-                        )}
-
-                        <text x="34" y="24" fill="#FFD6EE" fontSize="13.5" fontWeight="700" fontFamily="monospace">
-                          L(θ) Loss Surface
-                        </text>
-                        <text x="236" y="48" fill="#6EE7B7" fontSize="13" fontWeight="700" fontFamily="monospace">
-                          Global Basin θ*
-                        </text>
-                        <text x="20" y="160" fill="#FCE7F3" fontSize="13.5" fontWeight="700" fontFamily="monospace">
-                          Continuous: ∇L(θ) Gradient Descent &amp; Hessian Curvature
-                        </text>
-                      </svg>
-                    ) : (
-                      <svg viewBox="0 0 420 176" className="h-44 w-full" aria-hidden="true">
-                        {/* Combinatorial lattice grid */}
-                        <line x1="48" y1="38" x2="156" y2="86" stroke="rgba(147,197,253,0.42)" strokeWidth="2" />
-                        <line x1="48" y1="108" x2="156" y2="86" stroke="rgba(147,197,253,0.42)" strokeWidth="2" />
-                        <line x1="156" y1="86" x2="266" y2="38" stroke="#F5C76B" strokeWidth="3.5" className="research-svg-pulse" />
-                        <line x1="156" y1="86" x2="266" y2="112" stroke="rgba(147,197,253,0.38)" strokeWidth="2" />
-                        <line x1="266" y1="38" x2="372" y2="82" stroke="#FF8AD2" strokeWidth="3.5" className="research-svg-pulse" />
-                        <line x1="266" y1="112" x2="372" y2="82" stroke="rgba(147,197,253,0.35)" strokeWidth="2" />
-
-                        <circle cx="48" cy="38" r="6.5" fill="#93C5FD" />
-                        <circle cx="48" cy="108" r="6.5" fill="#93C5FD" />
-                        <circle cx="156" cy="86" r="7.5" fill="#F5C76B" />
-                        <circle cx="266" cy="38" r="7.5" fill="#FF8AD2" />
-                        <circle cx="266" cy="112" r="6.5" fill="#93C5FD" />
-                        <circle cx="372" cy="82" r="8" fill="#34D399" />
-
-                        {resolvedMotion && (
-                          <circle r="5.5" fill="#FFFFFF" stroke="#F5C76B" strokeWidth="2">
-                            <animateMotion
-                              dur="3.6s"
-                              repeatCount="indefinite"
-                              path="M 48 38 L 156 86 L 266 38 L 372 82"
-                            />
-                          </circle>
-                        )}
-
-                        <text x="128" y="22" fill="#FDE68A" fontSize="13" fontWeight="700" fontFamily="monospace">
-                          Combinatorial Branch-and-Bound Lattice
-                        </text>
-                        <text x="314" y="58" fill="#6EE7B7" fontSize="13" fontWeight="700" fontFamily="monospace">
-                          Exact S*
-                        </text>
-                        <text x="20" y="160" fill="#E0EDFF" fontSize="13.5" fontWeight="700" fontFamily="monospace">
-                          Discrete: Integer Bounds ℤⁿ &amp; Subset Selection
-                        </text>
-                      </svg>
-                    )}
-                  </div>
-
-                  <p className="mt-4 text-[15.5px] leading-relaxed text-[#2D1F3C]">
-                    {paperLens === 'continuous'
-                      ? 'Evaluating first-order adaptive momentum, smooth non-convex escape behavior, and continuous relaxations across real tabular & deep learning loss surfaces.'
-                      : 'Benchmarking combinatorial subset formulations, integer gap bounds, and where discrete structure avoids relaxation drift in outlier & feature selection.'}
-                  </p>
                 </div>
+
+                {/* Centered Full-Width Animated SVG Plot with Crisp Centered Labels */}
+                <div className="flex flex-1 items-center justify-center rounded-2xl border border-[#F5C76B]/35 bg-[#150E26] px-4 py-4 text-white shadow-[inset_0_0_28px_rgba(255,138,210,0.12)] sm:px-5 sm:py-5">
+                  {paperLens === 'continuous' ? (
+                    <svg
+                      viewBox="0 0 560 206"
+                      className="block h-auto w-full max-h-[235px]"
+                      aria-hidden="true"
+                    >
+                      {/* Centered coordinate rules */}
+                      <line x1="36" y1="146" x2="524" y2="146" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
+                      <line x1="36" y1="92" x2="524" y2="92" stroke="rgba(255,255,255,0.08)" strokeWidth="1" strokeDasharray="4 4" />
+                      <line x1="36" y1="36" x2="36" y2="148" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
+
+                      {/* Non-convex loss contour */}
+                      <path
+                        d="M 42 46 C 122 152, 204 156, 280 94 C 354 36, 434 140, 518 48"
+                        fill="none"
+                        stroke="rgba(255, 138, 210, 0.44)"
+                        strokeWidth="3.2"
+                      />
+                      {/* Active continuous optimization path */}
+                      <path
+                        id="continuousTrajectory"
+                        d="M 58 64 C 146 134, 224 126, 304 82 C 374 44, 444 96, 502 58"
+                        fill="none"
+                        stroke="#F5C76B"
+                        strokeWidth="3.8"
+                        strokeLinecap="round"
+                        className="research-svg-pulse"
+                      />
+                      <circle cx="60" cy="66" r="6.5" fill="#FF8AD2" />
+                      <circle cx="198" cy="114" r="6.5" fill="#F5C76B" />
+                      <circle cx="304" cy="82" r="8" fill="#34D399" />
+                      <circle cx="502" cy="58" r="6.5" fill="#FF8AD2" />
+
+                      {resolvedMotion && (
+                        <circle r="6" fill="#FFFFFF" stroke="#FF8AD2" strokeWidth="2.2">
+                          <animateMotion
+                            dur="4.4s"
+                            repeatCount="indefinite"
+                            path="M 58 64 C 146 134, 224 126, 304 82 C 374 44, 444 96, 502 58"
+                          />
+                        </circle>
+                      )}
+
+                      <text x="50" y="26" fill="#FFD6EE" fontSize="14.5" fontWeight="700" fontFamily="monospace">
+                        L(θ) Loss Surface
+                      </text>
+                      <text x="520" y="26" textAnchor="end" fill="#FDE68A" fontSize="13.5" fontWeight="600" fontFamily="monospace">
+                        Smooth Curvature Relaxation
+                      </text>
+                      <text x="304" y="58" textAnchor="middle" fill="#6EE7B7" fontSize="14.5" fontWeight="700" fontFamily="monospace">
+                        Global Basin θ*
+                      </text>
+                      <text x="280" y="186" textAnchor="middle" fill="#FCE7F3" fontSize="14.5" fontWeight="700" fontFamily="monospace">
+                        Continuous: ∇L(θ) Gradient Descent &amp; Hessian Curvature
+                      </text>
+                    </svg>
+                  ) : (
+                    <svg
+                      viewBox="0 0 560 206"
+                      className="block h-auto w-full max-h-[235px]"
+                      aria-hidden="true"
+                    >
+                      {/* Combinatorial lattice grid */}
+                      <line x1="72" y1="60" x2="208" y2="96" stroke="#F5C76B" strokeWidth="3.5" className="research-svg-pulse" />
+                      <line x1="72" y1="132" x2="208" y2="96" stroke="rgba(147,197,253,0.44)" strokeWidth="2.2" />
+                      <line x1="208" y1="96" x2="352" y2="58" stroke="#F5C76B" strokeWidth="3.5" className="research-svg-pulse" />
+                      <line x1="208" y1="96" x2="352" y2="134" stroke="rgba(147,197,253,0.4)" strokeWidth="2.2" />
+                      <line x1="352" y1="58" x2="488" y2="94" stroke="#FF8AD2" strokeWidth="3.5" className="research-svg-pulse" />
+                      <line x1="352" y1="134" x2="488" y2="94" stroke="rgba(147,197,253,0.38)" strokeWidth="2.2" />
+
+                      <circle cx="72" cy="60" r="7" fill="#93C5FD" />
+                      <circle cx="72" cy="132" r="7" fill="#93C5FD" />
+                      <circle cx="208" cy="96" r="8" fill="#F5C76B" />
+                      <circle cx="352" cy="58" r="8" fill="#FF8AD2" />
+                      <circle cx="352" cy="134" r="7" fill="#93C5FD" />
+                      <circle cx="488" cy="94" r="8.5" fill="#34D399" />
+
+                      {resolvedMotion && (
+                        <circle r="6" fill="#FFFFFF" stroke="#F5C76B" strokeWidth="2.2">
+                          <animateMotion
+                            dur="3.6s"
+                            repeatCount="indefinite"
+                            path="M 72 60 L 208 96 L 352 58 L 488 94"
+                          />
+                        </circle>
+                      )}
+
+                      <text x="280" y="26" textAnchor="middle" fill="#FDE68A" fontSize="14.5" fontWeight="700" fontFamily="monospace">
+                        Combinatorial Branch-and-Bound Lattice
+                      </text>
+                      <text x="488" y="68" textAnchor="middle" fill="#6EE7B7" fontSize="14.5" fontWeight="700" fontFamily="monospace">
+                        Exact S*
+                      </text>
+                      <text x="280" y="186" textAnchor="middle" fill="#E0EDFF" fontSize="14.5" fontWeight="700" fontFamily="monospace">
+                        Discrete: Integer Bounds ℤⁿ &amp; Subset Selection
+                      </text>
+                    </svg>
+                  )}
+                </div>
+
+                <p className="text-[15.5px] leading-relaxed text-[#2D1F3C]">
+                  {paperLens === 'continuous'
+                    ? 'Evaluating first-order adaptive momentum, smooth non-convex escape behavior, and continuous relaxations across real tabular & deep learning loss surfaces.'
+                    : 'Benchmarking combinatorial subset formulations, integer gap bounds, and where discrete structure avoids relaxation drift in outlier & feature selection.'}
+                </p>
 
                 {onAskBotAboutResearch && (
                   <button
@@ -774,7 +790,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                         'Tell me about Tarun’s research paper in progress on Discrete & Continuous Optimization in Machine Learning and what experimental questions he is testing.'
                       );
                     }}
-                    className="btn-sensei-plum shape-kintsugi btn-shimmer-sweep mt-5 w-full py-3 text-[15px]"
+                    className="btn-sensei-plum shape-kintsugi btn-shimmer-sweep w-full py-3 text-[15px]"
                   >
                     Ask {botName} about the Optimization Paper →
                   </button>
