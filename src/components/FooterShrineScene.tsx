@@ -303,6 +303,149 @@ const PixelRunningChild: React.FC<{
 };
 
 /**
+ * Tiny 16-bit Pixel Speech Bubble with 3 Animated Talking Dots
+ */
+const PixelChatBubble: React.FC<{
+  alt?: boolean;
+  tail?: 'left' | 'right';
+  dotColor?: string;
+}> = ({ alt = false, tail = 'left', dotColor = '#9D1763' }) => (
+  <svg
+    width="13"
+    height="10"
+    viewBox="0 0 11 9"
+    shapeRendering="crispEdges"
+    aria-hidden="true"
+    className={alt ? 'shrine-chat-bubble-alt' : 'shrine-chat-bubble'}
+  >
+    {/* Bubble border */}
+    <rect x={1} y={0} width={9} height={1} fill="#334155" />
+    <rect x={0} y={1} width={1} height={5} fill="#334155" />
+    <rect x={10} y={1} width={1} height={5} fill="#334155" />
+    <rect x={1} y={6} width={9} height={1} fill="#334155" />
+    {/* Crisp warm washi interior */}
+    <rect x={1} y={1} width={9} height={5} fill="#FFFDF8" />
+    {/* Three tiny pixel ellipsis dots */}
+    <rect x={2} y={3} width={1} height={1} fill={dotColor} />
+    <rect x={5} y={3} width={1} height={1} fill="#1E293B" />
+    <rect x={8} y={3} width={1} height={1} fill={dotColor} />
+    {/* Little pixel tail */}
+    {tail === 'left' ? (
+      <>
+        <rect x={3} y={6} width={2} height={1} fill="#FFFDF8" />
+        <rect x={2} y={7} width={2} height={1} fill="#334155" />
+        <rect x={3} y={7} width={1} height={1} fill="#FFFDF8" />
+        <rect x={2} y={8} width={1} height={1} fill="#334155" />
+      </>
+    ) : (
+      <>
+        <rect x={6} y={6} width={2} height={1} fill="#FFFDF8" />
+        <rect x={7} y={7} width={2} height={1} fill="#334155" />
+        <rect x={7} y={7} width={1} height={1} fill="#FFFDF8" />
+        <rect x={8} y={8} width={1} height={1} fill="#334155" />
+      </>
+    )}
+  </svg>
+);
+
+type ChatMemberStyle = {
+  robe: string;
+  shade: string;
+  sash: string;
+  look: 'left' | 'right';
+  gesture?: boolean;
+  hairpin?: string;
+};
+
+const PixelChatFriend: React.FC<{ style: ChatMemberStyle }> = ({ style }) => {
+  const eyeX = style.look === 'right' ? 6 : 4;
+  return (
+    <svg
+      width="23"
+      height="31"
+      viewBox="0 0 11 16"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {/* Hair & Optional Pin */}
+      <rect x={3} y={0} width={5} height={2} fill="#1E1420" />
+      {style.hairpin && <rect x={2} y={1} width={1} height={1} fill={style.hairpin} />}
+      {/* Face looking toward friend */}
+      <rect x={3} y={2} width={5} height={3} fill="#FFE0C8" />
+      <rect x={eyeX} y={3} width={1} height={1} fill="#1E1420" />
+      {/* Yukata / Haori Torso */}
+      <rect x={2} y={5} width={7} height={4} fill={style.robe} />
+      <rect x={4} y={5} width={2} height={2} fill="#FFF8F2" />
+      {/* Slight gesturing arm mid-conversation */}
+      {style.gesture && style.look === 'right' && (
+        <rect x={9} y={6} width={2} height={2} fill={style.robe} />
+      )}
+      {style.gesture && style.look === 'left' && (
+        <rect x={0} y={6} width={2} height={2} fill={style.robe} />
+      )}
+      {/* Obi Sash */}
+      <rect x={3} y={8} width={5} height={2} fill={style.sash} />
+      {/* Lower Robe */}
+      <rect x={3} y={10} width={5} height={4} fill={style.shade} />
+      <rect x={4} y={10} width={3} height={4} fill={style.robe} />
+      {/* Geta / Tabi Feet */}
+      <rect x={3} y={14} width={2} height={2} fill="#FFF8F2" />
+      <rect x={6} y={14} width={2} height={2} fill="#F5C76B" />
+    </svg>
+  );
+};
+
+const CHAT_GROUP_VARIANTS: Record<
+  'pair-sakura' | 'trio-lantern' | 'pair-coral',
+  ChatMemberStyle[]
+> = {
+  'pair-sakura': [
+    { robe: '#C084FC', shade: '#7E22CE', sash: '#F5C76B', look: 'right', gesture: true, hairpin: '#FF9AD5' },
+    { robe: '#2DD4BF', shade: '#0F766E', sash: '#FFD6EE', look: 'left' },
+  ],
+  'trio-lantern': [
+    { robe: '#A78BFA', shade: '#5B21B6', sash: '#FDE68A', look: 'right', hairpin: '#FFD6EE' },
+    { robe: '#60A5FA', shade: '#1D4ED8', sash: '#FF9AD5', look: 'left', gesture: true },
+    { robe: '#FBBF24', shade: '#B45309', sash: '#334155', look: 'left' },
+  ],
+  'pair-coral': [
+    { robe: '#FB7185', shade: '#BE123C', sash: '#FDE68A', look: 'right', hairpin: '#F5C76B' },
+    { robe: '#6366F1', shade: '#312E81', sash: '#FF9AD5', look: 'left', gesture: true },
+  ],
+};
+
+/**
+ * Group of 2-3 Pixelated Friends Strolling Slowly While Chatting
+ */
+const PixelChatGroup: React.FC<{
+  variant: 'pair-sakura' | 'trio-lantern' | 'pair-coral';
+}> = ({ variant }) => {
+  const members = CHAT_GROUP_VARIANTS[variant];
+  const isTrio = members.length === 3;
+
+  return (
+    <div className="shrine-step-bob relative flex flex-col items-center">
+      {/* Alternating Pixel Speech Bubbles Above the Chatting Group */}
+      <div className="mb-0.5 flex items-end gap-2">
+        <PixelChatBubble tail="left" dotColor="#9D1763" />
+        <PixelChatBubble
+          alt
+          tail="right"
+          dotColor={isTrio ? '#0F766E' : '#BE185D'}
+        />
+      </div>
+
+      {/* Close Cluster of Walking Friends */}
+      <div className="flex items-end -space-x-1">
+        {members.map((m, idx) => (
+          <PixelChatFriend key={idx} style={m} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/**
  * Full-Width Kyoto Shrine Horizon Scene Anchored Flush to Footer Bottom
  */
 export const FooterShrineScene: React.FC = () => {
@@ -464,6 +607,48 @@ export const FooterShrineScene: React.FC = () => {
           }
         >
           <PixelRunningChild color="coral" flipX />
+        </div>
+
+        {/* 11. Chatting Pair A (Lavender & Teal friends) strolling very slowly right (104s) */}
+        <div
+          className="shrine-walker shrine-walker-right"
+          style={
+            {
+              '--walk-dur': '104s',
+              '--walk-delay': '-30s',
+              '--static-x': '18vw',
+            } as React.CSSProperties
+          }
+        >
+          <PixelChatGroup variant="pair-sakura" />
+        </div>
+
+        {/* 12. Chatting Trio B (Violet, Sky & Amber friends) strolling very slowly left (112s) */}
+        <div
+          className="shrine-walker shrine-walker-left hidden md:block"
+          style={
+            {
+              '--walk-dur': '112s',
+              '--walk-delay': '-70s',
+              '--static-x': '68vw',
+            } as React.CSSProperties
+          }
+        >
+          <PixelChatGroup variant="trio-lantern" />
+        </div>
+
+        {/* 13. Chatting Pair C (Coral & Indigo friends) strolling very slowly right (98s) */}
+        <div
+          className="shrine-walker shrine-walker-right hidden lg:block"
+          style={
+            {
+              '--walk-dur': '98s',
+              '--walk-delay': '-84s',
+              '--static-x': '82vw',
+            } as React.CSSProperties
+          }
+        >
+          <PixelChatGroup variant="pair-coral" />
         </div>
       </div>
 

@@ -4704,6 +4704,30 @@ html.motion-on .shrine-heart-float {
   animation: shrineHeartFloat 2.8s ease-in-out infinite;
 }
 
+@keyframes shrineChatPop {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translateY(1px) scale(0.92);
+  }
+  20%, 60% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1);
+  }
+  80% {
+    opacity: 0.35;
+    transform: translateY(0) scale(0.95);
+  }
+}
+
+html.motion-on .shrine-chat-bubble {
+  animation: shrineChatPop 3.6s ease-in-out infinite;
+}
+
+html.motion-on .shrine-chat-bubble-alt {
+  animation: shrineChatPop 3.6s ease-in-out infinite;
+  animation-delay: -1.8s;
+}
+
 
 
 
