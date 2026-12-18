@@ -69,71 +69,89 @@ const MoonIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
 /**
  * Minimal architectural glowing Torii gate SVG mark that intensifies subtly on hover.
  */
-const MinimalGlowingToriiIcon: React.FC<{ isDark: boolean; active: boolean }> = ({
-  isDark,
-  active,
-}) => (
-  <span
-    aria-hidden="true"
-    className="relative flex h-8 w-8 shrink-0 items-center justify-center transition-transform duration-200 ease-out"
-    style={{
-      transform: active ? 'scale(1.08)' : 'scale(1)',
-    }}
-  >
-    {/* Ambient Glowing Aura */}
+const MinimalGlowingToriiIcon: React.FC<{
+  isDark: boolean;
+  active: boolean;
+  receiving?: boolean;
+}> = ({ isDark, active, receiving = false }) => {
+  const lit = active || receiving;
+  return (
     <span
-      className="pointer-events-none absolute inset-0 rounded-full blur-md transition-opacity duration-300"
+      id="torii-header-target"
+      aria-hidden="true"
+      className="relative flex h-8 w-8 shrink-0 items-center justify-center transition-transform duration-500 ease-out"
       style={{
-        opacity: active ? (isDark ? 0.85 : 0.62) : isDark ? 0.42 : 0.22,
-        background: isDark
-          ? 'radial-gradient(circle, rgba(255,154,213,0.95) 0%, rgba(251,191,36,0.35) 55%, transparent 75%)'
-          : 'radial-gradient(circle, rgba(217,70,159,0.75) 0%, rgba(255,154,213,0.3) 58%, transparent 78%)',
+        transform: receiving ? 'scale(1.24)' : active ? 'scale(1.08)' : 'scale(1)',
       }}
-    />
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 28 28"
-      fill="none"
-      className="relative z-10 overflow-visible"
     >
-      {/* Curved Kasagi Top Lintel */}
-      <path
-        d="M2.5 6.8C7.5 8.2 20.5 8.2 25.5 6.8"
-        stroke={isDark ? '#FF9AD5' : '#B82E96'}
-        strokeWidth="2.5"
-        strokeLinecap="round"
+      {/* Expanding Shrine Arrival Ripple Ring when Envelope Fades Inside */}
+      {receiving && (
+        <span className="torii-arrival-ripple pointer-events-none absolute -inset-1.5 rounded-full" />
+      )}
+
+      {/* Ambient Glowing Aura */}
+      <span
+        className="pointer-events-none absolute -inset-1 rounded-full blur-md transition-all duration-500"
+        style={{
+          opacity: receiving ? 1 : lit ? (isDark ? 0.85 : 0.62) : isDark ? 0.42 : 0.22,
+          transform: receiving ? 'scale(1.55)' : 'scale(1)',
+          background: receiving
+            ? 'radial-gradient(circle, rgba(255,154,213,1) 0%, rgba(245,199,107,0.85) 45%, transparent 76%)'
+            : isDark
+              ? 'radial-gradient(circle, rgba(255,154,213,0.95) 0%, rgba(251,191,36,0.35) 55%, transparent 75%)'
+              : 'radial-gradient(circle, rgba(217,70,159,0.75) 0%, rgba(255,154,213,0.3) 58%, transparent 78%)',
+        }}
       />
-      {/* Secondary Nuki Tie Beam */}
-      <path
-        d="M5.5 12.2H22.5"
-        stroke={isDark ? '#FFE3F4' : '#0A0A0A'}
-        strokeWidth="2.0"
-        strokeLinecap="round"
-      />
-      {/* Center Gakuzuka Plaque Strut */}
-      <path
-        d="M14 7.8V12.2"
-        stroke={isDark ? '#FBBF24' : '#B82E96'}
-        strokeWidth="2.0"
-        strokeLinecap="round"
-      />
-      {/* Twin Tapered Shrine Pillars */}
-      <path
-        d="M8.8 8.4L7.8 23.2"
-        stroke={isDark ? '#F6F2F8' : '#0A0A0A'}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M19.2 8.4L20.2 23.2"
-        stroke={isDark ? '#F6F2F8' : '#0A0A0A'}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  </span>
-);
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 28 28"
+        fill="none"
+        className="relative z-10 overflow-visible transition-all duration-300"
+        style={{
+          filter: receiving
+            ? 'drop-shadow(0 0 10px rgba(255,154,213,0.95)) drop-shadow(0 0 18px rgba(245,199,107,0.72))'
+            : undefined,
+        }}
+      >
+        {/* Curved Kasagi Top Lintel */}
+        <path
+          d="M2.5 6.8C7.5 8.2 20.5 8.2 25.5 6.8"
+          stroke={receiving ? '#F5C76B' : isDark ? '#FF9AD5' : '#B82E96'}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        {/* Secondary Nuki Tie Beam */}
+        <path
+          d="M5.5 12.2H22.5"
+          stroke={receiving ? '#FF9AD5' : isDark ? '#FFE3F4' : '#0A0A0A'}
+          strokeWidth="2.0"
+          strokeLinecap="round"
+        />
+        {/* Center Gakuzuka Plaque Strut */}
+        <path
+          d="M14 7.8V12.2"
+          stroke={receiving ? '#FFFDF8' : isDark ? '#FBBF24' : '#B82E96'}
+          strokeWidth="2.0"
+          strokeLinecap="round"
+        />
+        {/* Twin Tapered Shrine Pillars */}
+        <path
+          d="M8.8 8.4L7.8 23.2"
+          stroke={isDark ? '#F6F2F8' : '#0A0A0A'}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M19.2 8.4L20.2 23.2"
+          stroke={isDark ? '#F6F2F8' : '#0A0A0A'}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+};
 
 /**
  * Combined Minimal Glowing Torii Emblem + Magnetic Hover Pull + Smooth Bilingual Flip Signature
@@ -148,16 +166,31 @@ const InteractiveToriiBrand: React.FC<{
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const [hovered, setHovered] = useState(false);
   const [touchFlipped, setTouchFlipped] = useState(false);
+  const [receiving, setReceiving] = useState(false);
   const [magnet, setMagnet] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const touchResetRef = useRef<number | null>(null);
+  const receiveResetRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const onToriiReceive = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ phase?: 'arrive' | 'complete' }>).detail;
+      if (receiveResetRef.current) window.clearTimeout(receiveResetRef.current);
+      setReceiving(true);
+      const holdMs = detail?.phase === 'complete' ? 900 : 1400;
+      receiveResetRef.current = window.setTimeout(() => {
+        setReceiving(false);
+      }, holdMs);
+    };
+
+    window.addEventListener('tarun:torii-receive', onToriiReceive);
     return () => {
+      window.removeEventListener('tarun:torii-receive', onToriiReceive);
       if (touchResetRef.current) window.clearTimeout(touchResetRef.current);
+      if (receiveResetRef.current) window.clearTimeout(receiveResetRef.current);
     };
   }, []);
 
-  const isFlipped = hovered || touchFlipped;
+  const isFlipped = hovered || touchFlipped || receiving;
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!motionOn || e.pointerType === 'touch') return;
@@ -207,7 +240,7 @@ const InteractiveToriiBrand: React.FC<{
       }}
       className="group relative flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-1 py-1 text-left whitespace-nowrap will-change-transform focus-visible:outline-none sm:gap-2.5 sm:px-1.5"
     >
-      <MinimalGlowingToriiIcon isDark={isDark} active={isFlipped} />
+      <MinimalGlowingToriiIcon isDark={isDark} active={isFlipped} receiving={receiving} />
 
       {/* 3D Bilingual Flipping Wordmark Container (Zero Layout Shift) */}
       <span

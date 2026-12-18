@@ -3758,6 +3758,308 @@ html.motion-on .research-svg-pulse {
   animation: svgPulseDash 4.2s linear infinite;
 }
 
+/* ==========================================================================
+   06 CONNECT — TWILIGHT SAKURA CORRESPONDENCE, TRI-TONED CARDS & TORII GLOW
+   ========================================================================== */
+@keyframes toriiArrivalRipple {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.95;
+    border-color: rgba(255, 138, 210, 0.95);
+    box-shadow: 0 0 18px rgba(245, 199, 107, 0.85);
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+    border-color: rgba(245, 199, 107, 0);
+    box-shadow: 0 0 32px rgba(255, 138, 210, 0);
+  }
+}
+
+.torii-arrival-ripple {
+  border: 2px solid rgba(255, 138, 210, 0.95);
+  animation: toriiArrivalRipple 920ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.connect-twilight-canvas {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 62% 48% at 14% 18%, rgba(180, 123, 36, 0.09) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 52% at 86% 24%, rgba(184, 37, 122, 0.11) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 46% at 22% 88%, rgba(29, 78, 216, 0.085) 0%, transparent 62%),
+    linear-gradient(180deg, #F1EAF4 0%, #E7DFEE 52%, #EFE8F3 100%);
+  border-top: 1.5px solid rgba(157, 23, 99, 0.20);
+}
+
+.dark .connect-twilight-canvas {
+  background:
+    radial-gradient(ellipse 58% 46% at 14% 18%, rgba(245, 199, 107, 0.10) 0%, transparent 62%),
+    radial-gradient(ellipse 62% 52% at 86% 22%, rgba(255, 138, 210, 0.12) 0%, transparent 62%),
+    radial-gradient(ellipse 54% 48% at 20% 88%, rgba(96, 165, 250, 0.11) 0%, transparent 62%),
+    linear-gradient(180deg, #070817 0%, #100B24 52%, #080A18 100%);
+  border-top: 1.5px solid rgba(255, 138, 210, 0.24);
+}
+
+/* Card 1: Warm Champagne-Gold & Washi Resume Dossier */
+.connect-card-resume {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px 8px 24px 8px;
+  border: 2px solid rgba(180, 123, 36, 0.48);
+  background:
+    radial-gradient(circle at 90% 14%, rgba(245, 199, 107, 0.26) 0%, transparent 52%),
+    radial-gradient(circle at 10% 88%, rgba(255, 154, 213, 0.14) 0%, transparent 52%),
+    linear-gradient(150deg, #FFFBF2 0%, #F8E8CF 56%, #F1D9B8 100%);
+  color: #24180E;
+  box-shadow:
+    0 18px 42px rgba(24, 16, 10, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 260ms ease;
+}
+
+.dark .connect-card-resume {
+  border-color: rgba(245, 199, 107, 0.56);
+  background:
+    radial-gradient(circle at 90% 14%, rgba(245, 199, 107, 0.20) 0%, transparent 54%),
+    radial-gradient(circle at 10% 88%, rgba(251, 146, 60, 0.12) 0%, transparent 54%),
+    linear-gradient(150deg, #271B14 0%, #362319 56%, #281A14 100%);
+  color: #FFF8EB;
+  box-shadow:
+    0 22px 54px rgba(2, 4, 14, 0.62),
+    0 0 32px -6px rgba(245, 199, 107, 0.26),
+    inset 0 1px 0 rgba(254, 243, 199, 0.18);
+}
+
+.connect-card-resume:hover {
+  transform: translate3d(0, -4px, 0);
+  border-color: #F5C76B;
+  box-shadow:
+    0 24px 56px rgba(10, 8, 22, 0.26),
+    0 0 36px rgba(245, 199, 107, 0.32);
+}
+
+/* Card 2: Cool Starry Indigo-Sapphire Direct Channels Board */
+.connect-card-channels {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px 24px 10px 24px;
+  border: 2px solid rgba(37, 99, 235, 0.36);
+  background:
+    radial-gradient(circle at 88% 16%, rgba(56, 189, 248, 0.18) 0%, transparent 52%),
+    radial-gradient(circle at 12% 86%, rgba(99, 102, 241, 0.14) 0%, transparent 52%),
+    linear-gradient(152deg, #F4F8FF 0%, #E7EFFC 56%, #DCE7FA 100%);
+  color: #0F1C3A;
+  box-shadow:
+    0 18px 42px rgba(15, 28, 58, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 260ms ease;
+}
+
+.dark .connect-card-channels {
+  border-color: rgba(96, 165, 250, 0.48);
+  background:
+    radial-gradient(circle at 88% 16%, rgba(56, 189, 248, 0.16) 0%, transparent 54%),
+    radial-gradient(circle at 12% 86%, rgba(129, 140, 248, 0.15) 0%, transparent 54%),
+    linear-gradient(152deg, #0D1732 0%, #132248 56%, #0D1836 100%);
+  color: #EFF6FF;
+  box-shadow:
+    0 22px 54px rgba(2, 5, 18, 0.65),
+    0 0 32px -6px rgba(96, 165, 250, 0.24),
+    inset 0 1px 0 rgba(191, 219, 254, 0.16);
+}
+
+.connect-card-channels:hover {
+  transform: translate3d(0, -4px, 0);
+  border-color: #60A5FA;
+  box-shadow:
+    0 24px 56px rgba(6, 14, 38, 0.30),
+    0 0 34px rgba(96, 165, 250, 0.28);
+}
+
+/* Card 3: Luminous Sakura-Rose & Plum Correspondence Studio */
+.connect-card-composer {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px 10px 26px 10px;
+  border: 2px solid rgba(184, 37, 122, 0.44);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(255, 138, 210, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 10% 90%, rgba(245, 199, 107, 0.14) 0%, transparent 48%),
+    linear-gradient(152deg, #FFF8FB 0%, #FCEBF4 56%, #F6DCEB 100%);
+  color: #1F102B;
+  box-shadow:
+    0 20px 48px rgba(32, 12, 34, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  transition: border-color 240ms ease, box-shadow 280ms ease;
+}
+
+.dark .connect-card-composer {
+  border-color: rgba(255, 138, 210, 0.52);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(255, 138, 210, 0.18) 0%, transparent 48%),
+    radial-gradient(circle at 10% 90%, rgba(245, 199, 107, 0.10) 0%, transparent 48%),
+    linear-gradient(152deg, #21112D 0%, #2D163E 56%, #20102C 100%);
+  color: #FFF6FB;
+  box-shadow:
+    0 26px 60px rgba(2, 4, 15, 0.70),
+    0 0 42px -6px rgba(255, 138, 210, 0.26),
+    inset 0 1px 0 rgba(255, 224, 244, 0.16);
+}
+
+/* Clickable Topic Chips in Send a Message Studio */
+.connect-topic-chip {
+  cursor: pointer;
+  border-radius: 12px 4px 12px 4px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1.5px solid rgba(157, 23, 99, 0.28);
+  background: rgba(255, 253, 249, 0.84);
+  color: #2A1638;
+  transition:
+    transform 190ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 200ms ease,
+    background 200ms ease,
+    color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.dark .connect-topic-chip {
+  border-color: rgba(255, 154, 213, 0.34);
+  background: rgba(22, 11, 32, 0.76);
+  color: #F7DFF0;
+}
+
+.connect-topic-chip:hover:not([data-active="true"]) {
+  transform: translate3d(0, -2px, 0);
+  border-color: #FF8AD2;
+  background: rgba(255, 138, 210, 0.20);
+  box-shadow: 0 0 16px rgba(255, 138, 210, 0.30);
+}
+
+.connect-topic-chip[data-active="true"] {
+  border-color: #F5C76B;
+  background: linear-gradient(135deg, #FF9AD5 0%, #FDE68A 100%);
+  color: #190D24;
+  box-shadow:
+    0 6px 18px rgba(255, 138, 210, 0.35),
+    0 0 14px rgba(245, 199, 107, 0.36);
+}
+
+/* Always-Visible High-Contrast Polish with Sensei-AI Button (Never Dimmed/Broken) */
+.btn-polish-crisp {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 16px;
+  border-radius: 14px 4px 14px 4px;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1.75px solid #B8257A;
+  background: linear-gradient(135deg, #FFF5FA 0%, #FCE3F1 60%, #FEF3C7 100%);
+  color: #7D114E;
+  box-shadow: 0 4px 14px rgba(184, 37, 122, 0.18);
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 200ms ease,
+    background 220ms ease,
+    color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.dark .btn-polish-crisp {
+  border-color: #F5C76B;
+  background: linear-gradient(135deg, #3B1854 0%, #52206E 58%, #3F194C 100%);
+  color: #FFF7FC;
+  box-shadow:
+    0 6px 20px rgba(8, 5, 22, 0.55),
+    0 0 18px rgba(255, 138, 210, 0.32),
+    inset 0 1px 0 rgba(255, 240, 248, 0.25);
+}
+
+.btn-polish-crisp:hover:not(:disabled) {
+  transform: translate3d(0, -2px, 0) scale(1.02);
+  border-color: #9D1763;
+  background: linear-gradient(135deg, #9D1763 0%, #C82B86 100%);
+  color: #FFFDF8;
+  box-shadow:
+    0 8px 22px rgba(157, 23, 99, 0.36),
+    0 0 18px rgba(255, 138, 210, 0.45);
+}
+
+.dark .btn-polish-crisp:hover:not(:disabled) {
+  border-color: #FFF0F8;
+  background: linear-gradient(135deg, #FF9AD5 0%, #FDE68A 100%);
+  color: #1A0B24;
+  box-shadow:
+    0 10px 26px rgba(255, 138, 210, 0.48),
+    0 0 22px rgba(245, 199, 107, 0.42);
+}
+
+.btn-polish-crisp[data-ready="true"] {
+  box-shadow:
+    0 0 0 2px rgba(255, 138, 210, 0.45),
+    0 8px 22px rgba(184, 37, 122, 0.26);
+}
+
+.dark .btn-polish-crisp[data-ready="true"] {
+  box-shadow:
+    0 0 0 2px rgba(245, 199, 107, 0.55),
+    0 0 24px rgba(255, 138, 210, 0.48);
+}
+
+/* Composer Form Inputs Tuned for Light & Dark Sakura Correspondence Card */
+.connect-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1.5px solid rgba(157, 23, 99, 0.24);
+  background: rgba(255, 253, 250, 0.94);
+  color: #190E23;
+  font-size: 15px;
+  font-weight: 500;
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+
+.connect-input::placeholder {
+  color: rgba(74, 52, 92, 0.65);
+}
+
+.connect-input:focus {
+  outline: none;
+  border-color: #B8257A;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.22);
+}
+
+.dark .connect-input {
+  border-color: rgba(255, 154, 213, 0.34);
+  background: rgba(16, 9, 26, 0.86);
+  color: #FFF8FC;
+}
+
+.dark .connect-input::placeholder {
+  color: rgba(232, 212, 238, 0.58);
+}
+
+.dark .connect-input:focus {
+  border-color: #FF8AD2;
+  background: rgba(20, 11, 34, 0.96);
+  box-shadow: 0 0 0 3px rgba(255, 138, 210, 0.24), 0 0 18px rgba(245, 199, 107, 0.16);
+}
+
 
 
 

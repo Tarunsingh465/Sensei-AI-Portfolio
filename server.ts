@@ -1,6 +1,6 @@
 import express from 'express';
 import nodemailer from 'nodemailer';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
@@ -579,6 +579,7 @@ async function startServer(): Promise<void> {
   app.get('/api/profile', (_req, res) => {
     try {
       const profile = loadProfileReport();
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
       res.json(profile);
     } catch {
       res.status(500).json({ error: 'Unable to load profile report.' });
@@ -955,7 +956,10 @@ async function startServer(): Promise<void> {
     });
   });
 
-  if (!IS_PROD) {
+  const distDir = resolve(__dirname, 'dist');
+  const serveBuiltDist = IS_PROD || hasFreshDistBuild(distDir);
+
+  if (!serveBuiltDist) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false, ws: false },
@@ -963,20 +967,74 @@ async function startServer(): Promise<void> {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    app.use(
+      express.static(distDir, {
+        maxAge: '30d',
+        setHeaders: (res, filePath) => {
+          if (
+            filePath.endsWith('.html') ||
+            filePath.endsWith('sw.js') ||
+            filePath.endsWith('registerSW.js') ||
+            filePath.endsWith('.webmanifest')
+          ) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (filePath.includes(`${resolve(distDir, 'assets')}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
     app.use((req, res, next) => {
       if (req.method !== 'GET' || req.path.startsWith('/api/')) {
         next();
         return;
       }
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(resolve(distDir, 'index.html'));
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Sensei-AI server running on http://0.0.0.0:${PORT} (${CHAT_MODEL})`);
+    console.log(
+      `Sensei-AI server running on http://0.0.0.0:${PORT} (${CHAT_MODEL}, mode=${serveBuiltDist ? 'bundled-static' : 'vite-dev'})`
+    );
   });
+}
+
+function getLatestMtimeMs(targetPath: string): number {
+  if (!existsSync(targetPath)) return 0;
+  try {
+    const st = statSync(targetPath);
+    if (!st.isDirectory()) return st.mtimeMs;
+    let latest = st.mtimeMs;
+    for (const entry of readdirSync(targetPath, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') {
+        continue;
+      }
+      const childTime = getLatestMtimeMs(resolve(targetPath, entry.name));
+      if (childTime > latest) latest = childTime;
+    }
+    return latest;
+  } catch {
+    return 0;
+  }
+}
+
+function hasFreshDistBuild(distDir: string): boolean {
+  const distIndex = resolve(distDir, 'index.html');
+  if (!existsSync(distIndex)) return false;
+  try {
+    const distTime = statSync(distIndex).mtimeMs;
+    const latestSourceTime = Math.max(
+      getLatestMtimeMs(resolve(__dirname, 'src')),
+      getLatestMtimeMs(resolve(__dirname, 'index.html')),
+      getLatestMtimeMs(resolve(__dirname, 'vite.config.ts')),
+      getLatestMtimeMs(resolve(__dirname, 'profile_report.json'))
+    );
+    return distTime >= latestSourceTime;
+  } catch {
+    return false;
+  }
 }
 
 startServer().catch((err) => {

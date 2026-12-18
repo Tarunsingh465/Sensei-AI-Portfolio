@@ -491,7 +491,7 @@ export const App: React.FC = () => {
               />
             </ScrollReveal>
             <ScrollReveal motionOn={motionOn} variant="hairline-draw">
-              <ResumeContact meta={profile.meta} />
+              <ResumeContact meta={profile.meta} motionOn={motionOn} isDark={isDark} />
             </ScrollReveal>
           </div>
         )}
