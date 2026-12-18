@@ -10,6 +10,7 @@ interface ExperienceSectionProps {
   meta: ProfileMeta;
   botName: string;
   motionOn?: boolean;
+  fxOn?: boolean;
   isDark?: boolean;
   onAskBotAboutExperience: (item: ExperienceItem) => void;
 }
@@ -193,6 +194,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
   meta,
   botName,
   motionOn,
+  fxOn,
   isDark,
   onAskBotAboutExperience,
 }) => {
@@ -206,6 +208,13 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
       ? motionOn
       : typeof document !== 'undefined' &&
         document.documentElement.classList.contains('motion-on');
+
+  const resolvedFx =
+    typeof fxOn === 'boolean'
+      ? fxOn
+      : typeof document !== 'undefined'
+        ? !document.documentElement.classList.contains('fx-off')
+        : resolvedMotion;
 
   const resolvedDark =
     typeof isDark === 'boolean'
@@ -460,7 +469,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
     <section id="experience" className="experience-sakura-plane studio-sec">
       {/* Subtle Drifting Pixelated Pink Sakura Blossoms */}
       <SakuraFallCanvas
-        active={resolvedMotion}
+        active={resolvedFx}
         density="portrait"
         darkBg={resolvedDark}
         className="opacity-70"

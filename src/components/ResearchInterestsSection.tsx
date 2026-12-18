@@ -9,6 +9,7 @@ interface ResearchInterestsSectionProps {
   interests: ResearchInterest[];
   botName?: string;
   motionOn?: boolean;
+  fxOn?: boolean;
   isDark?: boolean;
   onAskBotAboutResearch?: (topicTitle: string, prompt: string) => void;
 }
@@ -259,6 +260,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
   interests,
   botName = 'Sensei-AI',
   motionOn,
+  fxOn,
   isDark,
   onAskBotAboutResearch,
 }) => {
@@ -272,6 +274,13 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
       ? motionOn
       : typeof document !== 'undefined' &&
         document.documentElement.classList.contains('motion-on');
+
+  const resolvedFx =
+    typeof fxOn === 'boolean'
+      ? fxOn
+      : typeof document !== 'undefined'
+        ? !document.documentElement.classList.contains('fx-off')
+        : resolvedMotion;
 
   const resolvedDark =
     typeof isDark === 'boolean'
@@ -494,7 +503,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
     >
       {/* Drifting Pixel Sakura Blossoms on Deep Twilight Canvas */}
       <SakuraFallCanvas
-        active={resolvedMotion}
+        active={resolvedFx}
         density="hero"
         darkBg={resolvedDark}
         className="opacity-65"

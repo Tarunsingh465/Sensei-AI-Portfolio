@@ -51,10 +51,11 @@ export const App: React.FC = () => {
   const theme = themeState.mode;
   const isDark = theme === 'dark';
 
-  const [motionOn, setMotionOn] = useState<boolean>(() => {
+  const [fxOn, setFxOn] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
+  const motionOn = true;
   const [sakuraMode, setSakuraMode] = useState<SakuraMode>(() => {
     if (typeof window === 'undefined') return 'all-pages';
     try {
@@ -162,7 +163,8 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.classList.toggle('motion-on', motionOn);
-  }, [motionOn]);
+    document.documentElement.classList.toggle('fx-off', !fxOn);
+  }, [motionOn, fxOn]);
 
   const handleChangeSakuraMode = useCallback((next: SakuraMode) => {
     setSakuraMode(next);
@@ -397,7 +399,7 @@ export const App: React.FC = () => {
 
       {/* Pixel Spark Cursor + Neuron Waves + Evenly Spread Pixel Sakura & Snow on Main Site */}
       <PixelOverlays
-        motionOn={motionOn}
+        motionOn={fxOn}
         sakuraMode={showIntro && !introRevealing ? 'off' : sakuraMode}
         isDark={isDark}
       />
@@ -410,9 +412,10 @@ export const App: React.FC = () => {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         motionOn={motionOn}
+        fxOn={fxOn}
         sakuraMode={sakuraMode}
         onChangeSakuraMode={handleChangeSakuraMode}
-        onToggleMotion={() => setMotionOn((m) => !m)}
+        onToggleMotion={() => setFxOn((f) => !f)}
         onOpenAboutPage={handleOpenAboutPage}
         onReplayIntro={handleReplayIntro}
         onOpenCommandPalette={() => setPaletteOpen(true)}
@@ -425,6 +428,7 @@ export const App: React.FC = () => {
             profile={profile}
             isDark={isDark}
             motionOn={motionOn}
+            fxOn={fxOn}
             sakuraMode={sakuraMode}
             onChangeSakuraMode={handleChangeSakuraMode}
             onBack={handleBackFromAboutPage}
@@ -449,6 +453,7 @@ export const App: React.FC = () => {
             <HeroAndAbout
               profile={profile}
               motionOn={motionOn}
+              fxOn={fxOn}
               isDark={isDark}
               entranceKey={entranceKey}
               sakuraMode={sakuraMode}
@@ -476,6 +481,7 @@ export const App: React.FC = () => {
                 meta={profile.meta}
                 botName={profile.bot.name}
                 motionOn={motionOn}
+                fxOn={fxOn}
                 isDark={isDark}
                 onAskBotAboutExperience={handleAskBotAboutExperience}
               />
@@ -486,6 +492,7 @@ export const App: React.FC = () => {
                 interests={profile.researchInterests}
                 botName={profile.bot.name}
                 motionOn={motionOn}
+                fxOn={fxOn}
                 isDark={isDark}
                 onAskBotAboutResearch={handleAskBotAboutResearch}
               />
@@ -494,6 +501,7 @@ export const App: React.FC = () => {
               <ResumeContact
                 meta={profile.meta}
                 motionOn={motionOn}
+                fxOn={fxOn}
                 isDark={isDark}
               />
             </ScrollReveal>
@@ -504,6 +512,7 @@ export const App: React.FC = () => {
       <Footer
         meta={profile.meta}
         motionOn={motionOn}
+        fxOn={fxOn}
         isDark={isDark}
         sakuraMode={sakuraMode}
         onChangeSakuraMode={handleChangeSakuraMode}

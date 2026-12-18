@@ -13,6 +13,7 @@ import {
 interface ResumeContactProps {
   meta: ProfileMeta;
   motionOn?: boolean;
+  fxOn?: boolean;
   isDark?: boolean;
 }
 
@@ -117,6 +118,7 @@ const CheckIcon: React.FC = () => (
 export const ResumeContact: React.FC<ResumeContactProps> = ({
   meta,
   motionOn,
+  fxOn,
   isDark,
 }) => {
   // Interactive Japanese Envelope open/fold state
@@ -164,6 +166,13 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
       ? motionOn
       : typeof document !== 'undefined' &&
         document.documentElement.classList.contains('motion-on');
+
+  const resolvedFx =
+    typeof fxOn === 'boolean'
+      ? fxOn
+      : typeof document !== 'undefined'
+        ? !document.documentElement.classList.contains('fx-off')
+        : resolvedMotion;
 
   const resolvedDark =
     typeof isDark === 'boolean'
@@ -481,7 +490,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
     <section id="contact" className="connect-twilight-canvas studio-sec pb-16 lg:pb-24">
       {/* Subtle Twilight Sakura Petal Atmosphere */}
       <SakuraFallCanvas
-        active={resolvedMotion}
+        active={resolvedFx}
         density="hero"
         darkBg={resolvedDark}
         className="opacity-45"

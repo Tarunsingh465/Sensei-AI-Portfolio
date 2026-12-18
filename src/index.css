@@ -249,6 +249,10 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
+html.fx-off .sakura-fall-canvas {
+  display: none !important;
+}
+
 body {
   margin: 0;
   padding: 0;

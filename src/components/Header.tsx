@@ -16,6 +16,7 @@ interface HeaderProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   motionOn: boolean;
+  fxOn?: boolean;
   sakuraMode: SakuraMode;
   onChangeSakuraMode: (mode: SakuraMode) => void;
   onToggleMotion: () => void;
@@ -308,6 +309,7 @@ export const Header: React.FC<HeaderProps> = ({
   theme,
   onToggleTheme,
   motionOn,
+  fxOn = motionOn,
   sakuraMode,
   onChangeSakuraMode,
   onToggleMotion,
@@ -430,19 +432,29 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={(e) => {
-                triggerNeuronWaveFromEvent(e, 'widget', '#34D399');
+                if (!fxOn) {
+                  triggerNeuronWaveFromEvent(e, 'widget', '#34D399');
+                }
                 onToggleMotion();
               }}
-              aria-pressed={motionOn}
-              aria-label={motionOn ? 'Turn visual effects off' : 'Turn visual effects on'}
-              title={motionOn ? 'Visual FX: ON (Click to pause)' : 'Visual FX: OFF (Click to enable)'}
+              aria-pressed={fxOn}
+              aria-label={
+                fxOn
+                  ? 'Turn sakura, pixel cursor, trail, and neural effects off'
+                  : 'Turn sakura, pixel cursor, trail, and neural effects on'
+              }
+              title={
+                fxOn
+                  ? 'FX: ON (Sakura flow, pixel cursor, trail & neural wave)'
+                  : 'FX: OFF (Click to re-enable sakura, cursor & neural wave)'
+              }
               className={`shape-capsule hidden h-[38px] min-h-[38px] shrink-0 items-center justify-center border-[1.5px] px-3.5 font-mono-num text-xs font-bold whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 lg:inline-flex ${
-                motionOn
+                fxOn
                   ? 'border-[var(--teal)] bg-[var(--teal-soft)] text-[var(--teal)] shadow-[0_4px_16px_rgba(52,211,153,0.24)]'
                   : 'border-[var(--btn-glass-border)] bg-[var(--surface-elevated)] text-[var(--ink-muted)] hover:border-[var(--rose)] hover:text-[var(--ink)]'
               }`}
             >
-              FX: {motionOn ? 'ON' : 'OFF'}
+              FX: {fxOn ? 'ON' : 'OFF'}
             </button>
 
             <button
@@ -693,10 +705,10 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={onToggleMotion}
-                  aria-pressed={motionOn}
+                  aria-pressed={fxOn}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-[#3A5085] bg-[#131C33] px-4 py-2 font-ui text-sm font-semibold text-[#F6F2F8] transition-colors hover:border-[#FF9AD5] hover:text-[#FF9AD5]"
                 >
-                  FX: {motionOn ? 'On' : 'Off'}
+                  FX: {fxOn ? 'On' : 'Off'}
                 </button>
                 <a
                   href={resumeUrl}

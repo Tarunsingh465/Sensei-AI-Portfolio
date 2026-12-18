@@ -14,6 +14,7 @@ interface AboutSenseiPageProps {
   profile: ProfileReport;
   isDark: boolean;
   motionOn: boolean;
+  fxOn?: boolean;
   sakuraMode: SakuraMode;
   onChangeSakuraMode: (mode: SakuraMode) => void;
   onBack: () => void;
@@ -27,6 +28,7 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
   profile,
   isDark,
   motionOn,
+  fxOn = motionOn,
   sakuraMode,
   onChangeSakuraMode,
   onBack,
@@ -163,7 +165,7 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
                   )}
                 </svg>
                 <SakuraFallCanvas
-                  active={motionOn && !showEnhancedPortrait}
+                  active={fxOn && !showEnhancedPortrait}
                   density="portrait"
                   darkBg={isDark}
                   snowfall={isDark}

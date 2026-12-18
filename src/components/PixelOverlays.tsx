@@ -211,6 +211,8 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
     if (!motionOn) {
       root.classList.remove('pixel-cursor-active');
       setCursorVisible(false);
+      setCursorHovering(false);
+      setCursorPressed(false);
       return;
     }
     const isFine =

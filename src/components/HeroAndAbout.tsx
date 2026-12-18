@@ -9,6 +9,7 @@ import { PixelSakuraBranch, PixelSakuraTree, SakuraFallCanvas } from './SakuraAr
 interface HeroAndAboutProps {
   profile: ProfileReport;
   motionOn: boolean;
+  fxOn?: boolean;
   isDark: boolean;
   entranceKey: number;
   sakuraMode: SakuraMode;
@@ -17,6 +18,7 @@ interface HeroAndAboutProps {
 export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
   profile,
   motionOn,
+  fxOn = motionOn,
   isDark,
   entranceKey,
   sakuraMode,
@@ -51,7 +53,7 @@ export const HeroAndAbout: React.FC<HeroAndAboutProps> = ({
             className="pointer-events-none absolute -right-6 -bottom-3 z-[1] hidden h-44 w-44 opacity-35 xl:block dark:opacity-30"
           />
           <SakuraFallCanvas
-            active={motionOn && sakuraMode === 'hero-footer'}
+            active={fxOn && sakuraMode === 'hero-footer'}
             density="hero"
             darkBg={isDark}
             snowfall={isDark}

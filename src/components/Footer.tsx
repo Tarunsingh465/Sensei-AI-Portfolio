@@ -9,6 +9,7 @@ import { PixelSakuraBranch, SakuraFallCanvas } from './SakuraArt';
 interface FooterProps {
   meta: ProfileMeta;
   motionOn: boolean;
+  fxOn?: boolean;
   isDark: boolean;
   sakuraMode: SakuraMode;
   onChangeSakuraMode: (mode: SakuraMode) => void;
@@ -21,6 +22,7 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({
   meta,
   motionOn,
+  fxOn = motionOn,
   isDark,
   sakuraMode,
   onChangeSakuraMode,
@@ -38,7 +40,7 @@ export const Footer: React.FC<FooterProps> = ({
       {/* Falling Realistic Sakura Petals, Leaves & Snow (Hero & Footer mode) */}
       {sakuraMode === 'hero-footer' && (
         <SakuraFallCanvas
-          active={motionOn && sakuraMode === 'hero-footer'}
+          active={fxOn && sakuraMode === 'hero-footer'}
           density="footer"
           darkBg
           snowfall={isDark}
