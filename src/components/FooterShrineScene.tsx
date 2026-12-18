@@ -77,25 +77,57 @@ const PixelShrineTorii: React.FC = () => (
   </svg>
 );
 
+type CouplePalette = 'sakura-indigo' | 'lavender-gold' | 'crimson-slate' | 'mint-navy';
+
+const COUPLE_PALETTES: Record<
+  CouplePalette,
+  { dress: string; dressShade: string; obi: string; haori: string; hakama: string }
+> = {
+  'sakura-indigo': {
+    dress: '#FF9AD5',
+    dressShade: '#D64C98',
+    obi: '#F5C76B',
+    haori: '#3B82F6',
+    hakama: '#1E293B',
+  },
+  'lavender-gold': {
+    dress: '#C4B5FD',
+    dressShade: '#8B5CF6',
+    obi: '#FF8AD2',
+    haori: '#0F766E',
+    hakama: '#334155',
+  },
+  'crimson-slate': {
+    dress: '#FB7185',
+    dressShade: '#BE123C',
+    obi: '#FDE68A',
+    haori: '#475569',
+    hakama: '#0F172A',
+  },
+  'mint-navy': {
+    dress: '#6EE7B7',
+    dressShade: '#059669',
+    obi: '#FF9AD5',
+    haori: '#6366F1',
+    hakama: '#1E1B4B',
+  },
+};
+
 /**
  * Cute Pixelated Kimono & Haori Couple Holding Hands (Facing Direction via flipX)
  */
 const PixelKimonoCouple: React.FC<{
-  palette?: 'sakura-indigo' | 'lavender-gold';
+  palette?: CouplePalette;
   flipX?: boolean;
 }> = ({ palette = 'sakura-indigo', flipX = false }) => {
-  const dress = palette === 'sakura-indigo' ? '#FF9AD5' : '#C4B5FD';
-  const dressShade = palette === 'sakura-indigo' ? '#D64C98' : '#8B5CF6';
-  const obi = palette === 'sakura-indigo' ? '#F5C76B' : '#FF8AD2';
-  const haori = palette === 'sakura-indigo' ? '#3B82F6' : '#0F766E';
-  const hakama = palette === 'sakura-indigo' ? '#1E293B' : '#334155';
+  const colors = COUPLE_PALETTES[palette];
 
   return (
     <div
       className="shrine-step-bob relative flex flex-col items-center"
       style={{ transform: flipX ? 'scaleX(-1)' : undefined }}
     >
-      {/* Tiny Pixel Blossom / Heart Sparkle Above Couple */}
+      {/* Tiny Pixel Heart Sparkle Above Couple */}
       <svg
         width="10"
         height="8"
@@ -119,42 +151,31 @@ const PixelKimonoCouple: React.FC<{
         aria-hidden="true"
       >
         {/* === LEFT FIGURE: Woman in Traditional Kimono + Kanzashi Hairpin === */}
-        {/* Hair & Kanzashi Pin */}
         <rect x={2} y={0} width={4} height={2} fill="#1E1420" />
         <rect x={1} y={1} width={1} height={2} fill="#F5C76B" />
-        {/* Face */}
         <rect x={2} y={2} width={4} height={3} fill="#FFE0C8" />
         <rect x={4} y={3} width={1} height={1} fill="#1E1420" />
-        {/* Kimono Collar & Sleeves */}
-        <rect x={2} y={5} width={4} height={4} fill={dress} />
-        <rect x={1} y={6} width={1} height={3} fill={dressShade} />
-        <rect x={6} y={6} width={2} height={2} fill={dress} />
-        {/* Obi Sash */}
-        <rect x={2} y={8} width={4} height={2} fill={obi} />
-        {/* Kimono Skirt */}
-        <rect x={2} y={10} width={4} height={4} fill={dressShade} />
-        <rect x={3} y={10} width={2} height={4} fill={dress} />
-        {/* White Tabi Socks / Zori Sandals */}
+        <rect x={2} y={5} width={4} height={4} fill={colors.dress} />
+        <rect x={1} y={6} width={1} height={3} fill={colors.dressShade} />
+        <rect x={6} y={6} width={2} height={2} fill={colors.dress} />
+        <rect x={2} y={8} width={4} height={2} fill={colors.obi} />
+        <rect x={2} y={10} width={4} height={4} fill={colors.dressShade} />
+        <rect x={3} y={10} width={2} height={4} fill={colors.dress} />
         <rect x={2} y={14} width={2} height={2} fill="#FFF8F2" />
         <rect x={4} y={14} width={2} height={2} fill="#F5C76B" />
 
-        {/* Joined Hands Detail Between Couple */}
+        {/* Joined Hands */}
         <rect x={8} y={8} width={3} height={1} fill="#FFE0C8" />
 
         {/* === RIGHT FIGURE: Partner in Traditional Haori Coat & Hakama === */}
-        {/* Hair */}
         <rect x={13} y={0} width={4} height={2} fill="#1E1420" />
-        {/* Face */}
         <rect x={13} y={2} width={4} height={3} fill="#FFE0C8" />
         <rect x={15} y={3} width={1} height={1} fill="#1E1420" />
-        {/* Haori Coat */}
-        <rect x={12} y={5} width={6} height={5} fill={haori} />
+        <rect x={12} y={5} width={6} height={5} fill={colors.haori} />
         <rect x={14} y={5} width={2} height={4} fill="#E2E8F0" />
-        <rect x={10} y={7} width={2} height={2} fill={haori} />
-        {/* Wide Hakama Trousers */}
-        <rect x={12} y={10} width={6} height={4} fill={hakama} />
+        <rect x={10} y={7} width={2} height={2} fill={colors.haori} />
+        <rect x={12} y={10} width={6} height={4} fill={colors.hakama} />
         <rect x={14} y={11} width={1} height={3} fill="#0F172A" />
-        {/* Sandals */}
         <rect x={12} y={14} width={2} height={2} fill="#F5C76B" />
         <rect x={16} y={14} width={2} height={2} fill="#FFF8F2" />
       </svg>
@@ -163,12 +184,13 @@ const PixelKimonoCouple: React.FC<{
 };
 
 /**
- * Cute Pixelated Solo Shrine Visitor in Yukata Holding a Lantern / Folding Fan
+ * Cute Pixelated Solo Shrine Visitor in Yukata Holding a Lantern or Folding Fan
  */
 const PixelSoloVisitor: React.FC<{
   color?: 'mint' | 'crimson' | 'sky';
+  accessory?: 'lantern' | 'fan';
   flipX?: boolean;
-}> = ({ color = 'mint', flipX = false }) => {
+}> = ({ color = 'mint', accessory = 'lantern', flipX = false }) => {
   const robe =
     color === 'mint' ? '#34D399' : color === 'crimson' ? '#F472B6' : '#60A5FA';
   const robeShade =
@@ -188,26 +210,93 @@ const PixelSoloVisitor: React.FC<{
         shapeRendering="crispEdges"
         aria-hidden="true"
       >
-        {/* Hair & Ornament */}
         <rect x={3} y={0} width={5} height={2} fill="#1E1420" />
         <rect x={2} y={1} width={1} height={1} fill="#FF9AD5" />
-        {/* Face */}
         <rect x={3} y={2} width={5} height={3} fill="#FFE0C8" />
         <rect x={6} y={3} width={1} height={1} fill="#1E1420" />
-        {/* Yukata Top */}
         <rect x={2} y={5} width={7} height={4} fill={robe} />
         <rect x={4} y={5} width={2} height={2} fill="#FFF8F2" />
-        {/* Obi Waist Sash */}
         <rect x={3} y={8} width={5} height={2} fill={sash} />
-        {/* Yukata Hem */}
         <rect x={3} y={10} width={5} height={4} fill={robeShade} />
         <rect x={4} y={10} width={3} height={4} fill={robe} />
-        {/* Tiny Glowing Paper Chochin Lantern Held Out */}
-        <rect x={9} y={7} width={2} height={3} fill="#FDE68A" />
-        <rect x={9} y={6} width={2} height={1} fill="#B8257A" />
-        {/* Sandals */}
+
+        {accessory === 'lantern' ? (
+          <>
+            <rect x={9} y={7} width={2} height={3} fill="#FDE68A" />
+            <rect x={9} y={6} width={2} height={1} fill="#B8257A" />
+          </>
+        ) : (
+          <>
+            <rect x={8} y={5} width={3} height={2} fill="#FFD6EE" />
+            <rect x={9} y={4} width={2} height={1} fill="#F5C76B" />
+          </>
+        )}
+
         <rect x={3} y={14} width={2} height={2} fill="#FFF8F2" />
         <rect x={6} y={14} width={2} height={2} fill="#F5C76B" />
+      </svg>
+    </div>
+  );
+};
+
+/**
+ * Cute Shorter Pixelated Child in Festival Happi/Yukata Running Playfully
+ */
+const PixelRunningChild: React.FC<{
+  color?: 'amber' | 'teal' | 'coral';
+  hasPinwheel?: boolean;
+  flipX?: boolean;
+}> = ({ color = 'amber', hasPinwheel = false, flipX = false }) => {
+  const coat =
+    color === 'amber' ? '#FBBF24' : color === 'teal' ? '#2DD4BF' : '#FB7185';
+  const shade =
+    color === 'amber' ? '#D97706' : color === 'teal' ? '#0D9488' : '#E11D48';
+  const band =
+    color === 'amber' ? '#FF8AD2' : color === 'teal' ? '#FDE68A' : '#60A5FA';
+
+  return (
+    <div
+      className="shrine-run-bob relative flex flex-col items-center"
+      style={{ transform: flipX ? 'scaleX(-1)' : undefined }}
+    >
+      <svg
+        width="22"
+        height="24"
+        viewBox="0 0 12 13"
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+      >
+        {/* Optional Tiny Spinning Pinwheel Held Out */}
+        {hasPinwheel && (
+          <>
+            <rect x={9} y={3} width={1} height={5} fill="#E2E8F0" />
+            <g className="shrine-pinwheel-spin">
+              <rect x={8} y={0} width={3} height={1} fill="#FF9AD5" />
+              <rect x={10} y={1} width={1} height={2} fill="#F5C76B" />
+              <rect x={8} y={2} width={2} height={1} fill="#60A5FA" />
+              <rect x={8} y={1} width={1} height={1} fill="#34D399" />
+              <rect x={9} y={1} width={1} height={1} fill="#FFFDF8" />
+            </g>
+          </>
+        )}
+
+        {/* Hair & Playful Festival Headband */}
+        <rect x={3} y={2} width={4} height={2} fill="#1E1420" />
+        <rect x={3} y={3} width={4} height={1} fill={band} />
+        {/* Happy Face */}
+        <rect x={3} y={4} width={4} height={2} fill="#FFE0C8" />
+        <rect x={6} y={4} width={1} height={1} fill="#1E1420" />
+        {/* Running Happi / Yukata Coat & Raised Arm */}
+        <rect x={2} y={6} width={5} height={4} fill={coat} />
+        <rect x={1} y={6} width={1} height={2} fill={shade} />
+        <rect x={7} y={5} width={2} height={2} fill={coat} />
+        {/* Sash */}
+        <rect x={2} y={8} width={5} height={1} fill={band} />
+        {/* Playful Running Legs Split Mid-Stride */}
+        <rect x={1} y={10} width={2} height={2} fill={shade} />
+        <rect x={0} y={12} width={2} height={1} fill="#FFF8F2" />
+        <rect x={6} y={10} width={2} height={2} fill={shade} />
+        <rect x={7} y={12} width={2} height={1} fill="#F5C76B" />
       </svg>
     </div>
   );
@@ -244,50 +333,137 @@ export const FooterShrineScene: React.FC = () => {
         <PixelStoneLantern className="hidden md:flex" />
       </div>
 
-      {/* Animated Pixelated Kimono Couples & Solo Shrine Visitors Strolling on Path */}
+      {/* Animated Pixelated Crowd: Relaxed Couples, Calm Solo Visitors & Playful Running Kids */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 overflow-hidden">
-        {/* Kimono & Haori Couple strolling peacefully left-to-right past the Torii Gate */}
+        {/* 1. Kimono & Haori Couple strolling calmly left-to-right (88s) */}
         <div
           className="shrine-walker shrine-walker-right"
           style={
             {
-              '--walk-dur': '42s',
-              '--walk-delay': '-11s',
+              '--walk-dur': '88s',
+              '--walk-delay': '-22s',
+              '--static-x': '24vw',
             } as React.CSSProperties
           }
         >
           <PixelKimonoCouple palette="sakura-indigo" />
         </div>
 
-        {/* Second Yukata Couple swaying softly near the Right Sakura Blossom Tree */}
+        {/* 2. Crimson & Slate Couple strolling calmly right-to-left (96s) */}
+        <div
+          className="shrine-walker shrine-walker-left hidden sm:block"
+          style={
+            {
+              '--walk-dur': '96s',
+              '--walk-delay': '-44s',
+              '--static-x': '62vw',
+            } as React.CSSProperties
+          }
+        >
+          <PixelKimonoCouple palette="crimson-slate" flipX />
+        </div>
+
+        {/* 3. Mint & Navy Couple strolling calmly left-to-right (82s) */}
+        <div
+          className="shrine-walker shrine-walker-right hidden lg:block"
+          style={
+            {
+              '--walk-dur': '82s',
+              '--walk-delay': '-58s',
+              '--static-x': '48vw',
+            } as React.CSSProperties
+          }
+        >
+          <PixelKimonoCouple palette="mint-navy" />
+        </div>
+
+        {/* 4. Lavender & Gold Couple swaying gently under the Right Sakura Tree (11s) */}
         <div className="shrine-walker shrine-walker-under-tree hidden sm:block">
           <PixelKimonoCouple palette="lavender-gold" flipX />
         </div>
 
-        {/* Solo Kimono Visitor strolling smoothly right-to-left with paper lantern */}
+        {/* 5. Solo Mint Yukata Visitor with paper lantern strolling left (74s) */}
         <div
           className="shrine-walker shrine-walker-left"
           style={
             {
-              '--walk-dur': '36s',
-              '--walk-delay': '-19s',
+              '--walk-dur': '74s',
+              '--walk-delay': '-16s',
+              '--static-x': '72vw',
             } as React.CSSProperties
           }
         >
-          <PixelSoloVisitor color="mint" flipX />
+          <PixelSoloVisitor color="mint" accessory="lantern" flipX />
         </div>
 
-        {/* Second Solo Visitor strolling left-to-right across the foreground */}
+        {/* 6. Solo Sky-Blue Visitor with folding fan strolling right (80s) */}
         <div
           className="shrine-walker shrine-walker-right hidden md:block"
           style={
             {
-              '--walk-dur': '50s',
-              '--walk-delay': '-32s',
+              '--walk-dur': '80s',
+              '--walk-delay': '-10s',
+              '--static-x': '14vw',
             } as React.CSSProperties
           }
         >
-          <PixelSoloVisitor color="crimson" />
+          <PixelSoloVisitor color="sky" accessory="fan" />
+        </div>
+
+        {/* 7. Solo Rose-Plum Visitor with lantern strolling left (68s) */}
+        <div
+          className="shrine-walker shrine-walker-left hidden lg:block"
+          style={
+            {
+              '--walk-dur': '68s',
+              '--walk-delay': '-52s',
+              '--static-x': '35vw',
+            } as React.CSSProperties
+          }
+        >
+          <PixelSoloVisitor color="crimson" accessory="lantern" flipX />
+        </div>
+
+        {/* 8. Playful Chasing Kid A (Amber happi coat) running right (36s) */}
+        <div
+          className="shrine-walker shrine-walker-right"
+          style={
+            {
+              '--walk-dur': '36s',
+              '--walk-delay': '-14s',
+              '--static-x': '41vw',
+            } as React.CSSProperties
+          }
+        >
+          <PixelRunningChild color="amber" />
+        </div>
+
+        {/* 9. Playful Chasing Kid B (Teal w/ spinning pinwheel) right behind Kid A (36s) */}
+        <div
+          className="shrine-walker shrine-walker-right"
+          style={
+            {
+              '--walk-dur': '36s',
+              '--walk-delay': '-12.6s',
+              '--static-x': '37vw',
+            } as React.CSSProperties
+          }
+        >
+          <PixelRunningChild color="teal" hasPinwheel />
+        </div>
+
+        {/* 10. Playful Kid C (Coral yukata) running left across the lantern path (42s) */}
+        <div
+          className="shrine-walker shrine-walker-left hidden sm:block"
+          style={
+            {
+              '--walk-dur': '42s',
+              '--walk-delay': '-28s',
+              '--static-x': '56vw',
+            } as React.CSSProperties
+          }
+        >
+          <PixelRunningChild color="coral" flipX />
         </div>
       </div>
 

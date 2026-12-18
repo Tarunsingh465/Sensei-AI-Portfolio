@@ -4633,6 +4633,24 @@ html.motion-on .shrine-lantern-halo {
   }
 }
 
+@keyframes shrineRunBob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes shrinePinwheelSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
 .shrine-walker {
   position: absolute;
   bottom: 10px;
@@ -4641,11 +4659,11 @@ html.motion-on .shrine-lantern-halo {
 }
 
 .shrine-walker-right {
-  transform: translate3d(20vw, 0, 0);
+  transform: translate3d(var(--static-x, 20vw), 0, 0);
 }
 
 .shrine-walker-left {
-  transform: translate3d(74vw, 0, 0);
+  transform: translate3d(var(--static-x, 74vw), 0, 0);
 }
 
 .shrine-walker-under-tree {
@@ -4655,25 +4673,35 @@ html.motion-on .shrine-lantern-halo {
 }
 
 html.motion-on .shrine-walker-right {
-  animation: shrineStrollRight var(--walk-dur, 40s) linear infinite;
+  animation: shrineStrollRight var(--walk-dur, 88s) linear infinite;
   animation-delay: var(--walk-delay, 0s);
 }
 
 html.motion-on .shrine-walker-left {
-  animation: shrineStrollLeft var(--walk-dur, 46s) linear infinite;
+  animation: shrineStrollLeft var(--walk-dur, 92s) linear infinite;
   animation-delay: var(--walk-delay, 0s);
 }
 
 html.motion-on .shrine-walker-under-tree {
-  animation: shrineStrollSway 7.5s ease-in-out infinite;
+  animation: shrineStrollSway 11s ease-in-out infinite;
 }
 
 html.motion-on .shrine-step-bob {
-  animation: shrineStepBob 0.56s steps(2, end) infinite;
+  animation: shrineStepBob 1.08s steps(2, end) infinite;
+}
+
+html.motion-on .shrine-run-bob {
+  animation: shrineRunBob 0.36s steps(2, end) infinite;
+}
+
+html.motion-on .shrine-pinwheel-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shrinePinwheelSpin 1.8s linear infinite;
 }
 
 html.motion-on .shrine-heart-float {
-  animation: shrineHeartFloat 2.4s ease-in-out infinite;
+  animation: shrineHeartFloat 2.8s ease-in-out infinite;
 }
 
 
