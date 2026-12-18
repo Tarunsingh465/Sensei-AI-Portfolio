@@ -183,9 +183,10 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
   const longDragTimerRef = useRef<number | null>(null);
   const sniffleTimerRef = useRef<number | null>(null);
   const reactionTimerRef = useRef<number | null>(null);
+  const suppressTimerRef = useRef<number | null>(null);
 
   const isActuallyRoaming =
-    roamingEnabled && !isOpen && !isHovered && !isDragging && !isCrying;
+    motionOn && roamingEnabled && !isOpen && !isHovered && !isDragging && !isCrying;
 
   useEffect(() => {
     const unlock = () => unlockAudioOnGesture();
@@ -204,6 +205,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       if (reactionTimerRef.current) window.clearTimeout(reactionTimerRef.current);
       if (longDragTimerRef.current) window.clearTimeout(longDragTimerRef.current);
       if (sniffleTimerRef.current) window.clearTimeout(sniffleTimerRef.current);
+      if (suppressTimerRef.current) window.clearTimeout(suppressTimerRef.current);
     };
   }, []);
 
@@ -506,10 +508,17 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       reactionTimerRef.current = window.setTimeout(() => {
         setCloudMessage('');
         setIsCrying(false);
-        setSpriteFrame('idle');
+        setSpriteFrame((prev) =>
+          prev === 'walkA' || prev === 'walkB'
+            ? prev
+            : isHoveredRef.current
+              ? 'happy'
+              : 'idle'
+        );
       }, RELIEF_CLOUD_HOLD_MS);
 
-      window.setTimeout(() => {
+      if (suppressTimerRef.current) window.clearTimeout(suppressTimerRef.current);
+      suppressTimerRef.current = window.setTimeout(() => {
         suppressClickRef.current = false;
       }, 80);
     }

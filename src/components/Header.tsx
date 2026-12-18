@@ -459,7 +459,7 @@ export const Header: React.FC<HeaderProps> = ({
       </header>
 
       {/* GPU-Composited Thin Top Reading-Progress Bar */}
-      <ReadingProgressBar isDark={isDark} />
+      <ReadingProgressBar isDark={isDark} motionOn={motionOn} />
 
       {/* Compact Mobile & Tablet Bottom Floating Thumb Quick-Bar (Strictly <= 15% Combined Sticky Height) */}
       <nav

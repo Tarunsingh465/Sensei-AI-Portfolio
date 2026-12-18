@@ -1334,7 +1334,7 @@ html.motion-on .hero-hairline-sweep {
   50% { transform: translateY(-9px) rotate(1.5deg); }
 }
 
-.envelope-float {
+html.motion-on .envelope-float {
   animation: envelopeIdleFloat 1.8s ease-in-out infinite;
 }
 
@@ -1361,7 +1361,7 @@ html.motion-on .hero-hairline-sweep {
   }
 }
 
-.envelope-shuriken-zoom {
+html.motion-on .envelope-shuriken-zoom {
   animation: envelopeShurikenZoom 740ms cubic-bezier(0.24, 0.82, 0.35, 1) forwards;
 }
 
@@ -1384,7 +1384,7 @@ html.motion-on .hero-hairline-sweep {
   }
 }
 
-.sakura-blast-flash {
+html.motion-on .sakura-blast-flash {
   animation: sakuraBlastFlash 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -1403,7 +1403,7 @@ html.motion-on .hero-hairline-sweep {
   }
 }
 
-.letter-pop-out {
+html.motion-on .letter-pop-out {
   animation: letterRiseOut 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -1414,7 +1414,7 @@ html.motion-on .hero-hairline-sweep {
   100% { transform: translate3d(6px, 0, 0) rotate(1deg) scale(1.02); }
 }
 
-.human-throw-lunge {
+html.motion-on .human-throw-lunge {
   animation: humanThrowLunge 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -1423,7 +1423,7 @@ html.motion-on .hero-hairline-sweep {
   50% { transform: rotate(7deg); }
 }
 
-.bot-drag-wiggle {
+html.motion-on .bot-drag-wiggle {
   animation: botWiggleDrag 240ms ease-in-out infinite;
 }
 
@@ -1433,7 +1433,7 @@ html.motion-on .hero-hairline-sweep {
   50% { transform: translateY(-4px); }
 }
 
-.bot-bob {
+html.motion-on .bot-bob {
   animation: botBob 1.35s ease-in-out infinite;
 }
 
@@ -2058,7 +2058,6 @@ html.motion-on .btn-gold-glow {
 .gallery-accordion-panel:hover:not([data-active="true"]) {
   flex: 0.88 1 0%;
   border-color: var(--gal-accent);
-  transform: translate3d(0, -3px, 0);
 }
 
 .gallery-accordion-panel[data-active="true"] {
@@ -3220,22 +3219,24 @@ html.motion-on .timeline-landmark-plaque::after {
 /* Central Vertical Sakura Spine & Animated Luminous Beam (Preserved Stem Style) */
 @keyframes toriiLaserFlow {
   0% {
-    top: -10%;
+    top: -76px;
     opacity: 0;
   }
-  15% {
+  12% {
     opacity: 1;
   }
-  85% {
+  88% {
     opacity: 1;
   }
   100% {
-    top: 96%;
+    top: 100%;
     opacity: 0;
   }
 }
 
 .torii-laser-spine {
+  overflow: hidden;
+  border-radius: 9999px;
   background: linear-gradient(
     180deg,
     rgba(255, 138, 210, 0.92) 0%,
@@ -3746,7 +3747,7 @@ html.motion-on .research-folio-card[data-open="true"]::after {
 
 @keyframes svgPulseDash {
   0% {
-    stroke-dashoffset: 96;
+    stroke-dashoffset: 64;
   }
   100% {
     stroke-dashoffset: 0;
@@ -3754,8 +3755,8 @@ html.motion-on .research-folio-card[data-open="true"]::after {
 }
 
 html.motion-on .research-svg-pulse {
-  stroke-dasharray: 96;
-  animation: svgPulseDash 4.2s linear infinite;
+  stroke-dasharray: 48 16;
+  animation: svgPulseDash 3.6s linear infinite;
 }
 
 /* ==========================================================================

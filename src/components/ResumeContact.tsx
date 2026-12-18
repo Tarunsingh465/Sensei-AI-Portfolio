@@ -201,14 +201,22 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
     const id = ++flightSeqRef.current;
 
     return new Promise((resolve) => {
+      let settled = false;
+      const settle = () => {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
       setActiveFlight({
         id,
         startX,
         startY,
         motionOn: resolvedMotion,
+        onArrive: settle,
         onComplete: () => {
+          settle();
           setActiveFlight((prev) => (prev?.id === id ? null : prev));
-          resolve();
         },
       });
     });

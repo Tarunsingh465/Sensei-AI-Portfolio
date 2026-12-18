@@ -831,9 +831,20 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       recentVelY = 0;
     };
 
+    const resetHeldControls = () => {
+      keys.forward = false;
+      keys.backward = false;
+      keys.left = false;
+      keys.right = false;
+      touchHoldRef.current.forward = false;
+      touchHoldRef.current.backward = false;
+      keyForwardVel = 0;
+    };
+
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', resetHeldControls);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     touchTargetEl.addEventListener('touchstart', onTouchStart, { passive: true });
     touchTargetEl.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -1354,6 +1365,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', resetHeldControls);
       window.removeEventListener('pointermove', onPointerMove);
       touchTargetEl.removeEventListener('touchstart', onTouchStart);
       touchTargetEl.removeEventListener('touchmove', onTouchMove);

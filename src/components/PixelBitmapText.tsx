@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { layoutBitmapText } from '../data/glyphs';
 
 interface PixelBitmapTextProps {
@@ -26,6 +26,15 @@ export const PixelBitmapText: React.FC<PixelBitmapTextProps> = ({
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
 
   const layout = useMemo(() => layoutBitmapText(text, bold), [text, bold]);
   const vbW = layout.cols * 5;

@@ -38,15 +38,21 @@ export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({
     };
 
     update();
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => onScroll())
+        : null;
+    ro?.observe(document.documentElement);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, []);
+  }, [motionOn]);
 
   return (
     <div

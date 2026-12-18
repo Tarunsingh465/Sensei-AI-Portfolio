@@ -562,7 +562,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
         cursorElRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
       }
 
-      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const target = e.target instanceof Element ? e.target : null;
       const nextHover = Boolean(target?.closest(INTERACTIVE_SELECTOR));
       if (nextHover !== hoveringState) {
         hoveringState = nextHover;
@@ -602,6 +602,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
     const onMouseLeave = () => {
       visibleState = false;
       setCursorVisible(false);
+      setCursorPressed(false);
     };
 
     const onNeuronWave = (ev: Event) => {
@@ -628,6 +629,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       window.addEventListener('pointerdown', onPointerDown, { passive: true });
       window.addEventListener('pointerup', onPointerUp, { passive: true });
+      window.addEventListener('blur', onMouseLeave);
       document.addEventListener('mouseleave', onMouseLeave);
     }
     window.addEventListener(NEURON_WAVE_EVENT, onNeuronWave);
@@ -639,6 +641,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerdown', onPointerDown);
         window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('blur', onMouseLeave);
         document.removeEventListener('mouseleave', onMouseLeave);
       }
       window.removeEventListener(NEURON_WAVE_EVENT, onNeuronWave);

@@ -37,20 +37,44 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
       return;
     }
 
+    const checkVisible = () => {
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      if (rect.top <= vh + 24 && rect.bottom >= -24) {
+        setVisible(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (checkVisible()) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting || checkVisible()) {
             setVisible(true);
             observer.disconnect();
+            window.removeEventListener('scroll', onScroll);
           }
         }
       },
-      { threshold: 0.05, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px 40px 0px' }
     );
 
+    const onScroll = () => {
+      if (checkVisible()) {
+        observer.disconnect();
+        window.removeEventListener('scroll', onScroll);
+      }
+    };
+
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
   }, [motionOn]);
 
   const hiddenTransform =

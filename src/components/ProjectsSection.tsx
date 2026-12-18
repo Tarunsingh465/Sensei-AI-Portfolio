@@ -69,6 +69,12 @@ const GALLERY_META: Record<
 };
 
 function applyMagneticPull(e: React.MouseEvent<HTMLElement>) {
+  if (
+    typeof document !== 'undefined' &&
+    !document.documentElement.classList.contains('motion-on')
+  ) {
+    return;
+  }
   const el = e.currentTarget;
   const rect = el.getBoundingClientRect();
   const relX = e.clientX - rect.left - rect.width / 2;
@@ -120,6 +126,12 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
 
     syncPill();
     window.addEventListener('resize', syncPill);
+    const ro =
+      typeof ResizeObserver !== 'undefined' && dockRef.current
+        ? new ResizeObserver(syncPill)
+        : null;
+    if (ro && dockRef.current) ro.observe(dockRef.current);
+
     const fontsPromise =
       typeof document !== 'undefined' && 'fonts' in document
         ? (document as Document & { fonts?: FontFaceSet }).fonts?.ready
@@ -128,8 +140,11 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       fontsPromise.then(syncPill).catch(() => {});
     }
 
-    return () => window.removeEventListener('resize', syncPill);
-  }, [selectedGroup]);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncPill);
+    };
+  }, [selectedGroup, archiveGroups]);
 
   // Active expanded panel index in the Horizontal Kinetic Photo Gallery
   const projectCount = featuredProjects.length;

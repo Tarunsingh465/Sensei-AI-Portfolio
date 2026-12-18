@@ -7,6 +7,7 @@ export interface EnvelopeFlightRequest {
   startX: number;
   startY: number;
   motionOn: boolean;
+  onArrive?: () => void;
   onComplete: () => void;
 }
 
@@ -111,6 +112,7 @@ export const ToriiEnvelopeFlightOverlay: React.FC<{
     scale: number;
     rotate: number;
     opacity: number;
+    now: number;
     petals: PetalSpec[];
   } | null>(null);
 
@@ -125,6 +127,7 @@ export const ToriiEnvelopeFlightOverlay: React.FC<{
       dispatchToriiArrivalSignal({ phase: 'arrive' });
       const timer = window.setTimeout(() => {
         dispatchToriiArrivalSignal({ phase: 'complete' });
+        flight.onArrive?.();
         flight.onComplete();
       }, 650);
       return () => window.clearTimeout(timer);
@@ -234,6 +237,7 @@ export const ToriiEnvelopeFlightOverlay: React.FC<{
         scale,
         rotate,
         opacity,
+        now,
         petals: activePetals,
       });
 
@@ -241,11 +245,17 @@ export const ToriiEnvelopeFlightOverlay: React.FC<{
         if (rawT >= 1 && !finished) {
           finished = true;
           dispatchToriiArrivalSignal({ phase: 'complete' });
-          flight.onComplete();
+          flight.onArrive?.();
         }
         rafId = window.requestAnimationFrame(tick);
       } else {
         setFrameState(null);
+        if (!finished) {
+          finished = true;
+          dispatchToriiArrivalSignal({ phase: 'complete' });
+          flight.onArrive?.();
+        }
+        flight.onComplete();
       }
     };
 
@@ -257,7 +267,7 @@ export const ToriiEnvelopeFlightOverlay: React.FC<{
 
   if (!frameState || typeof document === 'undefined') return null;
 
-  const now = performance.now();
+  const { now } = frameState;
 
   return createPortal(
     <div

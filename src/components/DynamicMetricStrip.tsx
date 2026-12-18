@@ -161,6 +161,8 @@ export const DynamicMetricStrip: React.FC<DynamicMetricStripProps> = ({
                 }
               >
                 <CursorGlow
+                  data-revealed={revealed ? 'true' : 'false'}
+                  style={{ '--kpi-delay': `${staggerMs + 120}ms` } as React.CSSProperties}
                   glowColor={
                     isDark
                       ? 'rgba(255, 170, 224, 0.22)'
@@ -169,11 +171,7 @@ export const DynamicMetricStrip: React.FC<DynamicMetricStripProps> = ({
                   radius={260}
                   className={`kpi-shade-card ${shadeClass} group h-full hover:-translate-y-1.5`}
                 >
-                  <div
-                    data-revealed={revealed ? 'true' : 'false'}
-                    style={{ '--kpi-delay': `${staggerMs + 120}ms` } as React.CSSProperties}
-                    className="h-full w-full"
-                  >
+                  <div className="h-full w-full">
                     <button
                       type="button"
                       onClick={(e) => triggerNeuronWaveFromEvent(e, 'widget', waveHex)}

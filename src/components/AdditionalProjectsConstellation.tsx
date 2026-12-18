@@ -96,7 +96,9 @@ export const AdditionalProjectsConstellation: React.FC<
   const draggedNumberRef = useRef<string | null>(null);
   const dragStateRef = useRef<DragState | null>(null);
   const suppressClickIdRef = useRef<string | null>(null);
+  const suppressTimerRef = useRef<number | null>(null);
   const isPausedRef = useRef<boolean>(false);
+  const kickLoopRef = useRef<(() => void) | null>(null);
 
   const [frozenNumber, setFrozenNumber] = useState<string | null>(null);
   const [draggedNumber, setDraggedNumber] = useState<string | null>(null);
@@ -112,6 +114,7 @@ export const AdditionalProjectsConstellation: React.FC<
   const setHoveredPod = (num: string | null) => {
     frozenNumberRef.current = num;
     setFrozenNumber(num);
+    kickLoopRef.current?.();
   };
 
   // Close or step Spotlight Detail Modal with Escape / Left / Right keys
@@ -163,8 +166,9 @@ export const AdditionalProjectsConstellation: React.FC<
         drag.moved = true;
       }
 
-      const targetX = e.clientX - drag.stageLeft - drag.grabOffsetX;
-      const targetY = e.clientY - drag.stageTop - drag.grabOffsetY;
+      const liveRect = stageEl.getBoundingClientRect();
+      const targetX = e.clientX - liveRect.left - drag.grabOffsetX;
+      const targetY = e.clientY - liveRect.top - drag.grabOffsetY;
 
       body.x = Math.min(maxX, Math.max(minX, targetX));
       body.y = Math.min(maxY, Math.max(minY, targetY));
@@ -185,6 +189,7 @@ export const AdditionalProjectsConstellation: React.FC<
       if (node) {
         node.style.transform = `translate3d(${body.x.toFixed(1)}px, ${body.y.toFixed(1)}px, 0)`;
       }
+      kickLoopRef.current?.();
     };
 
     const handlePointerUp = () => {
@@ -204,7 +209,8 @@ export const AdditionalProjectsConstellation: React.FC<
 
       if (drag.moved) {
         suppressClickIdRef.current = drag.id;
-        window.setTimeout(() => {
+        if (suppressTimerRef.current) window.clearTimeout(suppressTimerRef.current);
+        suppressTimerRef.current = window.setTimeout(() => {
           if (suppressClickIdRef.current === drag.id) {
             suppressClickIdRef.current = null;
           }
@@ -214,6 +220,7 @@ export const AdditionalProjectsConstellation: React.FC<
       dragStateRef.current = null;
       draggedNumberRef.current = null;
       setDraggedNumber(null);
+      kickLoopRef.current?.();
     };
 
     window.addEventListener('pointermove', handlePointerMove);
@@ -221,6 +228,7 @@ export const AdditionalProjectsConstellation: React.FC<
     window.addEventListener('pointercancel', handlePointerUp);
 
     return () => {
+      if (suppressTimerRef.current) window.clearTimeout(suppressTimerRef.current);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
@@ -333,7 +341,16 @@ export const AdditionalProjectsConstellation: React.FC<
     let rafId = 0;
     let lastTime = performance.now();
 
+    const kickLoop = () => {
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(step);
+      }
+    };
+    kickLoopRef.current = kickLoop;
+
     const step = (now: number) => {
+      rafId = 0;
       const dt = Math.min(2.2, Math.max(0.4, (now - lastTime) / 16.6667));
       lastTime = now;
 
@@ -411,9 +428,10 @@ export const AdditionalProjectsConstellation: React.FC<
                 b.vx = (b.vx / postSpeed) * 0.54;
                 b.vy = (b.vy / postSpeed) * 0.54;
               } else if (postSpeed < 0.16) {
-                const boost = (0.24 / Math.max(postSpeed, 0.01)) * 0.11;
-                b.vx += (Math.cos(b.phase) >= 0 ? 1 : -1) * boost;
-                b.vy += (Math.sin(b.phase) >= 0 ? 1 : -1) * boost;
+                const angle = postSpeed > 0.01 ? Math.atan2(b.vy, b.vx) : b.phase;
+                const nudge = Math.min(0.02 * dt, 0.22 - postSpeed);
+                b.vx += Math.cos(angle) * nudge;
+                b.vy += Math.sin(angle) * nudge;
               }
             }
 
@@ -542,14 +560,30 @@ export const AdditionalProjectsConstellation: React.FC<
         }
       }
 
-      rafId = requestAnimationFrame(step);
+      if (fxEnabled && !pausedAll && !document.hidden) {
+        rafId = requestAnimationFrame(step);
+      }
     };
+
+    const onVisibilityOrMotionChange = () => kickLoop();
+    const classObs =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(onVisibilityOrMotionChange)
+        : null;
+    classObs?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    document.addEventListener('visibilitychange', onVisibilityOrMotionChange);
 
     rafId = requestAnimationFrame(step);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      kickLoopRef.current = null;
+      if (rafId) cancelAnimationFrame(rafId);
       if (resizeObs) resizeObs.disconnect();
+      classObs?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityOrMotionChange);
     };
   }, [projects]);
 
@@ -587,6 +621,7 @@ export const AdditionalProjectsConstellation: React.FC<
     };
     draggedNumberRef.current = projNumber;
     setDraggedNumber(projNumber);
+    kickLoopRef.current?.();
   };
 
   const handleTogglePause = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -594,6 +629,7 @@ export const AdditionalProjectsConstellation: React.FC<
     const next = !isPaused;
     isPausedRef.current = next;
     setIsPaused(next);
+    kickLoopRef.current?.();
   };
 
   const handleScatterPods = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -614,6 +650,7 @@ export const AdditionalProjectsConstellation: React.FC<
       b.vx = Math.cos(radialAngle) * burstSpeed;
       b.vy = Math.sin(radialAngle) * burstSpeed;
     });
+    kickLoopRef.current?.();
   };
 
   const openPodModal = (
