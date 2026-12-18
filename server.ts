@@ -768,8 +768,8 @@ async function startServer(): Promise<void> {
     const topic = stripHeaderBreaks(typeof body?.topic === 'string' ? body.topic : 'General Inquiry').slice(0, 80);
     const senderName = stripHeaderBreaks(typeof body?.name === 'string' ? body.name : '').slice(0, 80);
 
-    if (draft.length < 10) {
-      res.status(400).json({ error: 'Type at least 10 characters first so Sensei-AI can polish your message.' });
+    if (draft.length < 3) {
+      res.status(400).json({ error: 'Write a quick message first so Sensei-AI can polish it.' });
       return;
     }
     if (draft.length > 2000) {
@@ -778,7 +778,7 @@ async function startServer(): Promise<void> {
     }
 
     const ip = getClientIp(req);
-    const limitCheck = checkRateLimit(polishRateBuckets, ip, 60_000, 8, 30);
+    const limitCheck = checkRateLimit(polishRateBuckets, ip, 60_000, 10, 40);
     if (!limitCheck.allowed) {
       res.status(429).json({
         error: `Please wait ${limitCheck.retryAfterSec}s before polishing another message.`,
@@ -811,7 +811,7 @@ async function startServer(): Promise<void> {
             'Rules:',
             '1. Rewrite ONLY the visitor’s draft into a clear, natural, polite, and concise message addressed to Tarun.',
             '2. Preserve every fact, question, and intention from their draft. NEVER invent new claims, dates, company names, links, or job titles they did not write.',
-            '3. Keep it human, warm, and crisp (typically 2 to 5 sentences, matching the length and intent of their draft).',
+            '3. Even if the draft is very short (a single phrase or sentence), polish its grammar, clarity, and warmth cleanly without padding it into fake details.',
             '4. Return plain message body text ONLY — no subject line, no markdown asterisks (**), no surrounding quotes, and no commentary.',
             '5. Keep the same language the visitor wrote in.',
           ].join('\n'),
@@ -819,7 +819,14 @@ async function startServer(): Promise<void> {
         },
       });
 
-      const polished = (response.text ?? '').trim();
+      const rawPolished = (response.text ?? '').trim();
+      const polished = rawPolished
+        .replace(/^```[\w-]*\s*\n?/, '')
+        .replace(/\n?```$/, '')
+        .replace(/^["“]([\s\S]*)["”]$/, '$1')
+        .replace(/\*\*(.*?)\*\*/g, '$1')
+        .trim();
+
       if (!polished) {
         res.status(502).json({ error: 'Sensei-AI could not generate a polished version. Please retry.' });
         return;
