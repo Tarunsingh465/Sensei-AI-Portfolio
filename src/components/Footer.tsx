@@ -1,9 +1,10 @@
 import React from 'react';
 import type { ProfileMeta } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import { FooterShrineScene } from './FooterShrineScene';
 import { PixelBitmapText } from './PixelBitmapText';
 import type { SakuraMode } from './PixelOverlays';
-import { PixelSakuraBranch, PixelSakuraTree, SakuraFallCanvas } from './SakuraArt';
+import { PixelSakuraBranch, SakuraFallCanvas } from './SakuraArt';
 
 interface FooterProps {
   meta: ProfileMeta;
@@ -34,7 +35,7 @@ export const Footer: React.FC<FooterProps> = ({
     <footer className="relative overflow-hidden bg-[#0A0A0A] text-white dark:bg-[#060914]">
       <div className="pixel-stair-bar relative z-20" aria-hidden="true" />
 
-      {/* Falling Realistic Sakura Petals, Leaves & Snow (Active in Hero & Footer mode; All Pages uses unified full-screen layer) */}
+      {/* Falling Realistic Sakura Petals, Leaves & Snow (Hero & Footer mode) */}
       {sakuraMode === 'hero-footer' && (
         <SakuraFallCanvas
           active={motionOn && sakuraMode === 'hero-footer'}
@@ -65,11 +66,11 @@ export const Footer: React.FC<FooterProps> = ({
 
       <div
         className={`studio-wrap relative z-10 ${
-          footerSakuraOn ? 'pt-2 pb-10' : 'py-14'
+          footerSakuraOn ? 'pt-2 pb-6' : 'pt-12 pb-6'
         }`}
       >
-        {/* Closing Full-Name Pixelated Heading (TARUN SINGH in Sakura Pink on Jet Ink) */}
-        <div className="flex flex-col justify-between gap-8 border-b border-[#34253B] pb-10 dark:border-[#243359] lg:flex-row lg:items-end">
+        {/* Closing Full-Name Pixelated Heading + Quick Actions */}
+        <div className="flex flex-col justify-between gap-8 border-b border-[#34253B] pb-9 dark:border-[#243359] lg:flex-row lg:items-end">
           <div className="max-w-[560px] flex-1">
             <p className="font-mono-num text-sm font-bold tracking-wide text-[#FF9AD5]">
               AI &amp; DATA SCIENCE PORTFOLIO · SAKURA PIXEL EDITION
@@ -127,11 +128,20 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
         </div>
 
-        {/* High-Contrast Footer Columns with Solid Dark Ink Readability Backing */}
+        {/* Four Refined Bento Footer Cards */}
         <div className="mt-8 grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
-            <p className="text-sm font-extrabold text-[#FF9AD5]">Profile</p>
-            <p className="mt-2 text-base font-bold text-white">
+          <div className="footer-bento-card p-5">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-[#FF9AD5] via-[#F5C76B] to-transparent"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-extrabold text-[#FF9AD5]">Profile</p>
+              <span className="font-mono-num text-[11px] font-bold text-[#9C86A8] dark:text-[#6B86BA]">
+                01
+              </span>
+            </div>
+            <p className="mt-2.5 text-base font-bold text-white">
               {meta.shortName}
             </p>
             <p className="mt-1 text-[15px] font-medium text-[#EFE6F2]">
@@ -142,8 +152,17 @@ export const Footer: React.FC<FooterProps> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
-            <p className="text-sm font-extrabold text-[#FF9AD5]">Sections</p>
+          <div className="footer-bento-card p-5">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-[#F5C76B] via-[#FF9AD5] to-transparent"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-extrabold text-[#FF9AD5]">Sections</p>
+              <span className="font-mono-num text-[11px] font-bold text-[#9C86A8] dark:text-[#6B86BA]">
+                02
+              </span>
+            </div>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2.5">
               {['home', 'skills', 'projects', 'experience', 'research', 'contact'].map(
                 (sec) => (
@@ -154,7 +173,7 @@ export const Footer: React.FC<FooterProps> = ({
                       triggerNeuronWaveFromEvent(e, 'page', '#FF9AD5');
                       onNavigate(sec);
                     }}
-                    className="text-[15px] font-semibold capitalize text-[#F5EDF7] transition-colors hover:text-[#FF9AD5]"
+                    className="cursor-pointer text-[15px] font-semibold capitalize text-[#F5EDF7] transition-colors hover:text-[#FF9AD5]"
                   >
                     {sec}
                   </button>
@@ -163,8 +182,17 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
-            <p className="text-sm font-extrabold text-[#FF9AD5]">Links</p>
+          <div className="footer-bento-card p-5">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-[#60A5FA] via-[#FF9AD5] to-transparent"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-extrabold text-[#FF9AD5]">Links</p>
+              <span className="font-mono-num text-[11px] font-bold text-[#9C86A8] dark:text-[#6B86BA]">
+                03
+              </span>
+            </div>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2.5 text-[15px]">
               <a
                 href={meta.github}
@@ -191,10 +219,19 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#34253B] bg-[#140E18]/95 p-5 dark:border-[#26365E] dark:bg-[#0E162B]/95">
-            <p className="text-sm font-extrabold text-[#FF9AD5]">
-              {isDark ? 'Sakura & Snowfall' : 'Sakura Atmosphere'}
-            </p>
+          <div className="footer-bento-card p-5">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-[#34D399] via-[#FF9AD5] to-transparent"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-extrabold text-[#FF9AD5]">
+                {isDark ? 'Sakura & Snowfall' : 'Sakura Atmosphere'}
+              </p>
+              <span className="font-mono-num text-[11px] font-bold text-[#9C86A8] dark:text-[#6B86BA]">
+                04
+              </span>
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {(
                 [
@@ -208,7 +245,7 @@ export const Footer: React.FC<FooterProps> = ({
                   type="button"
                   aria-pressed={sakuraMode === opt.id}
                   onClick={() => onChangeSakuraMode(opt.id)}
-                  className={`rounded-lg border-2 px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                  className={`cursor-pointer rounded-lg border-2 px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
                     sakuraMode === opt.id
                       ? 'border-[#FF9AD5] bg-[#FF9AD5] text-[#0B1020]'
                       : 'border-[#64506D] bg-[#0A0A0A] text-[#F2E9F5] hover:border-[#FF9AD5] hover:text-white dark:border-[#3A5085] dark:bg-[#0B1020]'
@@ -221,8 +258,8 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
         </div>
 
-        {/* Crisp High-Contrast Legal & Contact Bottom Row (Zero Tree Overlap) */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#34253B] pt-6 text-sm font-medium text-[#E5D7EA] dark:border-[#243359]">
+        {/* Crisp High-Contrast Legal & Contact Row */}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#34253B] pt-5 text-sm font-medium text-[#E5D7EA] dark:border-[#243359]">
           <p>
             © {new Date().getFullYear()} {meta.displayName} · Powered by{' '}
             {meta.botProjectName}
@@ -236,46 +273,12 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
       </div>
 
-      {/* Dedicated Scenic Japanese Sakura Horizon Strip Below All Text */}
-      {footerSakuraOn && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none relative z-[2] mt-2 h-24 w-full overflow-hidden border-t border-[#24192A] bg-gradient-to-t from-[#1A0E1E] to-transparent dark:border-[#1E2B4F] dark:from-[#0C142B] sm:h-28"
-        >
-          <PixelSakuraTree
-            darkBg
-            className="absolute bottom-0 left-3 h-24 w-24 opacity-90 sm:left-8 sm:h-28 sm:w-28"
-          />
-          <PixelSakuraTree
-            flipX
-            darkBg
-            className="absolute right-3 bottom-0 h-24 w-24 opacity-90 sm:right-8 sm:h-28 sm:w-28"
-          />
-          {/* Subtle Center Pixel Japanese Torii Silhouette + Ground Blossom Pixels */}
-          <svg
-            viewBox="0 0 120 28"
-            shapeRendering="crispEdges"
-            className="absolute bottom-0 left-1/2 h-14 w-auto -translate-x-1/2 opacity-80 sm:h-16"
-          >
-            {/* Pixel Torii Gate Silhouette */}
-            <rect x="44" y="4" width="32" height="2" fill="#FF9AD5" />
-            <rect x="42" y="3" width="3" height="2" fill="#FF9AD5" />
-            <rect x="75" y="3" width="3" height="2" fill="#FF9AD5" />
-            <rect x="47" y="9" width="26" height="2" fill="#B82E96" />
-            <rect x="51" y="6" width="3" height="22" fill="#B82E96" />
-            <rect x="66" y="6" width="3" height="22" fill="#B82E96" />
-            <rect x="58" y="6" width="4" height="3" fill="#FF9AD5" />
-            {/* Scattered Fallen Sakura Petals Along Ground */}
-            <rect x="8" y="25" width="4" height="2" fill="#FF9AD5" />
-            <rect x="18" y="26" width="3" height="2" fill="#F3ACF0" />
-            <rect x="29" y="25" width="3" height="2" fill="#22C98A" />
-            <rect x="38" y="26" width="4" height="2" fill="#FFD6EE" />
-            <rect x="82" y="25" width="4" height="2" fill="#FF9AD5" />
-            <rect x="92" y="26" width="3" height="2" fill="#22C98A" />
-            <rect x="104" y="25" width="4" height="2" fill="#F3ACF0" />
-          </svg>
-        </div>
-      )}
+      {/* Scenic Kyoto Shrine Path Horizon (Flush to Footer Bottom Edge) */}
+      <FooterShrineScene />
+      <div
+        aria-hidden="true"
+        className="h-[calc(58px+env(safe-area-inset-bottom,0px))] w-full bg-[#1F172B] dark:bg-[#131F3D] lg:hidden"
+      />
     </footer>
   );
 };

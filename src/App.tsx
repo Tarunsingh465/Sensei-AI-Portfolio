@@ -520,9 +520,24 @@ export const App: React.FC = () => {
             triggerNeuronWaveFromEvent(e, 'page', '#FF8AD2');
             window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
           }}
-          className="btn-frosted-accent shape-capsule btn-shimmer-sweep fixed bottom-[calc(66px+env(safe-area-inset-bottom,0px))] left-3 z-40 min-h-[40px] touch-manipulation px-4 py-2 text-xs sm:left-4 lg:bottom-5 lg:left-5"
+          aria-label="Scroll back to top"
+          className="btn-top-sakura fixed right-4 bottom-[calc(70px+env(safe-area-inset-bottom,0px))] z-[68] touch-manipulation lg:right-6 lg:bottom-6"
         >
-          ↑ Top
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 19V5" />
+            <path d="m5 12 7-7 7 7" />
+          </svg>
+          <span>Top</span>
         </button>
       )}
 

@@ -120,7 +120,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
   const [thought, setThought] = useState<string>('');
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
     if (typeof window === 'undefined') return { x: 24, y: 24 };
-    const bottomClearance = window.innerWidth < 1024 ? 174 : 108;
+    const bottomClearance = window.innerWidth < 1024 ? 176 : 132;
     return {
       x: Math.max(112, window.innerWidth - 96),
       y: Math.max(96, window.innerHeight - bottomClearance),
@@ -244,7 +244,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
 
   useEffect(() => {
     const clampToViewport = () => {
-      const bottomClearance = window.innerWidth < 1024 ? 174 : 108;
+      const bottomClearance = window.innerWidth < 1024 ? 176 : 132;
       setPos((prev) => ({
         x: Math.min(Math.max(12, prev.x), Math.max(12, window.innerWidth - 88)),
         y: Math.min(Math.max(80, prev.y), Math.max(80, window.innerHeight - bottomClearance)),
