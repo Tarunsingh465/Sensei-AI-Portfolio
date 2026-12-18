@@ -493,10 +493,6 @@ export const App: React.FC = () => {
             <ScrollReveal motionOn={motionOn} variant="hairline-draw">
               <ResumeContact
                 meta={profile.meta}
-                experience={profile.experience}
-                featuredProjects={profile.featuredProjects}
-                certifications={profile.certifications}
-                skillTiers={profile.skillTiers}
                 motionOn={motionOn}
                 isDark={isDark}
               />

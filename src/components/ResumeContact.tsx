@@ -1,11 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  CertificationItem,
-  ExperienceItem,
-  FeaturedProject,
-  ProfileMeta,
-  SkillTier,
-} from '../types/profile';
+import type { ProfileMeta } from '../types/profile';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from '../utils/neuronWave';
 import { HeroChapterHeader } from './ChapterMarker';
 import { CursorGlow } from './CursorGlow';
@@ -18,10 +12,6 @@ import {
 
 interface ResumeContactProps {
   meta: ProfileMeta;
-  experience?: ExperienceItem[];
-  featuredProjects?: FeaturedProject[];
-  certifications?: CertificationItem[];
-  skillTiers?: SkillTier[];
   motionOn?: boolean;
   isDark?: boolean;
 }
@@ -38,11 +28,15 @@ interface ContactApiResponse {
   error?: string;
 }
 
-const TOPIC_OPTIONS = [
+const TOPIC_ROW_TOP = [
   'AI / Data Science Opportunity',
   'Generative AI / RAG Project',
   'FastAPI & Backend Engineering',
+] as const;
+
+const TOPIC_ROW_BOTTOM = [
   'Research & Collaborations',
+  'General Conversation',
 ] as const;
 
 /**
@@ -85,6 +79,24 @@ const DownloadTrayIcon: React.FC = () => (
   </svg>
 );
 
+const ExternalOpenIcon: React.FC = () => (
+  <svg
+    width="17"
+    height="17"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.3"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className="btn-resume-open-icon shrink-0"
+  >
+    <path d="M7 17L17 7" />
+    <path d="M8 7h9v9" />
+  </svg>
+);
+
 const CheckIcon: React.FC = () => (
   <svg
     width="17"
@@ -102,29 +114,8 @@ const CheckIcon: React.FC = () => (
   </svg>
 );
 
-const ChevronIcon: React.FC<{ open: boolean }> = ({ open }) => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.3"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    className={`shrink-0 transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
-  >
-    <path d="M6 9l6 6 6-6" />
-  </svg>
-);
-
 export const ResumeContact: React.FC<ResumeContactProps> = ({
   meta,
-  experience = [],
-  featuredProjects = [],
-  certifications = [],
-  skillTiers = [],
   motionOn,
   isDark,
 }) => {
@@ -134,7 +125,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
   // Composer form states
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [topic, setTopic] = useState<string>(TOPIC_OPTIONS[0]);
+  const [topic, setTopic] = useState<string>(TOPIC_ROW_TOP[0]);
   const [message, setMessage] = useState('');
   const [honeypot, setHoneypot] = useState('');
 
@@ -151,8 +142,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
   const [fallbackMailtoUrl, setFallbackMailtoUrl] = useState<string | null>(null);
   const [activeFlight, setActiveFlight] = useState<EnvelopeFlightRequest | null>(null);
 
-  // Resume Dossier fold-out preview & download confirmation state
-  const [isHighlightsOpen, setIsHighlightsOpen] = useState(false);
+  // Resume download confirmation state
   const [justDownloaded, setJustDownloaded] = useState(false);
 
   const sendBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -180,45 +170,6 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
       ? isDark
       : typeof document !== 'undefined' &&
         document.documentElement.classList.contains('dark');
-
-  // Verified Resume Highlights (strictly excludes education CGPA)
-  const roleHighlights = useMemo(
-    () => experience.filter((item) => item.category === 'experience').slice(0, 2),
-    [experience]
-  );
-
-  const buildHighlights = useMemo(() => featuredProjects.slice(0, 3), [featuredProjects]);
-
-  const certHighlights = useMemo(() => certifications.slice(0, 3), [certifications]);
-
-  const coreToolsList = useMemo(() => {
-    const picked: string[] = [];
-    const seen = new Set<string>();
-    for (const tier of skillTiers) {
-      if (tier.id !== 'primary' && tier.id !== 'supporting') continue;
-      for (const cat of tier.categories) {
-        for (const group of cat.groups) {
-          if (
-            group.heading === 'Frameworks' ||
-            group.heading === 'Tools' ||
-            group.heading === 'Libraries' ||
-            group.heading === 'Backend Engineering' ||
-            group.heading === 'Engineering Tools'
-          ) {
-            for (const item of group.items) {
-              const key = item.toLowerCase();
-              if (!seen.has(key)) {
-                seen.add(key);
-                picked.push(item);
-              }
-              if (picked.length >= 10) return picked;
-            }
-          }
-        }
-      }
-    }
-    return picked;
-  }, [skillTiers]);
 
   const buildMailtoHref = (
     senderName: string,
@@ -505,6 +456,25 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
     }
   };
 
+  const renderTopicButton = (opt: string) => {
+    const isActive = topic === opt;
+    return (
+      <button
+        key={opt}
+        type="button"
+        data-active={isActive ? 'true' : 'false'}
+        aria-pressed={isActive}
+        onClick={(e) => {
+          triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
+          setTopic(opt);
+        }}
+        className="connect-topic-chip min-h-[42px] px-4 text-center"
+      >
+        {opt}
+      </button>
+    );
+  };
+
   const charCountLabel = useMemo(() => `${message.length} / 2000`, [message.length]);
 
   return (
@@ -533,7 +503,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
       <ToriiEnvelopeFlightOverlay flight={activeFlight} />
 
       <div className="studio-wrap relative z-10">
-        {/* Centered Header */}
+        {/* Centered Symmetric Container */}
         <div className="mx-auto max-w-[820px]">
           <HeroChapterHeader
             english="CONNECT"
@@ -551,14 +521,14 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
               </em>
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-[16.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[17.5px]">
-              Open the sealed Japanese envelope below to write a note straight through the Torii Gate, or explore a quick preview of {meta.shortName}&apos;s engineering resume.
+              Open the sealed Japanese envelope below to write a note straight through the Torii Gate, or download {meta.shortName}&apos;s engineering resume.
             </p>
           </div>
 
           {/* =================================================================
               SYMMETRIC VERTICAL STACK:
               1) WIDE INTERACTIVE JAPANESE ENVELOPE -> WASHI LETTER
-              2) MATCHING-WIDTH RESUME DOSSIER WITH FOLD-OUT HIGHLIGHTS (NO CGPA)
+              2) MINIMAL CENTERED RESUME CARD WITH TWO EQUAL MATCHING BUTTONS
              ================================================================= */}
           <div className="mt-10 flex flex-col gap-8">
             {/* 1. JAPANESE-STYLE INTERACTIVE ENVELOPE & LETTER */}
@@ -652,9 +622,9 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                       <button
                         type="button"
                         onClick={handleFoldEnvelope}
-                        className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-[#9D1763]/28 bg-white/75 px-3.5 py-2 text-xs font-bold text-[#5C1A42] transition-colors hover:border-[#9D1763] hover:bg-white dark:border-[#FF9AD5]/32 dark:bg-[#160B22]/80 dark:text-[#FDE4F4] dark:hover:border-[#F5C76B]"
+                        className="jp-fold-btn"
                       >
-                        <span>Fold Envelope</span>
+                        Fold Envelope
                       </button>
                     </div>
 
@@ -713,34 +683,22 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                         </div>
                       </div>
 
-                      {/* Clickable Topic Chips */}
-                      <div className="flex flex-col gap-2">
+                      {/* Symmetric 3-Over-2 Centered Topic Buttons (Including General Conversation) */}
+                      <div className="flex flex-col gap-2.5">
                         <span className="font-mono-num text-xs font-extrabold tracking-[0.14em] text-[#5C3A5C] uppercase dark:text-[#F4CBE5]">
                           Topic
                         </span>
                         <div
                           role="group"
                           aria-label="Conversation topic"
-                          className="flex flex-wrap gap-2"
+                          className="flex flex-col items-center gap-2.5"
                         >
-                          {TOPIC_OPTIONS.map((opt) => {
-                            const isActive = topic === opt;
-                            return (
-                              <button
-                                key={opt}
-                                type="button"
-                                data-active={isActive ? 'true' : 'false'}
-                                aria-pressed={isActive}
-                                onClick={(e) => {
-                                  triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
-                                  setTopic(opt);
-                                }}
-                                className="connect-topic-chip"
-                              >
-                                {opt}
-                              </button>
-                            );
-                          })}
+                          <div className="flex w-full flex-wrap items-center justify-center gap-2.5">
+                            {TOPIC_ROW_TOP.map(renderTopicButton)}
+                          </div>
+                          <div className="flex w-full flex-wrap items-center justify-center gap-2.5">
+                            {TOPIC_ROW_BOTTOM.map(renderTopicButton)}
+                          </div>
                         </div>
                       </div>
 
@@ -870,58 +828,30 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
               )}
             </div>
 
-            {/* 2. SYMMETRIC REDESIGNED RESUME DOSSIER CARD (NO CGPA) */}
+            {/* 2. MINIMAL CENTERED RESUME CARD WITH TWO EQUAL MATCHING BUTTONS */}
             <CursorGlow
               radius={480}
               glowColor="rgba(245, 199, 107, 0.22)"
-              className="connect-card-resume w-full p-6 sm:p-8"
+              className="connect-card-resume w-full px-6 py-8 text-center sm:px-10 sm:py-10"
             >
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-[#B47B24] via-[#F5C76B] to-[#C82B6B]"
               />
 
-              <div className="relative z-10">
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="max-w-xl">
-                    <p className="font-mono-num text-xs font-extrabold tracking-[0.14em] text-[#9A5B13] uppercase dark:text-[#F5C76B]">
-                      Official Resume · Class of {meta.graduationYear}
-                    </p>
-                    <h3 className="font-display mt-1.5 text-[1.6rem] leading-snug font-semibold tracking-[-0.018em] sm:text-[1.85rem]">
-                      {meta.shortName}&apos;s Engineering Resume
-                    </h3>
-                    <p className="mt-2 text-[15px] leading-relaxed text-[#46311F] dark:text-[#EAD8BE]">
-                      One-page PDF summarizing AI/ML internships, production RAG architectures, deep learning projects, and verified technical credentials.
-                    </p>
-                  </div>
+              <div className="relative z-10 mx-auto max-w-2xl">
+                <p className="font-mono-num text-xs font-extrabold tracking-[0.14em] text-[#9A5B13] uppercase dark:text-[#F5C76B]">
+                  Official Resume · Class of {meta.graduationYear}
+                </p>
+                <h3 className="font-display mt-2 text-[1.75rem] leading-snug font-semibold tracking-[-0.018em] sm:text-[2rem]">
+                  {meta.shortName}&apos;s Engineering Resume
+                </h3>
+                <p className="mx-auto mt-2.5 max-w-xl text-[15px] leading-relaxed text-[#46311F] dark:text-[#EAD8BE]">
+                  One-page PDF summarizing AI/ML internships, production RAG architectures, deep learning projects, and verified technical credentials.
+                </p>
 
-                  {/* Clean Minimal Document Folio Mark (Replaces CGPA Box) */}
-                  <div className="hidden shrink-0 flex-col items-center justify-center rounded-xl border border-[#B47B24]/38 bg-white/65 px-4 py-3 text-center sm:flex dark:border-[#F5C76B]/40 dark:bg-[#1A110C]/75">
-                    <svg
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                      className="text-[#9A5B13] dark:text-[#F5C76B]"
-                    >
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                      <path d="M14 2v6h6" />
-                      <path d="M8 13h8" />
-                      <path d="M8 17h5" />
-                    </svg>
-                    <span className="font-mono-num mt-1.5 text-[10px] font-extrabold tracking-[0.12em] text-[#7D4910] uppercase dark:text-[#FDE68A]">
-                      PDF · 1 Page
-                    </span>
-                  </div>
-                </div>
-
-                {/* Redesigned Download CTA + View in Tab + Fold-Out Highlights Toggle */}
-                <div className="mt-6 flex flex-wrap items-center gap-3">
+                {/* Two Equal Matching Symmetric Buttons */}
+                <div className="mx-auto mt-7 grid max-w-[560px] grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <a
                     href={meta.resumeUrl}
                     download={meta.resumeFilename}
@@ -940,104 +870,12 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                     href={meta.resumeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-gold-glow shape-petal min-h-[48px] px-5"
+                    onClick={(e) => triggerNeuronWaveFromEvent(e, 'widget', '#F5C76B')}
+                    className="btn-resume-download"
                   >
-                    Open in New Tab ↗
+                    <span>Open in New Tab</span>
+                    <ExternalOpenIcon />
                   </a>
-
-                  <button
-                    type="button"
-                    aria-expanded={isHighlightsOpen}
-                    aria-controls="resume-highlights-panel"
-                    onClick={(e) => {
-                      triggerNeuronWaveFromEvent(e, 'widget', '#F5C76B');
-                      setIsHighlightsOpen((prev) => !prev);
-                    }}
-                    className="ml-auto inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-xl border border-[#9A5B13]/36 bg-white/70 px-4 py-2 text-sm font-bold text-[#462B0F] transition-colors hover:border-[#9A5B13] hover:bg-white dark:border-[#F5C76B]/38 dark:bg-[#1E140E]/75 dark:text-[#FDE68A] dark:hover:border-[#FDE68A]"
-                  >
-                    <span>
-                      {isHighlightsOpen ? 'Hide Highlights' : 'Preview Highlights'}
-                    </span>
-                    <ChevronIcon open={isHighlightsOpen} />
-                  </button>
-                </div>
-
-                {/* Fold-Out Verified Highlights Preview Inside Resume Card */}
-                <div
-                  id="resume-highlights-panel"
-                  data-open={isHighlightsOpen ? 'true' : 'false'}
-                  className="resume-foldout-grid"
-                >
-                  <div className="resume-foldout-inner">
-                    <div className="mt-6 grid grid-cols-1 gap-3.5 border-t border-[#9A5B13]/20 pt-5 sm:grid-cols-2 dark:border-[#F5C76B]/22">
-                      {/* Experience Highlights */}
-                      <div className="resume-foldout-item">
-                        <p className="font-mono-num text-[11px] font-extrabold tracking-[0.14em] text-[#9A5B13] uppercase dark:text-[#F5C76B]">
-                          Experience
-                        </p>
-                        <ul className="mt-2.5 space-y-2.5">
-                          {roleHighlights.map((item) => (
-                            <li key={item.id} className="text-sm leading-snug">
-                              <span className="block font-bold text-[#24180E] dark:text-[#FFF8EB]">
-                                {item.title}
-                              </span>
-                              <span className="block text-xs font-medium text-[#6B4A2E] dark:text-[#DEC6A6]">
-                                {item.org} · {item.period}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      {/* Flagship Builds */}
-                      <div className="resume-foldout-item">
-                        <p className="font-mono-num text-[11px] font-extrabold tracking-[0.14em] text-[#9A5B13] uppercase dark:text-[#F5C76B]">
-                          Flagship Builds
-                        </p>
-                        <ul className="mt-2.5 space-y-2.5">
-                          {buildHighlights.map((proj) => (
-                            <li key={proj.id} className="text-sm leading-snug">
-                              <span className="block font-bold text-[#24180E] dark:text-[#FFF8EB]">
-                                {proj.title.split('—')[0].trim()}
-                              </span>
-                              <span className="block text-xs font-medium text-[#6B4A2E] dark:text-[#DEC6A6]">
-                                {proj.category}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      {/* Core Technical Stack */}
-                      <div className="resume-foldout-item">
-                        <p className="font-mono-num text-[11px] font-extrabold tracking-[0.14em] text-[#9A5B13] uppercase dark:text-[#F5C76B]">
-                          Core Tools &amp; Stack
-                        </p>
-                        <p className="mt-2.5 text-sm leading-relaxed font-medium text-[#3B2818] dark:text-[#F2E2C9]">
-                          {coreToolsList.join(' · ')}
-                        </p>
-                      </div>
-
-                      {/* Verified Certifications */}
-                      <div className="resume-foldout-item">
-                        <p className="font-mono-num text-[11px] font-extrabold tracking-[0.14em] text-[#9A5B13] uppercase dark:text-[#F5C76B]">
-                          Certifications &amp; Highlights
-                        </p>
-                        <ul className="mt-2.5 space-y-2">
-                          {certHighlights.map((cert) => (
-                            <li key={cert.id} className="text-sm leading-snug">
-                              <span className="block font-bold text-[#24180E] dark:text-[#FFF8EB]">
-                                {cert.title}
-                              </span>
-                              <span className="block text-xs font-medium text-[#6B4A2E] dark:text-[#DEC6A6]">
-                                {cert.org}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </CursorGlow>
