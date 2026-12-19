@@ -17,6 +17,8 @@ interface PodBody {
   id: string;
   x: number;
   y: number;
+  w: number;
+  h: number;
   vx: number;
   vy: number;
   phase: number;
@@ -24,19 +26,19 @@ interface PodBody {
   accentHex: string;
 }
 
+interface PointerSample {
+  x: number;
+  y: number;
+  t: number;
+}
+
 interface DragState {
   id: string;
-  stageLeft: number;
-  stageTop: number;
   grabOffsetX: number;
   grabOffsetY: number;
   startClientX: number;
   startClientY: number;
-  lastClientX: number;
-  lastClientY: number;
-  lastTime: number;
-  vx: number;
-  vy: number;
+  samples: PointerSample[];
   moved: boolean;
 }
 
@@ -63,11 +65,146 @@ const SHAPE_CYCLE: PodShape[] = [
 ];
 
 const MAX_CONSTELLATION_EDGES = 22;
-const POD_WIDTH = 298;
-const POD_HEIGHT = 178;
-const STAGE_PAD = 24;
-const HUD_BOTTOM_RESERVE = 78;
+const DEFAULT_POD_WIDTH = 298;
+const DEFAULT_POD_HEIGHT = 178;
+const STAGE_PAD = 14;
+const COLLISION_GAP = 10;
+const WALL_RESTITUTION = 0.92;
+const POD_RESTITUTION = 0.90;
+const MAX_TOSS_SPEED = 11.5;
+const BURST_DAMP_RATE = 0.042; // smooth decay for fast scatter/toss impulses back to cruise
+const CRUISE_MIN_SPEED = 0.28;
+const CRUISE_MAX_SPEED = 0.72;
 const NEIGHBOR_DIST = 435;
+
+function recordPodSample(
+  samples: PointerSample[],
+  x: number,
+  y: number,
+  now: number
+): void {
+  samples.push({ x, y, t: now });
+  while (samples.length > 1 && now - samples[0].t > 85) {
+    samples.shift();
+  }
+}
+
+function computePodReleaseVelocity(
+  samples: PointerSample[],
+  now: number
+): { vx: number; vy: number } {
+  while (samples.length > 1 && now - samples[0].t > 95) {
+    samples.shift();
+  }
+  if (samples.length < 2) return { vx: 0, vy: 0 };
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  if (now - last.t > 70) return { vx: 0, vy: 0 };
+  const dtFrames = (last.t - first.t) / 16.6667;
+  if (dtFrames < 0.45) return { vx: 0, vy: 0 };
+  const rawVx = ((last.x - first.x) / dtFrames) * 0.78;
+  const rawVy = ((last.y - first.y) / dtFrames) * 0.78;
+  const mag = Math.hypot(rawVx, rawVy);
+  if (mag <= MAX_TOSS_SPEED) return { vx: rawVx, vy: rawVy };
+  const scale = MAX_TOSS_SPEED / mag;
+  return { vx: rawVx * scale, vy: rawVy * scale };
+}
+
+function resolvePodCollision(
+  a: PodBody,
+  b: PodBody,
+  aPinned: boolean,
+  bPinned: boolean,
+  applyImpulse: boolean
+): void {
+  if (aPinned && bPinned) return;
+
+  const aCx = a.x + a.w * 0.5;
+  const aCy = a.y + a.h * 0.5;
+  const bCx = b.x + b.w * 0.5;
+  const bCy = b.y + b.h * 0.5;
+
+  const dx = aCx - bCx;
+  const dy = aCy - bCy;
+  const halfSumW = (a.w + b.w) * 0.5 + COLLISION_GAP;
+  const halfSumH = (a.h + b.h) * 0.5 + COLLISION_GAP;
+
+  const overlapX = halfSumW - Math.abs(dx);
+  const overlapY = halfSumH - Math.abs(dy);
+  if (overlapX <= 0 || overlapY <= 0) return;
+
+  // Determine collision normal along shallowest penetration axis (with subtle corner softening)
+  let nx = 0;
+  let ny = 0;
+  let penetration = 0;
+
+  const cornerZone = Math.min(overlapX, overlapY) > 0 && Math.abs(overlapX - overlapY) < 12;
+  if (cornerZone) {
+    const dist = Math.hypot(dx, dy) || 1;
+    nx = dx / dist;
+    ny = dy / dist;
+    penetration = Math.min(overlapX, overlapY);
+  } else if (overlapX < overlapY) {
+    nx = dx >= 0 ? 1 : -1;
+    penetration = overlapX;
+  } else {
+    ny = dy >= 0 ? 1 : -1;
+    penetration = overlapY;
+  }
+
+  // Positional separation (MTV) so pods never overlap or sink into one another
+  if (aPinned) {
+    b.x -= nx * penetration;
+    b.y -= ny * penetration;
+  } else if (bPinned) {
+    a.x += nx * penetration;
+    a.y += ny * penetration;
+  } else {
+    const half = penetration * 0.5;
+    a.x += nx * half;
+    a.y += ny * half;
+    b.x -= nx * half;
+    b.y -= ny * half;
+  }
+
+  if (!applyImpulse) return;
+
+  // Relative velocity along normal from b to a
+  const rvx = (aPinned ? 0 : a.vx) - (bPinned ? 0 : b.vx);
+  const rvy = (aPinned ? 0 : a.vy) - (bPinned ? 0 : b.vy);
+  const velAlongNormal = rvx * nx + rvy * ny;
+
+  // Only bounce if pods are moving toward each other
+  if (velAlongNormal >= 0) return;
+
+  if (aPinned) {
+    // Moving b bounces crisply off stationary/dragged a (infinite mass)
+    const impulse = -(1 + POD_RESTITUTION) * velAlongNormal;
+    b.vx -= impulse * nx;
+    b.vy -= impulse * ny;
+  } else if (bPinned) {
+    // Moving a bounces crisply off stationary/dragged b (infinite mass)
+    const impulse = -(1 + POD_RESTITUTION) * velAlongNormal;
+    a.vx += impulse * nx;
+    a.vy += impulse * ny;
+  } else {
+    // Equal-mass elastic momentum exchange
+    const impulse = (-(1 + POD_RESTITUTION) * velAlongNormal) * 0.5;
+    a.vx += impulse * nx;
+    a.vy += impulse * ny;
+    b.vx -= impulse * nx;
+    b.vy -= impulse * ny;
+  }
+}
+
+function clampPodToStage(b: PodBody, stageW: number, stageH: number): void {
+  const maxX = Math.max(STAGE_PAD, stageW - STAGE_PAD - b.w);
+  const maxY = Math.max(STAGE_PAD, stageH - STAGE_PAD - b.h);
+  if (b.x < STAGE_PAD) b.x = STAGE_PAD;
+  else if (b.x > maxX) b.x = maxX;
+  if (b.y < STAGE_PAD) b.y = STAGE_PAD;
+  else if (b.y > maxY) b.y = maxY;
+}
 
 function cleanGroupName(label: string): string {
   return label
@@ -148,15 +285,12 @@ export const AdditionalProjectsConstellation: React.FC<
       const body = bodiesRef.current.find((b) => b.id === drag.id);
       if (!body) return;
 
-      const stageW = Math.max(stageEl.clientWidth, 640);
+      const stageW = Math.max(stageEl.clientWidth, 480);
       const stageH = Math.max(stageEl.clientHeight, 400);
       const minX = STAGE_PAD;
-      const maxX = Math.max(STAGE_PAD, stageW - STAGE_PAD - POD_WIDTH);
+      const maxX = Math.max(STAGE_PAD, stageW - STAGE_PAD - body.w);
       const minY = STAGE_PAD;
-      const maxY = Math.max(
-        STAGE_PAD,
-        stageH - STAGE_PAD - HUD_BOTTOM_RESERVE - POD_HEIGHT
-      );
+      const maxY = Math.max(STAGE_PAD, stageH - STAGE_PAD - body.h);
 
       const totalTravel = Math.hypot(
         e.clientX - drag.startClientX,
@@ -173,17 +307,7 @@ export const AdditionalProjectsConstellation: React.FC<
       body.x = Math.min(maxX, Math.max(minX, targetX));
       body.y = Math.min(maxY, Math.max(minY, targetY));
 
-      const now = performance.now();
-      const dtMs = Math.max(8, now - drag.lastTime);
-      const frameScale = 16.6667 / dtMs;
-      const instVx = (e.clientX - drag.lastClientX) * frameScale;
-      const instVy = (e.clientY - drag.lastClientY) * frameScale;
-
-      drag.vx = drag.vx * 0.45 + Math.max(-10, Math.min(10, instVx)) * 0.55;
-      drag.vy = drag.vy * 0.45 + Math.max(-10, Math.min(10, instVy)) * 0.55;
-      drag.lastClientX = e.clientX;
-      drag.lastClientY = e.clientY;
-      drag.lastTime = now;
+      recordPodSample(drag.samples, e.clientX, e.clientY, performance.now());
 
       const node = podAnchorRefs.current[body.id];
       if (node) {
@@ -199,8 +323,9 @@ export const AdditionalProjectsConstellation: React.FC<
       const body = bodiesRef.current.find((b) => b.id === drag.id);
       if (body) {
         if (drag.moved) {
-          body.vx = Math.max(-8.5, Math.min(8.5, drag.vx * 0.72));
-          body.vy = Math.max(-8.5, Math.min(8.5, drag.vy * 0.72));
+          const { vx, vy } = computePodReleaseVelocity(drag.samples, performance.now());
+          body.vx = vx;
+          body.vy = vy;
         } else {
           body.vx *= 0.2;
           body.vy *= 0.2;
@@ -243,57 +368,75 @@ export const AdditionalProjectsConstellation: React.FC<
     let stageW = Math.max(stageEl.clientWidth, 640);
     let stageH = Math.max(stageEl.clientHeight, 430);
 
+    const measurePodSizes = () => {
+      for (const b of bodiesRef.current) {
+        const node = podAnchorRefs.current[b.id];
+        if (!node) continue;
+        const w = node.offsetWidth;
+        const h = node.offsetHeight;
+        if (w > 40) b.w = w;
+        if (h > 40) b.h = h;
+      }
+    };
+
     const seedBodies = (w: number, h: number) => {
-      const innerW = Math.max(POD_WIDTH, w - STAGE_PAD * 2 - POD_WIDTH);
-      const innerH = Math.max(
-        POD_HEIGHT,
-        h - STAGE_PAD * 2 - HUD_BOTTOM_RESERVE - POD_HEIGHT
-      );
       const count = projects.length;
       const cols = Math.min(
         count,
-        Math.max(2, Math.floor((w - STAGE_PAD) / (POD_WIDTH + 18)))
+        Math.max(2, Math.floor((w - STAGE_PAD * 2) / (DEFAULT_POD_WIDTH + 14)))
       );
       const rows = Math.max(1, Math.ceil(count / cols));
 
       bodiesRef.current = projects.map((proj, idx) => {
+        const node = podAnchorRefs.current[proj.number];
+        const pw = node && node.offsetWidth > 40 ? node.offsetWidth : DEFAULT_POD_WIDTH;
+        const ph = node && node.offsetHeight > 40 ? node.offsetHeight : DEFAULT_POD_HEIGHT;
+
         const col = idx % cols;
         const row = Math.floor(idx / cols);
-        const cellW = cols > 1 ? innerW / (cols - 1) : innerW / 2;
-        const cellH = rows > 1 ? innerH / (rows - 1) : innerH / 2;
+        const availW = Math.max(pw, w - STAGE_PAD * 2 - pw);
+        const availH = Math.max(ph, h - STAGE_PAD * 2 - ph);
+        const cellW = cols > 1 ? availW / (cols - 1) : availW * 0.5;
+        const cellH = rows > 1 ? availH / (rows - 1) : availH * 0.5;
 
-        // Deterministic organic stagger so AIRA (06) leads top-left without overlap
-        const seedA = ((idx * 41) % 23) - 11;
-        const seedB = ((idx * 59) % 19) - 9;
+        const seedA = ((idx * 41) % 19) - 9;
+        const seedB = ((idx * 59) % 17) - 8;
         const x =
           cols === 1
-            ? STAGE_PAD + innerW * 0.5
-            : Math.min(
-                STAGE_PAD + innerW,
-                Math.max(STAGE_PAD, STAGE_PAD + col * cellW + seedA)
-              );
+            ? STAGE_PAD + availW * 0.5
+            : Math.min(STAGE_PAD + availW, Math.max(STAGE_PAD, STAGE_PAD + col * cellW + seedA));
         const y =
           rows === 1
-            ? STAGE_PAD + innerH * 0.5
-            : Math.min(
-                STAGE_PAD + innerH,
-                Math.max(STAGE_PAD, STAGE_PAD + row * cellH + seedB)
-              );
+            ? STAGE_PAD + availH * 0.5
+            : Math.min(STAGE_PAD + availH, Math.max(STAGE_PAD, STAGE_PAD + row * cellH + seedB));
 
-        const angle = (idx * 2.39996) % (Math.PI * 2);
-        const baseSpeed = 0.25 + (idx % 4) * 0.05;
+        const angle = (idx * 2.39996 + 0.45) % (Math.PI * 2);
+        const baseSpeed = 0.42 + (idx % 4) * 0.065;
 
         return {
           id: proj.number,
           x,
           y,
+          w: pw,
+          h: ph,
           vx: Math.cos(angle) * baseSpeed,
           vy: Math.sin(angle) * baseSpeed,
           phase: idx * 1.15,
-          freq: 0.0012 + (idx % 3) * 0.00025,
+          freq: 0.0011 + (idx % 3) * 0.00022,
           accentHex: GROUP_HEX[proj.groupId] ?? '#FF8AD2',
         };
       });
+
+      // Multi-pass initial separation so pods start cleanly spaced edge-to-edge
+      const bodies = bodiesRef.current;
+      for (let pass = 0; pass < 4; pass++) {
+        for (let i = 0; i < bodies.length; i++) {
+          for (let j = i + 1; j < bodies.length; j++) {
+            resolvePodCollision(bodies[i], bodies[j], false, false, false);
+          }
+          clampPodToStage(bodies[i], w, h);
+        }
+      }
     };
 
     seedBodies(stageW, stageH);
@@ -318,20 +461,29 @@ export const AdditionalProjectsConstellation: React.FC<
             stageH = Math.max(rect.height, 400);
             const scaleX = prevW > 0 ? stageW / prevW : 1;
             const scaleY = prevH > 0 ? stageH / prevH : 1;
-            const maxX = Math.max(STAGE_PAD, stageW - STAGE_PAD - POD_WIDTH);
-            const maxY = Math.max(
-              STAGE_PAD,
-              stageH - STAGE_PAD - HUD_BOTTOM_RESERVE - POD_HEIGHT
-            );
 
+            measurePodSizes();
             for (const b of bodiesRef.current) {
-              b.x = Math.min(maxX, Math.max(STAGE_PAD, b.x * scaleX));
-              b.y = Math.min(maxY, Math.max(STAGE_PAD, b.y * scaleY));
+              b.x *= scaleX;
+              b.y *= scaleY;
+              clampPodToStage(b, stageW, stageH);
             }
           })
         : null;
 
     if (resizeObs) resizeObs.observe(stageEl);
+
+    // Re-measure heights once web fonts finish loading so bottom bounds stay pixel-exact
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        measurePodSizes();
+        for (const b of bodiesRef.current) {
+          clampPodToStage(b, stageW, stageH);
+        }
+      }).catch(() => {
+        // Ignore font promise errors
+      });
+    }
 
     const reducedMotionQuery =
       typeof window !== 'undefined' && window.matchMedia
@@ -362,99 +514,110 @@ export const AdditionalProjectsConstellation: React.FC<
         !reducedMotionQuery?.matches &&
         document.documentElement.classList.contains('motion-on');
 
-      const minX = STAGE_PAD;
-      const maxX = Math.max(STAGE_PAD, stageW - STAGE_PAD - POD_WIDTH);
-      const minY = STAGE_PAD;
-      const maxY = Math.max(
-        STAGE_PAD,
-        stageH - STAGE_PAD - HUD_BOTTOM_RESERVE - POD_HEIGHT
-      );
-
       if (fxEnabled && !pausedAll) {
-        // Pairwise soft repulsion prevents overlapping boxes across enlarged 298px pods
-        const minSepX = POD_WIDTH + 18;
-        const minSepY = POD_HEIGHT + 16;
+        // Sub-step physics when velocity is high to guarantee zero tunneling through pods or walls
+        let maxSpeed = 0;
+        for (const b of bodies) {
+          const sp = Math.hypot(b.vx, b.vy);
+          if (sp > maxSpeed) maxSpeed = sp;
+        }
+        const subSteps = maxSpeed * dt > 12 ? 3 : maxSpeed * dt > 6 ? 2 : 1;
+        const subDt = dt / subSteps;
 
-        for (let i = 0; i < bodies.length; i++) {
-          for (let j = i + 1; j < bodies.length; j++) {
-            const a = bodies[i];
-            const b = bodies[j];
-            const dx = a.x - b.x;
-            const dy = a.y - b.y;
-            const absDx = Math.abs(dx);
-            const absDy = Math.abs(dy);
+        // First decelerate hovered pod cleanly to zero & apply ambient float/damping
+        for (const b of bodies) {
+          if (b.id === draggedId) {
+            continue;
+          }
+          if (b.id === frozenId) {
+            const freezeDamp = Math.exp(-0.28 * dt);
+            b.vx *= freezeDamp;
+            b.vy *= freezeDamp;
+            if (Math.abs(b.vx) < 0.015) b.vx = 0;
+            if (Math.abs(b.vy) < 0.015) b.vy = 0;
+            continue;
+          }
 
-            if (absDx < minSepX && absDy < minSepY) {
-              const overlapX = minSepX - absDx;
-              const overlapY = minSepY - absDy;
-              const push = 0.022 * dt;
-              const aPinned = a.id === frozenId || a.id === draggedId;
-              const bPinned = b.id === frozenId || b.id === draggedId;
+          const speed = Math.hypot(b.vx, b.vy);
+          if (speed > CRUISE_MAX_SPEED) {
+            // Smooth frame-rate-independent exponential damping from toss/scatter back to float
+            const damp = Math.exp(-BURST_DAMP_RATE * dt);
+            b.vx *= damp;
+            b.vy *= damp;
+          } else {
+            // Gentle organic float current keeps pods drifting naturally across the whole stage
+            b.vx += Math.cos(now * b.freq + b.phase) * 0.0042 * dt;
+            b.vy += Math.sin(now * b.freq * 1.17 + b.phase) * 0.0042 * dt;
 
-              if (overlapX < overlapY) {
-                const dir = dx >= 0 ? 1 : -1;
-                if (!aPinned) a.vx += dir * push * (bPinned ? 2.1 : 1);
-                if (!bPinned) b.vx -= dir * push * (aPinned ? 2.1 : 1);
-              } else {
-                const dir = dy >= 0 ? 1 : -1;
-                if (!aPinned) a.vy += dir * push * (bPinned ? 2.1 : 1);
-                if (!bPinned) b.vy -= dir * push * (aPinned ? 2.1 : 1);
+            const postSpeed = Math.hypot(b.vx, b.vy);
+            if (postSpeed > CRUISE_MAX_SPEED) {
+              const s = CRUISE_MAX_SPEED / postSpeed;
+              b.vx *= s;
+              b.vy *= s;
+            } else if (postSpeed < CRUISE_MIN_SPEED) {
+              const angle = postSpeed > 0.02 ? Math.atan2(b.vy, b.vx) : b.phase;
+              const target = Math.min(CRUISE_MIN_SPEED, postSpeed + 0.018 * dt);
+              b.vx = Math.cos(angle) * target;
+              b.vy = Math.sin(angle) * target;
+            }
+          }
+        }
+
+        // Sub-stepped integration + crisp elastic wall rebound + MTV pair collisions
+        for (let s = 0; s < subSteps; s++) {
+          for (const b of bodies) {
+            if (b.id === draggedId || b.id === frozenId) continue;
+
+            b.x += b.vx * subDt;
+            b.y += b.vy * subDt;
+
+            const maxX = Math.max(STAGE_PAD, stageW - STAGE_PAD - b.w);
+            const maxY = Math.max(STAGE_PAD, stageH - STAGE_PAD - b.h);
+
+            if (b.x <= STAGE_PAD) {
+              b.x = STAGE_PAD;
+              if (b.vx < 0) b.vx = Math.abs(b.vx) * WALL_RESTITUTION;
+              if (Math.abs(b.vx) < 0.14) b.vx = 0.2;
+            } else if (b.x >= maxX) {
+              b.x = maxX;
+              if (b.vx > 0) b.vx = -Math.abs(b.vx) * WALL_RESTITUTION;
+              if (Math.abs(b.vx) < 0.14) b.vx = -0.2;
+            }
+
+            if (b.y <= STAGE_PAD) {
+              b.y = STAGE_PAD;
+              if (b.vy < 0) b.vy = Math.abs(b.vy) * WALL_RESTITUTION;
+              if (Math.abs(b.vy) < 0.14) b.vy = 0.2;
+            } else if (b.y >= maxY) {
+              b.y = maxY;
+              if (b.vy > 0) b.vy = -Math.abs(b.vy) * WALL_RESTITUTION;
+              if (Math.abs(b.vy) < 0.14) b.vy = -0.2;
+            }
+          }
+
+          // Pass 1: Elastic impulse exchange + positional separation
+          // Pass 2: Extra separation-only pass to prevent multi-pod sandwich overlap
+          for (let pass = 0; pass < 2; pass++) {
+            const applyImpulse = pass === 0;
+            for (let i = 0; i < bodies.length; i++) {
+              for (let j = i + 1; j < bodies.length; j++) {
+                const a = bodies[i];
+                const b = bodies[j];
+                const aPinned = a.id === frozenId || a.id === draggedId;
+                const bPinned = b.id === frozenId || b.id === draggedId;
+                resolvePodCollision(a, b, aPinned, bPinned, applyImpulse);
+              }
+            }
+            for (const b of bodies) {
+              if (b.id !== draggedId && b.id !== frozenId) {
+                clampPodToStage(b, stageW, stageH);
               }
             }
           }
         }
 
-        // Integrate velocities, smooth toss inertia deceleration & wall rebound
+        // Paint live positions directly to GPU compositor transforms
         for (const b of bodies) {
-          if (b.id === draggedId) {
-            continue;
-          } else if (b.id === frozenId) {
-            b.vx *= 0.62;
-            b.vy *= 0.62;
-            if (Math.abs(b.vx) < 0.02) b.vx = 0;
-            if (Math.abs(b.vy) < 0.02) b.vy = 0;
-          } else {
-            const speed = Math.hypot(b.vx, b.vy);
-            if (speed > 0.62) {
-              // Smooth silky deceleration after Scatter burst or pointer toss
-              b.vx *= Math.pow(0.955, dt);
-              b.vy *= Math.pow(0.955, dt);
-            } else {
-              b.vx += Math.cos(now * b.freq + b.phase) * 0.0046 * dt;
-              b.vy += Math.sin(now * b.freq * 1.19 + b.phase) * 0.0046 * dt;
-
-              const postSpeed = Math.hypot(b.vx, b.vy);
-              if (postSpeed > 0.54) {
-                b.vx = (b.vx / postSpeed) * 0.54;
-                b.vy = (b.vy / postSpeed) * 0.54;
-              } else if (postSpeed < 0.16) {
-                const angle = postSpeed > 0.01 ? Math.atan2(b.vy, b.vx) : b.phase;
-                const nudge = Math.min(0.02 * dt, 0.22 - postSpeed);
-                b.vx += Math.cos(angle) * nudge;
-                b.vy += Math.sin(angle) * nudge;
-              }
-            }
-
-            b.x += b.vx * dt;
-            b.y += b.vy * dt;
-
-            if (b.x <= minX) {
-              b.x = minX;
-              b.vx = Math.abs(b.vx) * 0.88 + 0.08;
-            } else if (b.x >= maxX) {
-              b.x = maxX;
-              b.vx = -(Math.abs(b.vx) * 0.88 + 0.08);
-            }
-
-            if (b.y <= minY) {
-              b.y = minY;
-              b.vy = Math.abs(b.vy) * 0.88 + 0.08;
-            } else if (b.y >= maxY) {
-              b.y = maxY;
-              b.vy = -(Math.abs(b.vy) * 0.88 + 0.08);
-            }
-          }
-
           const node = podAnchorRefs.current[b.id];
           if (node) {
             node.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
@@ -483,10 +646,10 @@ export const AdditionalProjectsConstellation: React.FC<
         for (let j = i + 1; j < bodies.length; j++) {
           const a = bodies[i];
           const b = bodies[j];
-          const ax = a.x + POD_WIDTH * 0.5;
-          const ay = a.y + POD_HEIGHT * 0.5;
-          const bx = b.x + POD_WIDTH * 0.5;
-          const by = b.y + POD_HEIGHT * 0.5;
+          const ax = a.x + a.w * 0.5;
+          const ay = a.y + a.h * 0.5;
+          const bx = b.x + b.w * 0.5;
+          const by = b.y + b.h * 0.5;
           const dist = Math.hypot(ax - bx, ay - by);
           if (dist < NEIGHBOR_DIST) {
             const highlight =
@@ -604,19 +767,14 @@ export const AdditionalProjectsConstellation: React.FC<
     if (!stageEl || !body) return;
 
     const rect = stageEl.getBoundingClientRect();
+    const now = performance.now();
     dragStateRef.current = {
       id: projNumber,
-      stageLeft: rect.left,
-      stageTop: rect.top,
       grabOffsetX: e.clientX - rect.left - body.x,
       grabOffsetY: e.clientY - rect.top - body.y,
       startClientX: e.clientX,
       startClientY: e.clientY,
-      lastClientX: e.clientX,
-      lastClientY: e.clientY,
-      lastTime: performance.now(),
-      vx: 0,
-      vy: 0,
+      samples: [{ x: e.clientX, y: e.clientY, t: now }],
       moved: false,
     };
     draggedNumberRef.current = projNumber;
@@ -640,15 +798,16 @@ export const AdditionalProjectsConstellation: React.FC<
     }
     const stageEl = stageRef.current;
     const cx = (stageEl?.clientWidth ?? 1100) * 0.5;
-    const cy = (stageEl?.clientHeight ?? 760) * 0.48;
+    const cy = (stageEl?.clientHeight ?? 760) * 0.5;
 
     bodiesRef.current.forEach((b, idx) => {
-      const dx = b.x + POD_WIDTH * 0.5 - cx;
-      const dy = b.y + POD_HEIGHT * 0.5 - cy;
-      const radialAngle = Math.atan2(dy, dx) + ((idx % 3) - 1) * 0.55;
-      const burstSpeed = 3.2 + (idx % 4) * 0.55;
-      b.vx = Math.cos(radialAngle) * burstSpeed;
-      b.vy = Math.sin(radialAngle) * burstSpeed;
+      const dx = b.x + b.w * 0.5 - cx;
+      const dy = b.y + b.h * 0.5 - cy;
+      const baseAngle = Math.hypot(dx, dy) > 8 ? Math.atan2(dy, dx) : (idx * 2.39996);
+      const scatterAngle = baseAngle + ((idx % 3) - 1) * 0.42;
+      const burstSpeed = 4.6 + (idx % 4) * 0.7;
+      b.vx = Math.cos(scatterAngle) * burstSpeed;
+      b.vy = Math.sin(scatterAngle) * burstSpeed;
     });
     kickLoopRef.current?.();
   };
@@ -784,32 +943,35 @@ export const AdditionalProjectsConstellation: React.FC<
           );
         })}
 
-        {/* Floating Bottom Scatter & Drift-Pause HUD Dock */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center px-4">
-          <div className="constellation-hud-dock pointer-events-auto">
-            <button
-              type="button"
-              aria-pressed={isPaused}
-              onClick={handleTogglePause}
-              className="constellation-hud-btn"
-            >
-              <span aria-hidden="true">{isPaused ? '▶' : '⏸'}</span>
-              <span>{isPaused ? 'Resume Drift' : 'Pause Drift'}</span>
-            </button>
+      </div>
 
-            <button
-              type="button"
-              onClick={handleScatterPods}
-              className="constellation-hud-btn"
-            >
-              <span aria-hidden="true">✦</span>
-              <span>Scatter Pods</span>
-            </button>
+      {/* Centered External Control Bar Directly Below the Aurora Box (Light/Dark Adaptive) */}
+      <div className="mt-4 hidden justify-center px-2 md:flex">
+        <div className="constellation-hud-dock">
+          <button
+            type="button"
+            aria-pressed={isPaused}
+            onClick={handleTogglePause}
+            className="constellation-hud-btn"
+          >
+            <span aria-hidden="true">{isPaused ? '▶' : '⏸'}</span>
+            <span>{isPaused ? 'Resume Drift' : 'Pause Drift'}</span>
+          </button>
 
-            <span className="hidden px-2 font-ui text-[13px] font-medium text-slate-200 lg:inline">
-              Drag to toss · Hover to focus · Click for full dossier
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={handleScatterPods}
+            className="constellation-hud-btn"
+          >
+            <span aria-hidden="true">✦</span>
+            <span>Scatter Pods</span>
+          </button>
+
+          <span aria-hidden="true" className="constellation-hud-divider hidden lg:inline-block" />
+
+          <span className="constellation-hud-hint hidden lg:inline">
+            Drag to toss · Hover to focus · Click for full dossier
+          </span>
         </div>
       </div>
 

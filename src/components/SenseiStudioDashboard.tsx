@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BotConfig } from '../types/profile';
 import type { SoundLevel } from '../utils/chiptuneAudio';
 
@@ -173,6 +173,42 @@ function getWindowDimensions(expanded: boolean): { width: number; height: number
       };
 }
 
+interface ViewportBounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+function getHeaderClearance(): number {
+  if (typeof document === 'undefined') return 72;
+  const header = document.querySelector('header');
+  if (!header) return 72;
+  const rect = header.getBoundingClientRect();
+  if (rect.height <= 0) return 72;
+  return Math.min(96, Math.max(56, Math.ceil(rect.bottom + 8)));
+}
+
+function getViewportBounds(width: number, height: number): ViewportBounds {
+  if (typeof window === 'undefined') {
+    return { minX: 12, maxX: 640, minY: 72, maxY: 480 };
+  }
+  const vw = window.visualViewport?.width ?? window.innerWidth;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const pad = vw < 640 ? 10 : 12;
+  const topPad = getHeaderClearance();
+  const maxX = Math.max(pad, vw - width - pad);
+  const maxY = Math.max(topPad, vh - height - pad);
+  return { minX: pad, maxX, minY: topPad, maxY };
+}
+
+function clampWithBounds(x: number, y: number, bounds: ViewportBounds): { x: number; y: number } {
+  return {
+    x: Math.min(Math.max(bounds.minX, x), bounds.maxX),
+    y: Math.min(Math.max(bounds.minY, y), bounds.maxY),
+  };
+}
+
 function clampWindowPos(
   x: number,
   y: number,
@@ -180,26 +216,76 @@ function clampWindowPos(
   height: number
 ): { x: number; y: number } {
   if (typeof window === 'undefined') return { x: 24, y: 24 };
-  const pad = 10;
-  const maxX = Math.max(pad, window.innerWidth - width - pad);
-  const maxY = Math.max(72, window.innerHeight - height - pad);
+  const bounds = getViewportBounds(width, height);
+  const clamped = clampWithBounds(x, y, bounds);
   return {
-    x: Math.round(Math.min(Math.max(pad, x), maxX)),
-    y: Math.round(Math.min(Math.max(72, y), maxY)),
+    x: Math.round(clamped.x),
+    y: Math.round(clamped.y),
   };
 }
 
 function getDefaultWindowPos(width: number, height: number): { x: number; y: number } {
   if (typeof window === 'undefined') return { x: 24, y: 80 };
-  const isMobile = window.innerWidth < 640;
+  const vw = window.visualViewport?.width ?? window.innerWidth;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const isMobile = vw < 640;
   const rightGap = isMobile ? 10 : 24;
   const bottomGap = isMobile ? 68 : 24;
-  return clampWindowPos(
-    window.innerWidth - width - rightGap,
-    window.innerHeight - height - bottomGap,
-    width,
-    height
-  );
+  return clampWindowPos(vw - width - rightGap, vh - height - bottomGap, width, height);
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+const DRAG_FOLLOW_RATE = 34; // exponential follow responsiveness while holding pointer
+const MOMENTUM_DAMPING_RATE = 7.6; // smooth deceleration rate on release
+const SPRING_SETTLE_RATE = 18; // spring rate for resize / snap-back / expand animations
+const MAX_VELOCITY = 2200; // px/s safety clamp
+const MIN_FLING_SPEED = 90; // px/s minimum release speed to trigger glide
+const EDGE_RESTITUTION = 0.24; // subtle damped bounce against viewport walls
+const SETTLE_SPEED = 10; // px/s stop threshold
+const SETTLE_DIST = 0.35; // px stop threshold
+
+interface PointerSample {
+  x: number;
+  y: number;
+  t: number;
+}
+
+function recordPointerSample(
+  samples: PointerSample[],
+  clientX: number,
+  clientY: number,
+  now: number
+): void {
+  samples.push({ x: clientX, y: clientY, t: now });
+  while (samples.length > 1 && now - samples[0].t > 85) {
+    samples.shift();
+  }
+}
+
+function computeReleaseVelocity(
+  samples: PointerSample[],
+  now: number
+): { vx: number; vy: number } {
+  while (samples.length > 1 && now - samples[0].t > 95) {
+    samples.shift();
+  }
+  if (samples.length < 2) return { vx: 0, vy: 0 };
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  if (now - last.t > 65) return { vx: 0, vy: 0 };
+  const dt = (last.t - first.t) / 1000;
+  if (dt < 0.008) return { vx: 0, vy: 0 };
+
+  const rawVx = (last.x - first.x) / dt;
+  const rawVy = (last.y - first.y) / dt;
+  const mag = Math.hypot(rawVx, rawVy);
+  if (mag <= MAX_VELOCITY) return { vx: rawVx, vy: rawVy };
+  const scale = MAX_VELOCITY / mag;
+  return { vx: rawVx * scale, vy: rawVy * scale };
 }
 
 function readWindowPrefs(): WindowPrefs {
@@ -271,61 +357,280 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
   const [dims, setDims] = useState<{ width: number; height: number }>(() =>
     getWindowDimensions(initialPrefs.expanded)
   );
-  const [winPos, setWinPos] = useState<{ x: number; y: number }>(() => {
+  const initialPos = useMemo(() => {
     const size = getWindowDimensions(initialPrefs.expanded);
     if (initialPrefs.x !== null && initialPrefs.y !== null) {
       return clampWindowPos(initialPrefs.x, initialPrefs.y, size.width, size.height);
     }
     return getDefaultWindowPos(size.width, size.height);
-  });
+  }, [initialPrefs.expanded, initialPrefs.x, initialPrefs.y]);
 
+  const windowRef = useRef<HTMLElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const boopTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
-  const winPosRef = useRef(winPos);
-  winPosRef.current = winPos;
+  const rafRef = useRef<number | null>(null);
   const dimsRef = useRef(dims);
   dimsRef.current = dims;
   const expandedRef = useRef(expanded);
   expandedRef.current = expanded;
 
+  const physRef = useRef<{
+    mode: 'idle' | 'drag' | 'glide' | 'spring';
+    x: number;
+    y: number;
+    targetX: number;
+    targetY: number;
+    vx: number;
+    vy: number;
+    lastTime: number;
+    bounds: ViewportBounds;
+    persistOnSettle: boolean;
+  }>({
+    mode: 'idle',
+    x: initialPos.x,
+    y: initialPos.y,
+    targetX: initialPos.x,
+    targetY: initialPos.y,
+    vx: 0,
+    vy: 0,
+    lastTime: 0,
+    bounds: getViewportBounds(dims.width, dims.height),
+    persistOnSettle: false,
+  });
+
   const dragRef = useRef<{
     active: boolean;
     pointerId: number;
+    captureEl: HTMLDivElement | null;
     startX: number;
     startY: number;
     origX: number;
     origY: number;
+    samples: PointerSample[];
   }>({
     active: false,
     pointerId: -1,
+    captureEl: null,
     startX: 0,
     startY: 0,
     origX: 0,
     origY: 0,
+    samples: [],
   });
 
-  // Cleanup timers on unmount
+  const applyTransform = useCallback((x: number, y: number, active: boolean) => {
+    const el = windowRef.current;
+    if (!el) return;
+    el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    el.style.willChange = active ? 'transform' : 'auto';
+  }, []);
+
+  const stopPhysicsLoop = useCallback(() => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  }, []);
+
+  const stepPhysics = useCallback(
+    (now: number) => {
+      const p = physRef.current;
+      const rawDt = p.lastTime > 0 ? (now - p.lastTime) / 1000 : 1 / 60;
+      const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+      p.lastTime = now;
+
+      const bounds = p.bounds;
+
+      if (p.mode === 'drag') {
+        const clampedTarget = clampWithBounds(p.targetX, p.targetY, bounds);
+        const alpha = 1 - Math.exp(-DRAG_FOLLOW_RATE * dt);
+        const nextX = p.x + (clampedTarget.x - p.x) * alpha;
+        const nextY = p.y + (clampedTarget.y - p.y) * alpha;
+        const clamped = clampWithBounds(nextX, nextY, bounds);
+        p.x = clamped.x;
+        p.y = clamped.y;
+        applyTransform(p.x, p.y, true);
+        rafRef.current = window.requestAnimationFrame(stepPhysics);
+        return;
+      }
+
+      if (p.mode === 'glide') {
+        const damp = Math.exp(-MOMENTUM_DAMPING_RATE * dt);
+        p.vx *= damp;
+        p.vy *= damp;
+
+        let nextX = p.x + p.vx * dt;
+        let nextY = p.y + p.vy * dt;
+
+        // Soft damped bounce at viewport boundary clamps
+        if (nextX < bounds.minX) {
+          nextX = bounds.minX;
+          p.vx = Math.abs(p.vx) > 140 ? -p.vx * EDGE_RESTITUTION : 0;
+        } else if (nextX > bounds.maxX) {
+          nextX = bounds.maxX;
+          p.vx = Math.abs(p.vx) > 140 ? -p.vx * EDGE_RESTITUTION : 0;
+        }
+
+        if (nextY < bounds.minY) {
+          nextY = bounds.minY;
+          p.vy = Math.abs(p.vy) > 140 ? -p.vy * EDGE_RESTITUTION : 0;
+        } else if (nextY > bounds.maxY) {
+          nextY = bounds.maxY;
+          p.vy = Math.abs(p.vy) > 140 ? -p.vy * EDGE_RESTITUTION : 0;
+        }
+
+        p.x = nextX;
+        p.y = nextY;
+
+        const speed = Math.hypot(p.vx, p.vy);
+        if (speed < SETTLE_SPEED) {
+          const settled = clampWithBounds(Math.round(p.x), Math.round(p.y), bounds);
+          p.x = settled.x;
+          p.y = settled.y;
+          p.vx = 0;
+          p.vy = 0;
+          p.mode = 'idle';
+          rafRef.current = null;
+          applyTransform(settled.x, settled.y, false);
+          if (p.persistOnSettle) {
+            p.persistOnSettle = false;
+            saveWindowPrefs({
+              x: settled.x,
+              y: settled.y,
+              expanded: expandedRef.current,
+            });
+          }
+          return;
+        }
+
+        applyTransform(p.x, p.y, true);
+        rafRef.current = window.requestAnimationFrame(stepPhysics);
+        return;
+      }
+
+      if (p.mode === 'spring') {
+        const target = clampWithBounds(p.targetX, p.targetY, bounds);
+        const alpha = 1 - Math.exp(-SPRING_SETTLE_RATE * dt);
+        const dx = target.x - p.x;
+        const dy = target.y - p.y;
+        const nextX = p.x + dx * alpha;
+        const nextY = p.y + dy * alpha;
+        const clamped = clampWithBounds(nextX, nextY, bounds);
+        p.x = clamped.x;
+        p.y = clamped.y;
+
+        if (Math.hypot(target.x - p.x, target.y - p.y) < SETTLE_DIST) {
+          const settled = clampWithBounds(Math.round(target.x), Math.round(target.y), bounds);
+          p.x = settled.x;
+          p.y = settled.y;
+          p.vx = 0;
+          p.vy = 0;
+          p.mode = 'idle';
+          rafRef.current = null;
+          applyTransform(settled.x, settled.y, false);
+          if (p.persistOnSettle) {
+            p.persistOnSettle = false;
+            saveWindowPrefs({
+              x: settled.x,
+              y: settled.y,
+              expanded: expandedRef.current,
+            });
+          }
+          return;
+        }
+
+        applyTransform(p.x, p.y, true);
+        rafRef.current = window.requestAnimationFrame(stepPhysics);
+        return;
+      }
+
+      rafRef.current = null;
+    },
+    [applyTransform]
+  );
+
+  const ensurePhysicsLoop = useCallback(() => {
+    if (rafRef.current === null) {
+      physRef.current.lastTime = performance.now();
+      rafRef.current = window.requestAnimationFrame(stepPhysics);
+    }
+  }, [stepPhysics]);
+
+  const moveToTarget = useCallback(
+    (x: number, y: number, width: number, height: number, persist: boolean) => {
+      const bounds = getViewportBounds(width, height);
+      const clamped = clampWithBounds(Math.round(x), Math.round(y), bounds);
+      const p = physRef.current;
+      p.bounds = bounds;
+      p.targetX = clamped.x;
+      p.targetY = clamped.y;
+      p.vx = 0;
+      p.vy = 0;
+      p.persistOnSettle = persist;
+
+      if (prefersReducedMotion()) {
+        stopPhysicsLoop();
+        p.mode = 'idle';
+        p.x = clamped.x;
+        p.y = clamped.y;
+        applyTransform(clamped.x, clamped.y, false);
+        if (persist) {
+          saveWindowPrefs({ x: clamped.x, y: clamped.y, expanded: expandedRef.current });
+        }
+        return;
+      }
+
+      p.mode = 'spring';
+      ensurePhysicsLoop();
+    },
+    [applyTransform, ensurePhysicsLoop, stopPhysicsLoop]
+  );
+
+  // Set initial DOM transform before first paint so React never fights rAF physics
+  useLayoutEffect(() => {
+    applyTransform(physRef.current.x, physRef.current.y, false);
+  }, [applyTransform]);
+
+  // Cleanup timers and animation frame on unmount
   useEffect(() => {
     return () => {
+      stopPhysicsLoop();
       if (boopTimerRef.current) window.clearTimeout(boopTimerRef.current);
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
-  }, []);
+  }, [stopPhysicsLoop]);
 
   // Re-clamp window dimensions & position smoothly on viewport resize
   useEffect(() => {
     const handleResize = () => {
       const nextDims = getWindowDimensions(expandedRef.current);
+      dimsRef.current = nextDims;
       setDims(nextDims);
-      setWinPos((prev) => clampWindowPos(prev.x, prev.y, nextDims.width, nextDims.height));
+      const bounds = getViewportBounds(nextDims.width, nextDims.height);
+      const p = physRef.current;
+      p.bounds = bounds;
+      const clamped = clampWithBounds(p.x, p.y, bounds);
+      if (p.mode === 'drag') {
+        p.targetX = Math.min(Math.max(bounds.minX, p.targetX), bounds.maxX);
+        p.targetY = Math.min(Math.max(bounds.minY, p.targetY), bounds.maxY);
+        p.x = clamped.x;
+        p.y = clamped.y;
+        applyTransform(clamped.x, clamped.y, true);
+        return;
+      }
+      moveToTarget(clamped.x, clamped.y, nextDims.width, nextDims.height, false);
     };
     window.addEventListener('resize', handleResize, { passive: true });
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+    window.visualViewport?.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
+    };
+  }, [applyTransform, moveToTarget]);
 
   // Keep chat scrolled to newest reply
   useEffect(() => {
@@ -351,31 +656,29 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
   }, []);
 
   const handleToggleExpand = useCallback(() => {
-    setExpanded((prev) => {
-      const next = !prev;
-      const nextDims = getWindowDimensions(next);
-      // Anchor expansion from bottom-right edge so it feels natural
-      const rightEdge = winPosRef.current.x + dimsRef.current.width;
-      const bottomEdge = winPosRef.current.y + dimsRef.current.height;
-      const clamped = clampWindowPos(
-        rightEdge - nextDims.width,
-        bottomEdge - nextDims.height,
-        nextDims.width,
-        nextDims.height
-      );
-      setDims(nextDims);
-      setWinPos(clamped);
-      saveWindowPrefs({ x: clamped.x, y: clamped.y, expanded: next });
-      return next;
-    });
-  }, []);
+    const next = !expandedRef.current;
+    const nextDims = getWindowDimensions(next);
+    // Anchor expansion from bottom-right edge so it feels natural
+    const rightEdge = physRef.current.x + dimsRef.current.width;
+    const bottomEdge = physRef.current.y + dimsRef.current.height;
+    expandedRef.current = next;
+    dimsRef.current = nextDims;
+    setExpanded(next);
+    setDims(nextDims);
+    moveToTarget(
+      rightEdge - nextDims.width,
+      bottomEdge - nextDims.height,
+      nextDims.width,
+      nextDims.height,
+      true
+    );
+  }, [moveToTarget]);
 
   const handleResetPosition = useCallback(() => {
     const nextPos = getDefaultWindowPos(dimsRef.current.width, dimsRef.current.height);
-    setWinPos(nextPos);
-    saveWindowPrefs({ x: nextPos.x, y: nextPos.y, expanded: expandedRef.current });
+    moveToTarget(nextPos.x, nextPos.y, dimsRef.current.width, dimsRef.current.height, true);
     showToast('Position reset');
-  }, [showToast]);
+  }, [moveToTarget, showToast]);
 
   const handleResetConversation = useCallback(() => {
     onResetChat();
@@ -388,15 +691,36 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
     // Do not hijack clicks on interactive header controls
     if ((e.target as HTMLElement).closest('button, input, a')) return;
     e.preventDefault();
+
+    const now = performance.now();
+    const bounds = getViewportBounds(dimsRef.current.width, dimsRef.current.height);
+    const live = clampWithBounds(physRef.current.x, physRef.current.y, bounds);
+
     dragRef.current = {
       active: true,
       pointerId: e.pointerId,
+      captureEl: e.currentTarget,
       startX: e.clientX,
       startY: e.clientY,
-      origX: winPosRef.current.x,
-      origY: winPosRef.current.y,
+      origX: live.x,
+      origY: live.y,
+      samples: [{ x: e.clientX, y: e.clientY, t: now }],
     };
+
+    const p = physRef.current;
+    p.bounds = bounds;
+    p.mode = 'drag';
+    p.x = live.x;
+    p.y = live.y;
+    p.targetX = live.x;
+    p.targetY = live.y;
+    p.vx = 0;
+    p.vy = 0;
+    p.persistOnSettle = false;
+
     setIsDragging(true);
+    ensurePhysicsLoop();
+
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -407,82 +731,108 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
   useEffect(() => {
     if (!isDragging) return;
 
-    const onWindowMove = (e: PointerEvent) => {
+    const finishDrag = (e?: PointerEvent) => {
       const dr = dragRef.current;
-      if (!dr.active || dr.pointerId !== e.pointerId) return;
-      const dx = e.clientX - dr.startX;
-      const dy = e.clientY - dr.startY;
-      const clamped = clampWindowPos(
-        dr.origX + dx,
-        dr.origY + dy,
-        dimsRef.current.width,
-        dimsRef.current.height
-      );
-      setWinPos(clamped);
-    };
+      if (!dr.active) return;
+      if (e && dr.pointerId !== e.pointerId) return;
 
-    const onWindowUp = (e: PointerEvent) => {
-      const dr = dragRef.current;
-      if (!dr.active || dr.pointerId !== e.pointerId) return;
+      const captureEl = dr.captureEl;
+      const pointerId = dr.pointerId;
       dr.active = false;
+      dr.captureEl = null;
+
+      if (captureEl) {
+        try {
+          if (captureEl.hasPointerCapture(pointerId)) {
+            captureEl.releasePointerCapture(pointerId);
+          }
+        } catch {
+          // Ignore release errors
+        }
+      }
+
+      const now = performance.now();
+      const bounds = getViewportBounds(dimsRef.current.width, dimsRef.current.height);
+      const p = physRef.current;
+      p.bounds = bounds;
+
+      const { vx, vy } = e && e.type !== 'pointercancel'
+        ? computeReleaseVelocity(dr.samples, now)
+        : { vx: 0, vy: 0 };
+      dr.samples.length = 0;
+
       setIsDragging(false);
+
+      const speed = Math.hypot(vx, vy);
+      if (!prefersReducedMotion() && speed >= MIN_FLING_SPEED) {
+        p.mode = 'glide';
+        p.vx = vx;
+        p.vy = vy;
+        p.persistOnSettle = true;
+        ensurePhysicsLoop();
+        return;
+      }
+
+      // Smoothly damp any remaining sub-pixel follow lag into final clamped rest position
+      const clampedTarget = clampWithBounds(Math.round(p.targetX), Math.round(p.targetY), bounds);
+      if (
+        !prefersReducedMotion() &&
+        Math.hypot(clampedTarget.x - p.x, clampedTarget.y - p.y) >= SETTLE_DIST
+      ) {
+        p.mode = 'spring';
+        p.targetX = clampedTarget.x;
+        p.targetY = clampedTarget.y;
+        p.vx = 0;
+        p.vy = 0;
+        p.persistOnSettle = true;
+        ensurePhysicsLoop();
+        return;
+      }
+
+      stopPhysicsLoop();
+      p.mode = 'idle';
+      p.x = clampedTarget.x;
+      p.y = clampedTarget.y;
+      p.vx = 0;
+      p.vy = 0;
+      p.persistOnSettle = false;
+      applyTransform(clampedTarget.x, clampedTarget.y, false);
       saveWindowPrefs({
-        x: winPosRef.current.x,
-        y: winPosRef.current.y,
+        x: clampedTarget.x,
+        y: clampedTarget.y,
         expanded: expandedRef.current,
       });
     };
 
-    const onWindowBlur = () => {
-      dragRef.current.active = false;
-      setIsDragging(false);
+    const onWindowMove = (e: PointerEvent) => {
+      const dr = dragRef.current;
+      if (!dr.active || dr.pointerId !== e.pointerId) return;
+      const now = performance.now();
+      recordPointerSample(dr.samples, e.clientX, e.clientY, now);
+
+      const p = physRef.current;
+      const nextX = dr.origX + (e.clientX - dr.startX);
+      const nextY = dr.origY + (e.clientY - dr.startY);
+      const clamped = clampWithBounds(nextX, nextY, p.bounds);
+      p.targetX = clamped.x;
+      p.targetY = clamped.y;
+      ensurePhysicsLoop();
     };
 
+    const onWindowBlur = () => finishDrag();
+
     window.addEventListener('pointermove', onWindowMove, { passive: true });
-    window.addEventListener('pointerup', onWindowUp);
-    window.addEventListener('pointercancel', onWindowUp);
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
     window.addEventListener('blur', onWindowBlur);
 
     return () => {
       window.removeEventListener('pointermove', onWindowMove);
-      window.removeEventListener('pointerup', onWindowUp);
-      window.removeEventListener('pointercancel', onWindowUp);
+      window.removeEventListener('pointerup', finishDrag);
+      window.removeEventListener('pointercancel', finishDrag);
       window.removeEventListener('blur', onWindowBlur);
     };
-  }, [isDragging]);
-
-  const handleHeaderPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const dr = dragRef.current;
-    if (!dr.active || dr.pointerId !== e.pointerId) return;
-    const dx = e.clientX - dr.startX;
-    const dy = e.clientY - dr.startY;
-    const clamped = clampWindowPos(
-      dr.origX + dx,
-      dr.origY + dy,
-      dimsRef.current.width,
-      dimsRef.current.height
-    );
-    setWinPos(clamped);
-  };
-
-  const handleHeaderPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    const dr = dragRef.current;
-    if (!dr.active || dr.pointerId !== e.pointerId) return;
-    dr.active = false;
-    setIsDragging(false);
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      // Ignore release errors
-    }
-    saveWindowPrefs({
-      x: winPosRef.current.x,
-      y: winPosRef.current.y,
-      expanded: expandedRef.current,
-    });
-  };
+  }, [applyTransform, ensurePhysicsLoop, isDragging, stopPhysicsLoop]);
 
   const handleHeaderDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button, input, a')) return;
@@ -543,6 +893,7 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
 
   return (
     <aside
+      ref={windowRef}
       role="dialog"
       aria-label={`${config.name} studio dashboard`}
       data-dragging={isDragging ? 'true' : 'false'}
@@ -550,8 +901,6 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
       style={{
         width: `${dims.width}px`,
         height: `${dims.height}px`,
-        transform: `translate3d(${winPos.x}px, ${winPos.y}px, 0)`,
-        willChange: isDragging ? 'transform' : 'auto',
       }}
     >
       <div className="sensei-studio-deck-inner flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -561,9 +910,6 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
       {/* Draggable Obsidian Header Bar */}
       <div
         onPointerDown={handleHeaderPointerDown}
-        onPointerMove={handleHeaderPointerMove}
-        onPointerUp={handleHeaderPointerUp}
-        onPointerCancel={handleHeaderPointerUp}
         onDoubleClick={handleHeaderDoubleClick}
         title="Drag to move · Double-click to resize"
         className={`sensei-studio-header flex shrink-0 touch-none items-center justify-between gap-2 px-3.5 py-2.5 select-none ${
