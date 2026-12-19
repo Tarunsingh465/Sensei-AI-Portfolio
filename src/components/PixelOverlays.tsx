@@ -427,8 +427,30 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       ctx.clearRect(0, 0, w, h);
 
       // 1. Evenly Spread All-Pages Falling Pixel Sakura Petals, Flowers, Leaves & Snow
+      // Hide pixel petals strictly inside the NASA solar-system band so deep space stays crystal clear
       const total = petals.length;
       if (total > 0) {
+        const spaceBandEls = document.querySelectorAll('[data-nasa-space-band="true"]');
+        const visibleBands: DOMRect[] = [];
+        for (let b = 0; b < spaceBandEls.length; b++) {
+          const r = (spaceBandEls[b] as HTMLElement).getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < h) {
+            visibleBands.push(r);
+          }
+        }
+        const hasVisibleBand = visibleBands.length > 0;
+
+        if (hasVisibleBand) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, h);
+          for (let b = 0; b < visibleBands.length; b++) {
+            const br = visibleBands[b];
+            ctx.rect(br.left, br.top, br.width, br.height);
+          }
+          ctx.clip('evenodd');
+        }
+
         for (let i = 0; i < total; i++) {
           const p = petals[i];
           p.x += p.vx * dt;
@@ -441,6 +463,10 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
             petals[i] = createStratifiedPixelPetal(p.stratum, total, w, h, false);
           }
           drawPixelSakuraSprite(ctx, petals[i], now);
+        }
+
+        if (hasVisibleBand) {
+          ctx.restore();
         }
       }
 

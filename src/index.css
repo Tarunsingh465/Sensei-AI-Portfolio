@@ -5106,141 +5106,131 @@ html.motion-on .shrine-chat-bubble-alt {
 }
 
 /* =====================================================================
-   SECTION 05 — KINETIC ORBITAL LAB & BUILT-IN LIVE INSPECTOR PANEL
+   SECTION 05 — FULL-WIDTH DEEP-OBSIDIAN SOLAR SYSTEM & COMPACT OBSERVATORY
    Runs continuously even when FX: OFF (only respects Pause / reduced motion)
    ===================================================================== */
 
 .research-orbital-stage {
   position: relative;
   width: 100%;
-  height: 446px;
+  height: calc(100vh - 148px);
+  min-height: 620px;
   overflow: hidden;
-  border-radius: 26px;
-  border: 1.75px solid rgba(245, 199, 107, 0.34);
-  background:
-    radial-gradient(ellipse 68% 58% at 50% 50%, rgba(167, 139, 250, 0.16) 0%, transparent 66%),
-    radial-gradient(ellipse 52% 48% at 14% 20%, rgba(255, 138, 210, 0.18) 0%, transparent 64%),
-    radial-gradient(ellipse 52% 48% at 88% 82%, rgba(56, 189, 248, 0.16) 0%, transparent 64%),
-    linear-gradient(155deg, #120E28 0%, #1B1239 48%, #0E1730 100%);
+  border-top: 1px solid rgba(245, 199, 107, 0.32);
+  border-bottom: 1px solid rgba(245, 199, 107, 0.32);
+  background: #04050B;
   box-shadow:
-    0 24px 60px rgba(6, 6, 22, 0.40),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    inset 0 28px 64px rgba(0, 0, 0, 0.72),
+    inset 0 -28px 64px rgba(0, 0, 0, 0.72);
 }
 
 @media (min-width: 1024px) {
   .research-orbital-stage {
-    height: 472px;
+    height: calc(100vh - 148px);
+    min-height: 660px;
   }
 }
 
-.research-orbital-aura {
+/* Subtle nebula wash & twinkle for calm Observatory / mobile starfield */
+.celestial-nebula-a {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 420px;
-  height: 300px;
-  transform: translate(-50%, -50%);
-  border-radius: 9999px;
-  pointer-events: none;
-  background: radial-gradient(circle, var(--orbit-accent, #FF8AD2) 0%, transparent 68%);
-  opacity: 0.22;
-  filter: blur(44px);
-  transition: background 360ms ease;
+  inset: -12%;
+  transform: rotate(-12deg);
+  filter: blur(36px);
+  opacity: 0.78;
 }
 
-.research-orbital-star {
-  animation: orbitalStarTwinkle 3.8s ease-in-out infinite;
+.celestial-star-twinkle {
+  animation: celestialStarTwinkle 3.6s ease-in-out infinite;
 }
 
-.research-orbital-core {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 14;
-  display: flex;
-  width: 158px;
-  height: 158px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  transform: translate(-50%, -50%);
-  border-radius: 9999px;
-  border: 1.5px solid color-mix(in srgb, var(--orbit-accent, #FF8AD2) 65%, white 18%);
-  background: radial-gradient(circle at 38% 30%, rgba(44, 28, 76, 0.96) 0%, rgba(16, 11, 34, 0.98) 72%);
-  box-shadow:
-    0 0 42px -6px var(--orbit-accent, #FF8AD2),
-    0 18px 42px rgba(4, 4, 18, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  pointer-events: none;
-  text-align: center;
-  padding: 12px;
-  transition: border-color 280ms ease, box-shadow 280ms ease;
+.celestial-sparkle-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: celestialSparkleTwinkle 4.2s ease-in-out infinite;
 }
 
-.research-orbital-core-ring {
-  position: absolute;
-  inset: -11px;
-  border-radius: 9999px;
-  border: 1px dashed rgba(245, 199, 107, 0.45);
-  animation: orbitalRingSpin 26s linear infinite;
+/* Planetary surface spin, moon orbit & shield ring */
+.celestial-surface-spin {
+  animation: celestialSurfaceSpin 24s linear infinite;
 }
 
-.research-orbital-node {
+.celestial-moon-orbit {
+  animation: orbitalRingSpin 8.5s linear infinite;
+}
+
+.celestial-shield-ring {
+  animation: orbitalRingSpin 18s linear infinite reverse;
+}
+
+/* Orbiting Transparent Hit Targets + Crisp Enlarged Always-Visible Planet Labels */
+.research-planet-node {
   position: absolute;
   top: 0;
   left: 0;
   display: inline-flex;
-  max-width: 186px;
   align-items: center;
-  gap: 7px;
-  padding: 8px 13px;
-  border-radius: 14px;
-  border: 1.5px solid color-mix(in srgb, var(--node-accent, #FF8AD2) 52%, rgba(255, 255, 255, 0.16));
-  background: linear-gradient(155deg, rgba(28, 19, 52, 0.94) 0%, rgba(15, 12, 34, 0.94) 100%);
-  box-shadow:
-    0 10px 24px rgba(2, 4, 18, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
   cursor: pointer;
-  white-space: nowrap;
   will-change: transform, opacity;
-  transition:
-    border-color 180ms ease,
-    background 180ms ease,
-    box-shadow 200ms ease;
 }
 
-.research-orbital-node:hover,
-.research-orbital-node[data-hovered='true'] {
-  border-color: var(--node-accent, #FF8AD2);
-  background: linear-gradient(155deg, rgba(46, 30, 82, 0.98) 0%, rgba(24, 18, 52, 0.98) 100%);
-  box-shadow:
-    0 0 26px -2px var(--node-accent, #FF8AD2),
-    0 14px 32px rgba(2, 4, 18, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+.research-planet-node:focus-visible .research-planet-label {
+  color: #FFFDF8;
+  text-shadow:
+    0 0 12px var(--node-accent, #F5C76B),
+    0 2px 6px rgba(0, 0, 0, 1);
 }
 
-.research-orbital-node[data-selected='true'] {
-  border-color: #F5C76B;
-  box-shadow:
-    0 0 24px -2px var(--node-accent, #FF8AD2),
-    0 0 0 1px rgba(245, 199, 107, 0.65),
-    0 14px 30px rgba(2, 4, 18, 0.62);
+.research-planet-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.012em;
+  color: rgba(241, 245, 249, 0.9);
+  text-shadow:
+    0 2px 6px rgba(2, 3, 8, 1),
+    0 0 12px rgba(2, 3, 8, 0.96),
+    0 0 2px rgba(0, 0, 0, 0.98);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+  transition: color 180ms ease, text-shadow 180ms ease;
 }
 
+.research-planet-node:hover .research-planet-label,
+.research-planet-node[data-hovered='true'] .research-planet-label {
+  color: #FFFFFF;
+  text-shadow:
+    0 0 14px var(--node-accent, #F5C76B),
+    0 2px 8px rgba(0, 0, 0, 1);
+}
+
+/* Minimalist Orbit HUD Controls */
 .research-orbital-ctrl {
   display: inline-flex;
   min-height: 36px;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 14px;
+  gap: 7px;
+  padding: 0 16px;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(15, 12, 34, 0.84);
+  border: 1px solid rgba(245, 199, 107, 0.4);
+  background: rgba(6, 8, 16, 0.86);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  color: #F8F3FF;
+  color: #F5F2EB;
   font-family: var(--font-ui);
   font-size: 12.5px;
   font-weight: 700;
@@ -5250,93 +5240,197 @@ html.motion-on .shrine-chat-bubble-alt {
 }
 
 .research-orbital-ctrl:hover {
-  background: rgba(255, 138, 210, 0.22);
-  border-color: #FF8AD2;
+  background: rgba(245, 199, 107, 0.16);
+  border-color: #F5C76B;
   color: #FFFFFF;
 }
 
 .research-orbital-ctrl[aria-pressed='true'] {
-  background: linear-gradient(135deg, #FF8AD2, #F5C76B);
-  border-color: #FFE7A6;
-  color: #160B24;
+  background: #F5C76B;
+  border-color: #FDE68A;
+  color: #090B12;
 }
 
-/* Mobile Compact Selector Strip & Nav Buttons */
-.research-mobile-chip {
+.research-orbital-hint {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  color: rgba(226, 232, 240, 0.78);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.98);
+}
+
+/* Mobile Edge-to-Edge Deep-Obsidian Strip */
+.research-mobile-sky {
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 10%, rgba(245, 199, 107, 0.08) 0%, transparent 66%),
+    linear-gradient(180deg, #04050B 0%, #080B16 52%, #04050B 100%);
+}
+
+.research-mobile-planet-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 108px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 16, 28, 0.85);
+  padding: 10px 8px;
+  cursor: pointer;
+  transition: border-color 180ms ease, transform 180ms ease, background 180ms ease;
+}
+
+.research-mobile-planet-card:active {
+  transform: scale(0.97);
+  border-color: var(--node-accent, #F5C76B);
+  background: rgba(18, 24, 42, 0.95);
+}
+
+/* =====================================================================
+   COMPACT SINGLE-SCREEN OBSERVATORY PAGE (#research/<id>)
+   Crisp deep-obsidian sky with distinct frosted slate elevated cards
+   ===================================================================== */
+
+.observatory-page-shell {
+  background:
+    radial-gradient(ellipse 56% 36% at 50% 0%, rgba(245, 199, 107, 0.07) 0%, transparent 62%),
+    linear-gradient(180deg, #03040A 0%, #060914 55%, #03040A 100%);
+}
+
+.observatory-ghost-btn {
   display: inline-flex;
+  min-height: 34px;
   align-items: center;
   gap: 7px;
-  min-height: 42px;
+  border-radius: 9999px;
+  border: 1px solid rgba(245, 199, 107, 0.30);
+  background: rgba(11, 15, 28, 0.88);
   padding: 0 14px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(157, 23, 99, 0.22);
-  background: rgba(255, 252, 254, 0.88);
-  color: #1D1128;
-  cursor: pointer;
-  transition: border-color 180ms ease, background 180ms ease;
-}
-
-.dark .research-mobile-chip {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(22, 16, 44, 0.86);
-  color: #F8F3FF;
-}
-
-.research-mobile-chip.is-active {
-  border-color: var(--node-accent, #FF8AD2);
-  box-shadow: 0 0 16px -4px var(--node-accent, #FF8AD2);
-}
-
-.research-mobile-nav-btn {
-  display: inline-flex;
-  min-height: 38px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1.5px solid rgba(157, 23, 99, 0.24);
-  background: rgba(255, 255, 255, 0.82);
-  color: #190E23;
+  font-family: var(--font-ui);
   font-size: 12.5px;
   font-weight: 700;
+  color: #F5F2EB;
   cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
 }
 
-.dark .research-mobile-nav-btn {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(28, 20, 52, 0.88);
-  color: #F8F3FF;
+.observatory-ghost-btn:hover {
+  transform: translateX(-2px);
+  border-color: #F5C76B;
+  background: rgba(245, 199, 107, 0.14);
 }
 
-/* Built-In Live Inspector Panel Directly Below the Orbital Stage */
-.research-inspector-panel {
-  --inspector-accent-ink: #9D1763;
-  border-radius: 24px;
-  border: 1.75px solid color-mix(in srgb, var(--inspector-accent, #FF8AD2) 38%, rgba(25, 14, 35, 0.12));
-  background:
-    radial-gradient(ellipse 65% 80% at 96% 12%, color-mix(in srgb, var(--inspector-accent, #FF8AD2) 16%, transparent) 0%, transparent 62%),
-    linear-gradient(155deg, rgba(255, 252, 254, 0.96) 0%, rgba(246, 236, 245, 0.94) 100%);
-  padding: 20px;
+.observatory-jump-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(11, 15, 28, 0.85);
+  padding: 0 9px 0 7px;
+  color: #94A3B8;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
+}
+
+.observatory-jump-dot:hover {
+  border-color: var(--jump-accent, #F5C76B);
+  color: #F8FAFC;
+}
+
+.observatory-jump-dot.is-active {
+  border-color: var(--jump-accent, #F5C76B);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+.observatory-plot-chamber {
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--plot-accent, #F5C76B) 32%, rgba(255, 255, 255, 0.1));
+  background: linear-gradient(165deg, #0D1324 0%, #090D1A 100%);
+  padding: 16px;
   box-shadow:
-    0 18px 42px rgba(24, 12, 38, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    0 18px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-@media (min-width: 640px) {
-  .research-inspector-panel {
-    padding: 24px;
-  }
+.observatory-ctrl-btn {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0 9px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #CBD5E1;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
-.dark .research-inspector-panel {
-  --inspector-accent-ink: #F5C76B;
-  border-color: color-mix(in srgb, var(--inspector-accent, #FF8AD2) 44%, rgba(255, 255, 255, 0.12));
-  background:
-    radial-gradient(ellipse 65% 80% at 96% 12%, color-mix(in srgb, var(--inspector-accent, #FF8AD2) 18%, transparent) 0%, transparent 62%),
-    linear-gradient(155deg, rgba(26, 17, 48, 0.94) 0%, rgba(16, 12, 34, 0.96) 100%);
+.observatory-ctrl-btn:hover {
+  border-color: #F5C76B;
+  color: #FFFFFF;
+}
+
+.observatory-ctrl-btn[aria-pressed='true'] {
+  border-color: #F5C76B;
+  background: rgba(245, 199, 107, 0.2);
+  color: #FEF3C7;
+}
+
+.observatory-glass-card {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(165deg, #0C1120 0%, #090D18 100%);
+  padding: 16px;
   box-shadow:
-    0 22px 54px rgba(3, 4, 16, 0.60),
-    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    0 14px 32px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.observatory-focus-card {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.observatory-focus-card:hover {
+  border-color: color-mix(in srgb, var(--plot-accent, #F5C76B) 55%, rgba(255, 255, 255, 0.16));
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.observatory-focus-card.is-active {
+  border-color: var(--plot-accent, #F5C76B);
+  background: color-mix(in srgb, var(--plot-accent, #F5C76B) 14%, rgba(255, 255, 255, 0.04));
+}
+
+.observatory-warp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(11, 15, 28, 0.78);
+  padding: 6px 14px 6px 8px;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.observatory-warp-link:hover {
+  border-color: #F5C76B;
+  background: rgba(18, 24, 42, 0.92);
 }
 
 /* Continuous Orbital & Math SVG Keyframes (Independent of FX: OFF) */
@@ -5369,9 +5463,19 @@ html.motion-on .shrine-chat-bubble-alt {
   animation: orbitalBandPulse 3.2s ease-in-out infinite;
 }
 
-@keyframes orbitalStarTwinkle {
-  0%, 100% { opacity: 0.28; }
-  50% { opacity: 0.9; }
+@keyframes celestialStarTwinkle {
+  0%, 100% { opacity: 0.32; }
+  50% { opacity: 0.96; }
+}
+
+@keyframes celestialSparkleTwinkle {
+  0%, 100% { opacity: 0.42; transform: scale(0.84); }
+  50% { opacity: 1; transform: scale(1.14); }
+}
+
+@keyframes celestialSurfaceSpin {
+  from { transform: translateX(-12%); }
+  to { transform: translateX(12%); }
 }
 
 @keyframes orbitalRingSpin {
@@ -5410,8 +5514,11 @@ html.motion-on .shrine-chat-bubble-alt {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .research-orbital-star,
-  .research-orbital-core-ring,
+  .celestial-star-twinkle,
+  .celestial-sparkle-twinkle,
+  .celestial-surface-spin,
+  .celestial-moon-orbit,
+  .celestial-shield-ring,
   .orbital-dash-flow,
   .orbital-eq-bar,
   .orbital-core-breathe,

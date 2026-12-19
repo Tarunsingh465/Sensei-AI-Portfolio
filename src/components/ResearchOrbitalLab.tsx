@@ -1,534 +1,796 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ResearchInterest } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import {
+  CELESTIAL_META,
+  DeepSpaceBackdrop,
+  drawTexturedPlanetOnCtx,
+  FALLBACK_CELESTIAL_META,
+  getSolarSurfaceCanvas,
+  SolarSystemGlobe,
+} from './ResearchCelestialAssets';
 
 export type ResearchTrack = 'all' | 'core-math' | 'frontier' | 'systems';
 
-export interface OrbitalTopicMeta {
-  toneClass: string;
-  waveHex: string;
-  track: Exclude<ResearchTrack, 'all'>;
-  trackLabel: string;
-  shortLabel: string;
-  equationCue: string;
-}
-
 interface ResearchOrbitalLabProps {
   interests: ResearchInterest[];
-  folioMeta: Record<string, OrbitalTopicMeta>;
   activeTrack: ResearchTrack;
-  botName?: string;
-  onAskBotAboutResearch?: (topicTitle: string, prompt: string) => void;
+  onSelectResearch?: (topic: ResearchInterest) => void;
 }
 
-interface OrbitSpec {
-  ring: number;
-  baseAngle: number;
-  speed: number; // rad/sec
+interface OrbitGeometry {
+  rx: number;
+  ry: number;
   tiltDeg: number;
+  focusOffsetX: number;
 }
 
-const ORBIT_SLOTS: OrbitSpec[] = [
-  // Ring 0 (inner, 2 topics, opposite sides)
-  { ring: 0, baseAngle: 0.35, speed: 0.21, tiltDeg: -6 },
-  { ring: 0, baseAngle: 0.35 + Math.PI, speed: 0.21, tiltDeg: -6 },
-  // Ring 1 (middle, 3 topics, counter-rotating)
-  { ring: 1, baseAngle: 0.9, speed: -0.14, tiltDeg: 5 },
-  { ring: 1, baseAngle: 0.9 + (Math.PI * 2) / 3, speed: -0.14, tiltDeg: 5 },
-  { ring: 1, baseAngle: 0.9 + (Math.PI * 4) / 3, speed: -0.14, tiltDeg: 5 },
-  // Ring 2 (outer, 3 topics, slow forward sweep)
-  { ring: 2, baseAngle: 0.2, speed: 0.095, tiltDeg: -3 },
-  { ring: 2, baseAngle: 0.2 + (Math.PI * 2) / 3, speed: 0.095, tiltDeg: -3 },
-  { ring: 2, baseAngle: 0.2 + (Math.PI * 4) / 3, speed: 0.095, tiltDeg: -3 },
-];
+interface StarParticle {
+  nx: number;
+  ny: number;
+  r: number;
+  alpha: number;
+  twinkleSpeed: number;
+  phase: number;
+  color: string;
+}
 
-const RING_TILTS = [-6, 5, -3];
+interface DustParticle {
+  belt: 'inner' | 'outer';
+  angle: number;
+  rRatio: number;
+  speed: number;
+  size: number;
+  alpha: number;
+  tiltDeg: number;
+  warm: boolean;
+}
 
-interface StarDot {
+interface ShootingStar {
   x: number;
   y: number;
-  r: number;
-  delay: string;
-  dur: string;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  len: number;
 }
 
-const STAR_FIELD: StarDot[] = Array.from({ length: 34 }, (_, i) => ({
-  x: ((i * 37.3 + 11) % 96) + 2,
-  y: ((i * 53.7 + 7) % 90) + 5,
-  r: i % 5 === 0 ? 1.9 : i % 3 === 0 ? 1.35 : 0.95,
-  delay: `${((i * 0.43) % 4.5).toFixed(2)}s`,
-  dur: `${(3.2 + (i % 4) * 0.9).toFixed(2)}s`,
-}));
+interface PlanetFrameState {
+  topic: ResearchInterest;
+  index: number;
+  meta: (typeof CELESTIAL_META)[string];
+  geom: OrbitGeometry;
+  angle: number;
+  x: number;
+  y: number;
+  depth: number;
+  depthNorm: number;
+  radius: number;
+  scale: number;
+  isHovered: boolean;
+  matches: boolean;
+  lightAngleRad: number;
+  phaseShift: number;
+}
 
-function getRingRadii(stageW: number, stageH: number): Array<{ rx: number; ry: number }> {
+// Unified ecliptic dust-belt inclination matching inner & outer orbital planes
+const UNIFIED_BELT_TILT_DEG = -3.4;
+
+// 8 distinct progressive radial fractions giving generous separation around the SDO sun
+const ORBIT_RX_FRACTIONS = [0.22, 0.325, 0.435, 0.545, 0.67, 0.775, 0.875, 0.97];
+const ORBIT_RY_FRACTIONS = [0.25, 0.355, 0.465, 0.57, 0.69, 0.79, 0.885, 0.97];
+
+function computeSunRadius(stageW: number, stageH: number): number {
+  return Math.max(34, Math.min(46, Math.min(stageW * 0.036, stageH * 0.068)));
+}
+
+function computeAllOrbits(
+  stageW: number,
+  stageH: number,
+  sunR: number,
+  interests: ResearchInterest[]
+): { orbits: OrbitGeometry[]; maxRx: number; maxRy: number } {
   const halfW = stageW * 0.5;
   const halfH = stageH * 0.5;
-  const maxRx = Math.max(210, halfW - 92);
-  const maxRy = Math.max(132, halfH - 42);
-  return [
-    { rx: maxRx * 0.47, ry: maxRy * 0.46 },
-    { rx: maxRx * 0.74, ry: maxRy * 0.74 },
-    { rx: maxRx * 0.97, ry: maxRy * 0.96 },
-  ];
+  const maxRx = Math.max(320, Math.min(halfW - 76, 780));
+  const maxRy = Math.max(210, Math.min(halfH - 70, 345));
+  const minRx = Math.max(sunR * 2.65, maxRx * 0.22);
+  const minRy = Math.max(sunR + 62, maxRy * 0.25);
+
+  const orbits = interests.map((topic, idx) => {
+    const meta = CELESTIAL_META[topic.id] ?? FALLBACK_CELESTIAL_META;
+    const oIdx = Math.min(7, Math.max(0, meta.orbitIndex ?? idx));
+    const rxBase =
+      minRx + ((ORBIT_RX_FRACTIONS[oIdx] - 0.22) / (0.97 - 0.22)) * (maxRx - minRx);
+    const ryBase =
+      minRy + ((ORBIT_RY_FRACTIONS[oIdx] - 0.25) / (0.97 - 0.25)) * (maxRy - minRy);
+    return {
+      rx: rxBase,
+      ry: ryBase,
+      tiltDeg: meta.orbitTiltDeg,
+      focusOffsetX: rxBase * meta.eccentricity,
+    };
+  });
+
+  return { orbits, maxRx, maxRy };
 }
 
-function getOrbitPoint(
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  tiltDeg: number,
-  angle: number
-): { x: number; y: number; depth: number } {
-  const lx = Math.cos(angle) * rx;
-  const ly = Math.sin(angle) * ry;
-  const rad = (tiltDeg * Math.PI) / 180;
+function getOrbitPoint(cx: number, cy: number, geom: OrbitGeometry, angle: number) {
+  const lx = Math.cos(angle) * geom.rx + geom.focusOffsetX;
+  const ly = Math.sin(angle) * geom.ry;
+  const rad = (geom.tiltDeg * Math.PI) / 180;
   const cosT = Math.cos(rad);
   const sinT = Math.sin(rad);
   return {
     x: cx + lx * cosT - ly * sinT,
     y: cy + lx * sinT + ly * cosT,
-    // depth in [-1, 1]; +1 is closest to viewer (front lower arc)
-    depth: Math.sin(angle),
+    depth: Math.sin(angle), // -1 = behind sun, +1 = closest to viewer
   };
 }
 
-/**
- * Continuously animated mathematical graphic tailored to each research topic.
- * Runs independently of FX: OFF so the orbital lab stays dynamic at all times.
- */
-export const AnimatedTopicGraphic: React.FC<{
-  id: string;
-  accent: string;
-  variant?: 'core' | 'inspector';
-  animate?: boolean;
-}> = ({ id, accent, variant = 'inspector', animate = true }) => {
-  const isCore = variant === 'core';
-  const sizeClass = isCore ? 'h-16 w-24' : 'h-36 w-full max-w-[360px]';
+function createStarfield(): StarParticle[] {
+  const palette = [
+    '#FFFFFF',
+    '#FFFFFF',
+    '#F8FAFC',
+    '#FEF3C7',
+    '#CFE4FF',
+    '#DCEBFF',
+    '#FDE6D2',
+    '#E2E8F0',
+  ];
+  return Array.from({ length: 240 }, (_, i) => {
+    const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+    const nx = s1 - Math.floor(s1);
+    const ny = s2 - Math.floor(s2);
+    const hero = i % 23 === 0;
+    const bright = i % 8 === 0;
+    return {
+      nx,
+      ny,
+      r: hero ? 1.75 : bright ? 1.2 : i % 3 === 0 ? 0.8 : 0.48,
+      alpha: hero ? 0.98 : bright ? 0.78 : i % 4 === 0 ? 0.5 : 0.3,
+      twinkleSpeed: 0.75 + (i % 9) * 0.22,
+      phase: i * 1.17,
+      color: palette[i % palette.length],
+    };
+  });
+}
 
-  switch (id) {
-    case 'optimization-in-ml':
-      return (
-        <svg viewBox="0 0 240 108" className={sizeClass} aria-hidden="true">
-          <line x1="18" y1="84" x2="222" y2="84" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
-          <line x1="18" y1="20" x2="18" y2="86" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
-          <path
-            d="M 22 24 C 66 96, 108 94, 134 56 C 162 18, 194 82, 222 26"
-            fill="none"
-            stroke="rgba(255,255,255,0.2)"
-            strokeWidth="2"
-          />
-          <path
-            d="M 28 32 C 66 78, 98 76, 134 56 C 166 36, 192 60, 212 36"
-            fill="none"
-            stroke={accent}
-            strokeWidth="3"
-            strokeLinecap="round"
-            className={animate ? 'orbital-dash-flow' : undefined}
-          />
-          <circle cx="134" cy="56" r="5" fill="#34D399" />
-          {animate && (
-            <circle r="5" fill="#FFFFFF" stroke={accent} strokeWidth="2.2">
-              <animateMotion
-                dur="3.6s"
-                repeatCount="indefinite"
-                path="M 28 32 C 66 78, 98 76, 134 56 C 166 36, 192 60, 212 36"
-              />
-            </circle>
-          )}
-          {!isCore && (
-            <text x="134" y="100" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontFamily="monospace">
-              Non-convex contour · global basin θ*
-            </text>
-          )}
-        </svg>
-      );
-    case 'activation-functions':
-      return (
-        <svg viewBox="0 0 240 108" className={sizeClass} aria-hidden="true">
-          <line x1="20" y1="62" x2="220" y2="62" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
-          <line x1="120" y1="14" x2="120" y2="92" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
-          <path
-            d="M 22 62 C 62 62, 86 78, 120 62 C 154 46, 180 22, 218 18"
-            fill="none"
-            stroke={accent}
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          <path
-            d="M 22 62 C 74 62, 102 68, 120 50 C 142 28, 174 28, 218 28"
-            fill="none"
-            stroke="#FF8AD2"
-            strokeOpacity="0.65"
-            strokeWidth="1.8"
-            strokeDasharray="5 5"
-            className={animate ? 'orbital-dash-flow' : undefined}
-          />
-          {animate && (
-            <circle r="5" fill="#FFFDF8" stroke={accent} strokeWidth="2.2">
-              <animateMotion
-                dur="3.2s"
-                repeatCount="indefinite"
-                path="M 22 62 C 62 62, 86 78, 120 62 C 154 46, 180 22, 218 18"
-              />
-            </circle>
-          )}
-          {!isCore && (
-            <text x="120" y="102" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontFamily="monospace">
-              Smooth σ(x) &amp; Jacobian flow ∂y/∂x
-            </text>
-          )}
-        </svg>
-      );
-    case 'cryptographic-hash-ml':
-      return (
-        <svg viewBox="0 0 240 108" className={sizeClass} aria-hidden="true">
-          {[28, 48, 68, 88, 108, 128, 148, 168, 188, 208].map((x, idx) => {
-            const h = [34, 58, 42, 66, 30, 62, 48, 68, 36, 54][idx];
-            return (
-              <rect
-                key={x}
-                x={x - 5}
-                y={84 - h}
-                width="10"
-                height={h}
-                rx="3"
-                fill={idx % 3 === 0 ? '#F5C76B' : accent}
-                fillOpacity={idx % 2 === 0 ? 0.92 : 0.62}
-                className={animate ? 'orbital-eq-bar' : undefined}
-                style={{
-                  transformBox: 'fill-box',
-                  transformOrigin: '50% 100%',
-                  animationDelay: `${(idx * 0.14).toFixed(2)}s`,
-                  animationDuration: `${(1.1 + (idx % 4) * 0.25).toFixed(2)}s`,
-                }}
-              />
-            );
-          })}
-          <line x1="18" y1="84" x2="222" y2="84" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" />
-          {!isCore && (
-            <text x="120" y="101" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontFamily="monospace">
-              SHA-256 avalanche entropy ΔBit ≈ 0.50
-            </text>
-          )}
-        </svg>
-      );
-    case 'quantum-machine-learning':
-      return (
-        <svg viewBox="0 0 240 108" className={sizeClass} aria-hidden="true">
-          <ellipse cx="120" cy="50" rx="74" ry="26" fill="none" stroke={accent} strokeOpacity="0.45" strokeWidth="1.8" />
-          <ellipse
-            cx="120"
-            cy="50"
-            rx="66"
-            ry="22"
-            fill="none"
-            stroke="#FF8AD2"
-            strokeOpacity="0.45"
-            strokeWidth="1.6"
-            transform="rotate(28 120 50)"
-          />
-          <circle cx="120" cy="50" r="8" fill={accent} className={animate ? 'orbital-core-breathe' : undefined} />
-          <circle cx="120" cy="50" r="3.5" fill="#FFFDF8" />
-          {animate && (
-            <>
-              <circle r="4.8" fill="#F5C76B">
-                <animateMotion dur="3.4s" repeatCount="indefinite" path="M 46 50 A 74 26 0 1 0 194 50 A 74 26 0 1 0 46 50" />
-              </circle>
-              <circle r="4.2" fill="#FF8AD2">
-                <animateMotion dur="2.9s" repeatCount="indefinite" path="M 194 50 A 74 26 0 1 1 46 50 A 74 26 0 1 1 194 50" />
-              </circle>
-            </>
-          )}
-          {!isCore && (
-            <text x="120" y="100" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontFamily="monospace">
-              Variational circuit state |ψ(θ)⟩
-            </text>
-          )}
-        </svg>
-      );
-    case 'ml-drift-reliability':
-      return (
-        <svg viewBox="0 0 240 108" className={sizeClass} aria-hidden="true">
-          <line x1="18" y1="84" x2="222" y2="84" stroke="rgba(255,255,255,0.2)" strokeWidth="1.2" />
-          <path
-            d="M 22 84 C 52 84, 68 18, 92 18 C 116 18, 132 84, 162 84"
-            fill="rgba(255,255,255,0.08)"
-            stroke="rgba(255,255,255,0.5)"
-            strokeWidth="2"
-          />
-          <g className={animate ? 'orbital-drift-shift' : undefined}>
-            <path
-              d="M 78 84 C 108 84, 124 22, 148 22 C 172 22, 188 84, 218 84"
-              fill={`${accent}26`}
-              stroke={accent}
-              strokeWidth="2.8"
-            />
-          </g>
-          {!isCore && (
-            <text x="120" y="101" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontFamily="monospace">
-              Live vs. train shift · D_KL &gt; τ
-            </text>
-          )}
-        </svg>
-      );
-    case 'robust-explainable-ai':
-      return (
-        <svg viewBox="0 0 240 108" className={sizeClass} aria-hidden="true">
-          <line x1="120" y1="14" x2="120" y2="86" stroke="rgba(255,255,255,0.24)" strokeWidth="1.4" />
-          {[
-            { y: 20, w: 72, dir: 1, color: accent },
-            { y: 37, w: 48, dir: -1, color: '#F5C76B' },
-            { y: 54, w: 58, dir: 1, color: '#FF8AD2' },
-            { y: 71, w: 34, dir: -1, color: '#38BDF8' },
-          ].map((bar, idx) => (
-            <rect
-              key={bar.y}
-              x={bar.dir > 0 ? 120 : 120 - bar.w}
-              y={bar.y}
-              width={bar.w}
-              height="10"
-              rx="3"
-              fill={bar.color}
-              fillOpacity="0.9"
-              className={animate ? 'orbital-shap-bar' : undefined}
-              style={{
-                transformBox: 'fill-box',
-                transformOrigin: bar.dir > 0 ? '0% 50%' : '100% 50%',
-                animationDelay: `${idx * 0.25}s`,
-              }}
-            />
-          ))}
-          {!isCore && (
-            <text x="120" y="101" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontFamily="monospace">
-              Attribution ϕ_i(f, x) · ε-ball defense
-            </text>
-          )}
-        </svg>
-      );
-    case 'statistical-learning':
-      return (
-        <svg viewBox="0 0 240 108" className={sizeClass} aria-hidden="true">
-          <line x1="18" y1="84" x2="222" y2="84" stroke="rgba(255,255,255,0.2)" strokeWidth="1.2" />
-          <path
-            d="M 22 84 C 66 84, 86 16, 120 16 C 154 16, 174 84, 218 84"
-            fill={`${accent}28`}
-            stroke={accent}
-            strokeWidth="2.8"
-          />
-          <g className={animate ? 'orbital-band-pulse' : undefined}>
-            <line x1="76" y1="24" x2="76" y2="84" stroke="#F5C76B" strokeWidth="2.2" strokeDasharray="4 4" />
-            <line x1="164" y1="24" x2="164" y2="84" stroke="#F5C76B" strokeWidth="2.2" strokeDasharray="4 4" />
-            <rect x="76" y="76" width="88" height="8" fill="#F5C76B" fillOpacity="0.28" />
-          </g>
-          {!isCore && (
-            <text x="120" y="101" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontFamily="monospace">
-              Conformal coverage P(Y ∈ C_α) ≥ 1 − α
-            </text>
-          )}
-        </svg>
-      );
-    default:
-      return (
-        <svg viewBox="0 0 240 108" className={sizeClass} aria-hidden="true">
-          <line x1="56" y1="30" x2="120" y2="50" stroke={accent} strokeWidth="2" strokeOpacity="0.7" />
-          <line x1="56" y1="70" x2="120" y2="50" stroke="#F5C76B" strokeWidth="2" strokeOpacity="0.7" />
-          <line x1="120" y1="50" x2="188" y2="50" stroke="#FF8AD2" strokeWidth="2.6" />
-          <circle cx="56" cy="30" r="8" fill={accent} />
-          <circle cx="56" cy="70" r="8" fill="#F5C76B" />
-          <circle cx="120" cy="50" r="10" fill="#1E1B4B" stroke={accent} strokeWidth="2.6" />
-          <circle cx="188" cy="50" r="9" fill="#34D399" />
-          {animate && (
-            <>
-              <circle r="4" fill="#FFFFFF">
-                <animateMotion dur="1.9s" repeatCount="indefinite" path="M 56 30 L 120 50 L 188 50" />
-              </circle>
-              <circle r="4" fill="#FDE68A">
-                <animateMotion dur="2.2s" begin="0.6s" repeatCount="indefinite" path="M 56 70 L 120 50 L 188 50" />
-              </circle>
-            </>
-          )}
-          {!isCore && (
-            <text x="120" y="101" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontFamily="monospace">
-              Dense + BM25 → RRF grounded ranker
-            </text>
-          )}
-        </svg>
-      );
+function createDustBelts(): DustParticle[] {
+  const particles: DustParticle[] = [];
+  // Inner main asteroid belt gently sweeping between Orbit 3 & Orbit 4
+  for (let i = 0; i < 200; i++) {
+    const rand = Math.sin(i * 91.7 + 12.3) * 19583.2;
+    const f = rand - Math.floor(rand);
+    particles.push({
+      belt: 'inner',
+      angle: (i / 200) * Math.PI * 2 + f * 0.22,
+      rRatio: 0.605 + (f - 0.5) * 0.052,
+      speed: 0.02 + f * 0.012,
+      size: 0.5 + (i % 4) * 0.26,
+      alpha: 0.14 + f * 0.34,
+      tiltDeg: UNIFIED_BELT_TILT_DEG,
+      warm: i % 3 !== 0,
+    });
   }
-};
+  // Faint outer Kuiper dust belt beyond Orbit 7
+  for (let i = 0; i < 155; i++) {
+    const rand = Math.sin(i * 57.3 + 41.1) * 28117.7;
+    const f = rand - Math.floor(rand);
+    particles.push({
+      belt: 'outer',
+      angle: (i / 155) * Math.PI * 2 + f * 0.3,
+      rRatio: 1.035 + f * 0.085,
+      speed: 0.008 + f * 0.005,
+      size: 0.45 + (i % 3) * 0.24,
+      alpha: 0.11 + f * 0.24,
+      tiltDeg: UNIFIED_BELT_TILT_DEG,
+      warm: i % 4 === 0,
+    });
+  }
+  return particles;
+}
 
 export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
   interests,
-  folioMeta,
   activeTrack,
-  botName = 'Sensei-AI',
-  onAskBotAboutResearch,
+  onSelectResearch,
 }) => {
-  const [selectedId, setSelectedId] = useState<string>(interests[0]?.id ?? '');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState<boolean>(false);
-  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 1120, h: 460 });
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const nodeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const tetherRef = useRef<SVGLineElement | null>(null);
-  const anglesRef = useRef<number[]>(ORBIT_SLOTS.map((s) => s.baseAngle));
+  const labelRefs = useRef<Record<string, HTMLSpanElement | null>>({});
+
+  const anglesRef = useRef<number[]>(
+    interests.map((item) => (CELESTIAL_META[item.id] ?? FALLBACK_CELESTIAL_META).baseAngle)
+  );
+  const starsRef = useRef<StarParticle[] | null>(null);
+  const dustRef = useRef<DustParticle[] | null>(null);
+  const meteorRef = useRef<ShootingStar | null>(null);
+  const meteorCooldownRef = useRef<number>(4.2);
+
   const speedScaleRef = useRef<number>(1);
   const hoveredIdRef = useRef<string | null>(null);
-  const selectedIdRef = useRef<string>(selectedId);
   const isPausedRef = useRef<boolean>(false);
   const trackRef = useRef<ResearchTrack>(activeTrack);
 
   hoveredIdRef.current = hoveredId;
-  selectedIdRef.current = selectedId;
   isPausedRef.current = isPaused;
   trackRef.current = activeTrack;
 
-  const matchingIds = useMemo(() => {
-    if (activeTrack === 'all') return interests.map((item) => item.id);
-    return interests
-      .filter((item) => (folioMeta[item.id]?.track ?? 'systems') === activeTrack)
-      .map((item) => item.id);
-  }, [interests, folioMeta, activeTrack]);
+  if (!starsRef.current) starsRef.current = createStarfield();
+  if (!dustRef.current) dustRef.current = createDustBelts();
 
-  // Keep selected inspector topic inside the active track filter
   useEffect(() => {
-    if (matchingIds.length > 0 && !matchingIds.includes(selectedId)) {
-      setSelectedId(matchingIds[0]);
+    if (anglesRef.current.length !== interests.length) {
+      anglesRef.current = interests.map(
+        (item) => (CELESTIAL_META[item.id] ?? FALLBACK_CELESTIAL_META).baseAngle
+      );
     }
-  }, [matchingIds, selectedId]);
+  }, [interests]);
 
-  const activeTopic = useMemo(() => {
-    const targetId = hoveredId ?? selectedId;
-    return interests.find((i) => i.id === targetId) ?? interests[0];
-  }, [hoveredId, selectedId, interests]);
+  const hoveredMeta = hoveredId
+    ? CELESTIAL_META[hoveredId] ?? FALLBACK_CELESTIAL_META
+    : FALLBACK_CELESTIAL_META;
 
-  const inspectedTopic = useMemo(() => {
-    return interests.find((i) => i.id === selectedId) ?? interests[0];
-  }, [selectedId, interests]);
-
-  const activeMeta = folioMeta[activeTopic?.id ?? ''] ?? {
-    toneClass: 'folio-tone-rose',
-    waveHex: '#FF8AD2',
-    track: 'systems' as const,
-    trackLabel: 'Research Inquiry',
-    shortLabel: activeTopic?.title ?? 'Topic',
-    equationCue: '∇L(θ)',
-  };
-
-  const inspectedMeta = folioMeta[inspectedTopic?.id ?? ''] ?? activeMeta;
-
-  // Measure live orbital stage dimensions so rings & nodes stay perfectly aligned
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const syncSize = () => {
-      const w = el.clientWidth;
-      const h = el.clientHeight;
-      if (w > 200 && h > 200) {
-        setStageSize((prev) =>
-          Math.abs(prev.w - w) > 2 || Math.abs(prev.h - h) > 2 ? { w, h } : prev
-        );
-      }
-    };
-    syncSize();
-    const obs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
-    obs?.observe(el);
-    window.addEventListener('resize', syncSize, { passive: true });
-    return () => {
-      obs?.disconnect();
-      window.removeEventListener('resize', syncSize);
-    };
-  }, []);
-
-  // Continuous 60fps depth-sorted orbital engine (runs even when FX: OFF)
+  // High-DPI NASA-style solar-system canvas engine
   useEffect(() => {
     const stageEl = stageRef.current;
-    if (!stageEl || interests.length === 0) return;
+    const canvas = canvasRef.current;
+    if (!stageEl || !canvas || interests.length === 0) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
     const reducedMotion =
       typeof window !== 'undefined' && window.matchMedia
         ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
         : false;
 
+    const solarTex = getSolarSurfaceCanvas();
+
     let rafId = 0;
     let lastTime = performance.now();
+    let elapsed = 0;
+    let width = 1280;
+    let height = 700;
 
-    const updatePositions = (dt: number) => {
-      const stageW = Math.max(stageEl.clientWidth, 480);
-      const stageH = Math.max(stageEl.clientHeight, 360);
-      const cx = stageW * 0.5;
-      const cy = stageH * 0.5;
-      const radii = getRingRadii(stageW, stageH);
+    const resizeCanvas = () => {
+      const rect = stageEl.getBoundingClientRect();
+      width = Math.max(480, Math.floor(rect.width));
+      height = Math.max(540, Math.floor(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resizeCanvas();
+    const obs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resizeCanvas) : null;
+    obs?.observe(stageEl);
+    window.addEventListener('resize', resizeCanvas, { passive: true });
+
+    const drawHalfEllipse = (
+      cx: number,
+      cy: number,
+      geom: OrbitGeometry,
+      start: number,
+      end: number,
+      strokeStyle: string,
+      lineWidth: number,
+      dash?: number[]
+    ) => {
+      ctx.save();
+      ctx.beginPath();
+      if (dash) ctx.setLineDash(dash);
+      const steps = 48;
+      for (let s = 0; s <= steps; s++) {
+        const a = start + ((end - start) * s) / steps;
+        const p = getOrbitPoint(cx, cy, geom, a);
+        if (s === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    // NASA SDO-style volumetric sun: granulation photosphere, organic corona scattering, magnetic limb prominences
+    const drawRealisticSun = (cx: number, cy: number, sunR: number, t: number) => {
+      ctx.save();
+
+      // 1) Wide layered atmospheric corona bloom (screen blend for luminous deep-space falloff)
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+
+      const outerBloom = ctx.createRadialGradient(cx, cy, sunR * 0.5, cx, cy, sunR * 4.8);
+      outerBloom.addColorStop(0, 'rgba(255, 240, 192, 0.52)');
+      outerBloom.addColorStop(0.18, 'rgba(248, 178, 72, 0.28)');
+      outerBloom.addColorStop(0.42, 'rgba(205, 102, 24, 0.11)');
+      outerBloom.addColorStop(0.72, 'rgba(138, 52, 12, 0.03)');
+      outerBloom.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = outerBloom;
+      ctx.beginPath();
+      ctx.arc(cx, cy, sunR * 4.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Organic asymmetrical solar corona wisps (irregular drift, no rigid spoke star)
+      const wisps = [
+        { ang: 0.28 + Math.sin(t * 0.11) * 0.06, len: 2.95, wide: 0.92, alpha: 0.14 },
+        { ang: 3.34 + Math.cos(t * 0.09) * 0.06, len: 2.8, wide: 0.85, alpha: 0.13 },
+        { ang: 1.72 + Math.sin(t * 0.08 + 1.2) * 0.05, len: 2.05, wide: 1.05, alpha: 0.09 },
+        { ang: 4.85 + Math.cos(t * 0.1 + 0.7) * 0.05, len: 2.2, wide: 0.98, alpha: 0.1 },
+      ];
+      for (let i = 0; i < wisps.length; i++) {
+        const w = wisps[i];
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(w.ang);
+        ctx.scale(w.len, w.wide);
+        const wGrad = ctx.createRadialGradient(0, 0, sunR * 0.25, 0, 0, sunR);
+        wGrad.addColorStop(0, `rgba(255, 224, 152, ${w.alpha})`);
+        wGrad.addColorStop(0.55, `rgba(245, 162, 64, ${w.alpha * 0.42})`);
+        wGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = wGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, sunR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Razor-thin delicate horizontal optical lens sheen
+      const flareW = sunR * 6.8;
+      const flare = ctx.createLinearGradient(cx - flareW, cy, cx + flareW, cy);
+      flare.addColorStop(0, 'rgba(245, 199, 107, 0)');
+      flare.addColorStop(0.35, 'rgba(245, 199, 107, 0.05)');
+      flare.addColorStop(0.5, 'rgba(255, 248, 224, 0.24)');
+      flare.addColorStop(0.65, 'rgba(245, 199, 107, 0.05)');
+      flare.addColorStop(1, 'rgba(245, 199, 107, 0)');
+      ctx.fillStyle = flare;
+      ctx.fillRect(cx - flareW, cy - 1, flareW * 2, 2);
+
+      // Delicate arching magnetic limb prominence loops (SDO active flare feel)
+      const loops = [
+        { baseAng: -0.62, span: 0.34, height: 0.28 + Math.sin(t * 0.9) * 0.04, alpha: 0.55 },
+        { baseAng: 2.38, span: 0.28, height: 0.22 + Math.cos(t * 0.72 + 1) * 0.035, alpha: 0.44 },
+        { baseAng: 0.92, span: 0.22, height: 0.16 + Math.sin(t * 1.15 + 2) * 0.025, alpha: 0.38 },
+      ];
+      for (let i = 0; i < loops.length; i++) {
+        const lp = loops[i];
+        const a0 = lp.baseAng - lp.span * 0.5;
+        const a1 = lp.baseAng + lp.span * 0.5;
+        const x0 = cx + Math.cos(a0) * (sunR * 0.97);
+        const y0 = cy + Math.sin(a0) * (sunR * 0.97);
+        const x1 = cx + Math.cos(a1) * (sunR * 0.97);
+        const y1 = cy + Math.sin(a1) * (sunR * 0.97);
+        const cpR = sunR * (1.06 + lp.height);
+        const cpx = cx + Math.cos(lp.baseAng) * cpR;
+        const cpy = cy + Math.sin(lp.baseAng) * cpR;
+
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cpx, cpy, x1, y1);
+        ctx.strokeStyle = `rgba(255, 138, 42, ${lp.alpha})`;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cpx, cpy, x1, y1);
+        ctx.strokeStyle = `rgba(255, 232, 168, ${lp.alpha * 0.85})`;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2) Main solar photosphere sampled from procedural SDO granulation & limb-darkening texture
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, sunR, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (solarTex) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 0.032);
+        ctx.drawImage(solarTex, -sunR, -sunR, sunR * 2, sunR * 2);
+        ctx.restore();
+      } else {
+        const photosphere = ctx.createRadialGradient(
+          cx - sunR * 0.12,
+          cy - sunR * 0.12,
+          sunR * 0.05,
+          cx,
+          cy,
+          sunR
+        );
+        photosphere.addColorStop(0, '#FFFDF2');
+        photosphere.addColorStop(0.35, '#FFD976');
+        photosphere.addColorStop(0.76, '#E0791B');
+        photosphere.addColorStop(1, '#7A2506');
+        ctx.fillStyle = photosphere;
+        ctx.fillRect(cx - sunR, cy - sunR, sunR * 2, sunR * 2);
+      }
+
+      // Soft warm core incandescence breathing over rotating convection texture
+      const breathe = 0.92 + Math.sin(t * 0.8) * 0.06;
+      const coreGlow = ctx.createRadialGradient(cx, cy, sunR * 0.05, cx, cy, sunR);
+      coreGlow.addColorStop(0, `rgba(255, 252, 232, ${(0.28 * breathe).toFixed(3)})`);
+      coreGlow.addColorStop(0.62, 'rgba(255, 198, 88, 0.08)');
+      coreGlow.addColorStop(1, 'rgba(130, 32, 4, 0.34)');
+      ctx.fillStyle = coreGlow;
+      ctx.fillRect(cx - sunR, cy - sunR, sunR * 2, sunR * 2);
+      ctx.restore();
+
+      // 3) Crisp glowing chromosphere rim
+      const rimGrad = ctx.createRadialGradient(cx, cy, sunR * 0.95, cx, cy, sunR + 3.5);
+      rimGrad.addColorStop(0, 'rgba(255, 240, 185, 0.92)');
+      rimGrad.addColorStop(0.45, 'rgba(251, 146, 60, 0.56)');
+      rimGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.strokeStyle = rimGrad;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, sunR + 0.4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+    };
+
+    const drawMoonlet = (
+      px: number,
+      py: number,
+      planetR: number,
+      moonHex: string,
+      moonAngle: number,
+      lightAngleRad: number,
+      alpha: number
+    ) => {
+      const mOrbitRx = planetR * 1.62;
+      const mOrbitRy = planetR * 0.48;
+      const mx = px + Math.cos(moonAngle) * mOrbitRx;
+      const my = py + Math.sin(moonAngle) * mOrbitRy;
+      const mr = Math.max(2.6, planetR * 0.16);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const litX = mx + Math.cos(lightAngleRad) * mr * 0.4;
+      const litY = my + Math.sin(lightAngleRad) * mr * 0.4;
+      const mGrad = ctx.createRadialGradient(litX, litY, mr * 0.08, mx, my, mr);
+      mGrad.addColorStop(0, '#FFFFFF');
+      mGrad.addColorStop(0.45, moonHex);
+      mGrad.addColorStop(1, '#111827');
+      ctx.fillStyle = mGrad;
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const drawPlanetUnit = (p: PlanetFrameState, cx: number, cy: number) => {
+      const { meta, geom, angle, x, y, depthNorm, radius, isHovered, matches, lightAngleRad, phaseShift } = p;
+      const baseAlpha = isHovered ? 1 : matches ? 0.92 : 0.24 + depthNorm * 0.12;
+
+      // Tapered luminous wake along planet's own elliptical trajectory
+      const wakeSpan = isHovered ? 0.44 : 0.28;
+      const segs = 14;
+      const trailAlpha = matches ? (isHovered ? 0.88 : 0.36 + depthNorm * 0.26) : 0.08;
+      ctx.save();
+      for (let s = 0; s < segs; s++) {
+        const t0 = s / segs;
+        const t1 = (s + 1) / segs;
+        const p0 = getOrbitPoint(cx, cy, geom, angle - wakeSpan * (1 - t0));
+        const p1 = getOrbitPoint(cx, cy, geom, angle - wakeSpan * (1 - t1));
+        ctx.strokeStyle = meta.rimHex;
+        ctx.globalAlpha = trailAlpha * t1 * t1;
+        ctx.lineWidth = 0.85 + t1 * (isHovered ? 2.4 : 1.5);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Subtle dashed gravitational sightline from SDO Sun to hovered planet
+      if (isHovered) {
+        ctx.save();
+        ctx.setLineDash([4, 5]);
+        ctx.strokeStyle = meta.waveHex;
+        ctx.globalAlpha = 0.54;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const moonAngle = elapsed * 0.92 + p.index * 1.85;
+      const moonBehind = meta.hasMoon && Math.sin(moonAngle) < 0;
+
+      ctx.save();
+      ctx.globalAlpha = baseAlpha;
+
+      // 1) Orbiting moon behind planet
+      if (moonBehind) {
+        drawMoonlet(x, y, radius, meta.moonHex ?? '#E5E7EB', moonAngle, lightAngleRad, 0.88);
+      }
+
+      // 2) Back Cassini-division ring half
+      drawTexturedPlanetOnCtx(ctx, meta, x, y, radius, lightAngleRad, phaseShift, 'back-ring');
+
+      // 3) Rotating textured planet sphere + sun-facing terminator + Rayleigh limb glow
+      drawTexturedPlanetOnCtx(ctx, meta, x, y, radius, lightAngleRad, phaseShift, 'body');
+
+      // 4) Front Cassini-division ring half
+      drawTexturedPlanetOnCtx(ctx, meta, x, y, radius, lightAngleRad, phaseShift, 'front-ring');
+
+      // 5) Orbiting moon in front of planet
+      if (meta.hasMoon && !moonBehind) {
+        drawMoonlet(x, y, radius, meta.moonHex ?? '#E5E7EB', moonAngle, lightAngleRad, 1);
+      }
+
+      // Subtle telemetry lock ring around hovered globe
+      if (isHovered) {
+        ctx.save();
+        ctx.strokeStyle = meta.rimHex;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(x, y, radius + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    };
+
+    const render = (dt: number) => {
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const sunR = computeSunRadius(width, height);
+      const { orbits, maxRx, maxRy } = computeAllOrbits(width, height, sunR, interests);
 
       const targetSpeed = isPausedRef.current || reducedMotion ? 0 : hoveredIdRef.current ? 0.14 : 1;
       if (dt > 0) {
-        speedScaleRef.current += (targetSpeed - speedScaleRef.current) * (1 - Math.exp(-8 * dt));
+        speedScaleRef.current += (targetSpeed - speedScaleRef.current) * (1 - Math.exp(-7 * dt));
       }
+      elapsed += dt * speedScaleRef.current;
 
-      const focusId = hoveredIdRef.current ?? selectedIdRef.current;
-      let tetherX = cx;
-      let tetherY = cy;
-      let tetherFound = false;
+      // 1) Crisp Deep-Obsidian Cosmos Backdrop (high contrast separating every world cleanly)
+      const bg = ctx.createRadialGradient(cx, cy, sunR * 0.7, cx, cy, Math.max(width, height) * 0.74);
+      bg.addColorStop(0, '#141118');
+      bg.addColorStop(0.24, '#090B14');
+      bg.addColorStop(0.62, '#04060D');
+      bg.addColorStop(1, '#020308');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
 
-      for (let i = 0; i < interests.length; i++) {
-        const topic = interests[i];
-        const slot = ORBIT_SLOTS[i % ORBIT_SLOTS.length];
-        anglesRef.current[i] =
-          (anglesRef.current[i] ?? slot.baseAngle) + slot.speed * speedScaleRef.current * dt;
+      // Subtle warm-gold & slate-blue galactic plane dust band
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((UNIFIED_BELT_TILT_DEG * Math.PI) / 180);
+      const band = ctx.createLinearGradient(0, -height * 0.28, 0, height * 0.28);
+      band.addColorStop(0, 'rgba(148, 163, 184, 0)');
+      band.addColorStop(0.42, 'rgba(245, 199, 107, 0.032)');
+      band.addColorStop(0.56, 'rgba(147, 197, 253, 0.028)');
+      band.addColorStop(1, 'rgba(148, 163, 184, 0)');
+      ctx.fillStyle = band;
+      ctx.fillRect(-width, -height * 0.28, width * 2, height * 0.56);
+      ctx.restore();
 
-        const r = radii[slot.ring];
-        const pt = getOrbitPoint(cx, cy, r.rx, r.ry, slot.tiltDeg, anglesRef.current[i]);
-
-        const isFocused = topic.id === focusId;
-        const isHovered = topic.id === hoveredIdRef.current;
-        const matchesTrack =
-          trackRef.current === 'all' ||
-          (folioMeta[topic.id]?.track ?? 'systems') === trackRef.current;
-
-        // Genuine 3D front/back depth scaling while keeping nodes crisp & upright
-        const depthNorm = (pt.depth + 1) * 0.5; // 0 (back) -> 1 (front)
-        const baseScale = 0.88 + depthNorm * 0.16;
-        const scale = isHovered ? 1.12 : isFocused ? 1.07 : baseScale;
-        const opacity = isFocused
+      // 2) Crisp Color-Temperature Pinpoint Starfield
+      const stars = starsRef.current ?? [];
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const sx = s.nx * width;
+        const sy = s.ny * height;
+        const twinkle = reducedMotion
           ? 1
-          : matchesTrack
-            ? 0.72 + depthNorm * 0.28
-            : 0.24 + depthNorm * 0.12;
-        const zIndex = isHovered ? 38 : isFocused ? 30 : Math.round(6 + depthNorm * 14);
+          : 0.58 + 0.42 * Math.sin(elapsed * s.twinkleSpeed + s.phase);
+        ctx.globalAlpha = s.alpha * twinkle;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
 
-        const node = nodeRefs.current[topic.id];
-        if (node) {
-          const halfW = node.offsetWidth * 0.5 || 76;
-          const halfH = node.offsetHeight * 0.5 || 28;
-          const clampedX = Math.min(stageW - halfW - 10, Math.max(halfW + 10, pt.x));
-          const clampedY = Math.min(stageH - halfH - 12, Math.max(halfH + 12, pt.y));
+        if (s.r >= 1.65) {
+          ctx.globalAlpha = s.alpha * twinkle * 0.5;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 0.72;
+          ctx.beginPath();
+          ctx.moveTo(sx - 5.5, sy);
+          ctx.lineTo(sx + 5.5, sy);
+          ctx.moveTo(sx, sy - 5.5);
+          ctx.lineTo(sx, sy + 5.5);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
 
-          node.style.transform = `translate3d(${(clampedX - halfW).toFixed(1)}px, ${(clampedY - halfH).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-          node.style.opacity = opacity.toFixed(3);
-          node.style.zIndex = String(zIndex);
-
-          if (isFocused) {
-            tetherX = clampedX;
-            tetherY = clampedY;
-            tetherFound = true;
+      // 3) Occasional crisp shooting star
+      if (!reducedMotion && !isPausedRef.current) {
+        meteorCooldownRef.current -= dt;
+        if (meteorCooldownRef.current <= 0 && !meteorRef.current) {
+          meteorRef.current = {
+            x: width * (0.14 + Math.random() * 0.52),
+            y: height * (0.06 + Math.random() * 0.26),
+            vx: 490,
+            vy: 150,
+            life: 0,
+            maxLife: 0.8,
+            len: 108,
+          };
+          meteorCooldownRef.current = 7.5 + Math.random() * 6.5;
+        }
+        const m = meteorRef.current;
+        if (m) {
+          m.life += dt;
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          const p = Math.sin((m.life / m.maxLife) * Math.PI);
+          if (m.life >= m.maxLife) {
+            meteorRef.current = null;
+          } else {
+            const norm = Math.hypot(m.vx, m.vy);
+            const tx = m.x - (m.vx / norm) * m.len;
+            const ty = m.y - (m.vy / norm) * m.len;
+            const mGrad = ctx.createLinearGradient(tx, ty, m.x, m.y);
+            mGrad.addColorStop(0, 'rgba(255,255,255,0)');
+            mGrad.addColorStop(1, `rgba(255,248,224,${(0.9 * p).toFixed(2)})`);
+            ctx.strokeStyle = mGrad;
+            ctx.lineWidth = 1.45;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(m.x, m.y);
+            ctx.stroke();
           }
         }
       }
 
-      const tether = tetherRef.current;
-      if (tether) {
-        if (tetherFound) {
-          const color = folioMeta[focusId]?.waveHex ?? '#FF8AD2';
-          tether.setAttribute('x1', cx.toFixed(1));
-          tether.setAttribute('y1', cy.toFixed(1));
-          tether.setAttribute('x2', tetherX.toFixed(1));
-          tether.setAttribute('y2', tetherY.toFixed(1));
-          tether.setAttribute('stroke', color);
-          tether.setAttribute('stroke-opacity', hoveredIdRef.current ? '0.92' : '0.68');
-        } else {
-          tether.setAttribute('stroke-opacity', '0');
+      // 4) Unified Elliptical Inner Asteroid Belt & Outer Kuiper Dust Halo
+      const dust = dustRef.current ?? [];
+      for (let i = 0; i < dust.length; i++) {
+        const d = dust[i];
+        d.angle += d.speed * speedScaleRef.current * dt;
+        const rad = (d.tiltDeg * Math.PI) / 180;
+        const lx = Math.cos(d.angle) * maxRx * d.rRatio;
+        const ly = Math.sin(d.angle) * maxRy * d.rRatio;
+        const dx = cx + lx * Math.cos(rad) - ly * Math.sin(rad);
+        const dy = cy + lx * Math.sin(rad) + ly * Math.cos(rad);
+        const depthFade = 0.52 + 0.48 * ((Math.sin(d.angle) + 1) * 0.5);
+        ctx.globalAlpha = d.alpha * depthFade;
+        ctx.fillStyle = d.warm ? '#F5D594' : '#BBD4F5';
+        ctx.beginPath();
+        ctx.arc(dx, dy, d.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      const hoverId = hoveredIdRef.current;
+      const activeT = trackRef.current;
+
+      // Compute all 8 planet frame states first for true 3D depth sorting around the sun
+      const planets: PlanetFrameState[] = interests.map((topic, i) => {
+        const meta = CELESTIAL_META[topic.id] ?? FALLBACK_CELESTIAL_META;
+        const geom = orbits[i];
+        const nextAngle =
+          (anglesRef.current[i] ?? meta.baseAngle) + meta.speed * speedScaleRef.current * dt;
+        anglesRef.current[i] = nextAngle;
+        const pt = getOrbitPoint(cx, cy, geom, nextAngle);
+        const isHovered = topic.id === hoverId;
+        const matches = activeT === 'all' || meta.track === activeT;
+        const depthNorm = (pt.depth + 1) * 0.5;
+        const scale = isHovered ? 1.24 : 0.88 + depthNorm * 0.2;
+        const radius = meta.globeSize * 0.5 * scale;
+        return {
+          topic,
+          index: i,
+          meta,
+          geom,
+          angle: nextAngle,
+          x: pt.x,
+          y: pt.y,
+          depth: pt.depth,
+          depthNorm,
+          radius,
+          scale,
+          isHovered,
+          matches,
+          lightAngleRad: Math.atan2(cy - pt.y, cx - pt.x),
+          phaseShift: elapsed * (0.045 + (i % 3) * 0.015) + i * 0.13,
+        };
+      });
+
+      const behindSun = planets
+        .filter((p) => p.depth < 0)
+        .sort((a, b) => a.depth - b.depth);
+      const frontOfSun = planets
+        .filter((p) => p.depth >= 0)
+        .sort((a, b) => a.depth - b.depth);
+
+      // 5) Back Halves of All 8 Separate Orbits
+      for (let i = 0; i < planets.length; i++) {
+        const p = planets[i];
+        const stroke = p.isHovered
+          ? p.meta.waveHex
+          : p.matches
+            ? 'rgba(245, 199, 107, 0.20)'
+            : 'rgba(245, 199, 107, 0.06)';
+        drawHalfEllipse(
+          cx,
+          cy,
+          p.geom,
+          Math.PI,
+          Math.PI * 2,
+          stroke,
+          p.isHovered ? 1.6 : 0.92,
+          p.meta.orbitIndex >= 6 && !p.isHovered ? [2, 6] : undefined
+        );
+      }
+
+      // 6) Planets Passing Behind the Sun
+      for (let i = 0; i < behindSun.length; i++) {
+        drawPlanetUnit(behindSun[i], cx, cy);
+      }
+
+      // 7) NASA SDO-Style Volumetric Solar Core
+      drawRealisticSun(cx, cy, sunR, elapsed);
+
+      // 8) Front Halves of All 8 Separate Orbits
+      for (let i = 0; i < planets.length; i++) {
+        const p = planets[i];
+        const stroke = p.isHovered
+          ? p.meta.waveHex
+          : p.matches
+            ? 'rgba(245, 199, 107, 0.34)'
+            : 'rgba(245, 199, 107, 0.09)';
+        drawHalfEllipse(
+          cx,
+          cy,
+          p.geom,
+          0,
+          Math.PI,
+          stroke,
+          p.isHovered ? 1.85 : 1.05,
+          p.meta.orbitIndex >= 6 && !p.isHovered ? [2, 6] : undefined
+        );
+      }
+
+      // 9) Planets Passing In Front of the Sun
+      for (let i = 0; i < frontOfSun.length; i++) {
+        drawPlanetUnit(frontOfSun[i], cx, cy);
+      }
+
+      // 10) Sync transparent accessible hit-targets + crisp unscaled labels directly below each world
+      for (let i = 0; i < planets.length; i++) {
+        const p = planets[i];
+        const opacity = p.isHovered
+          ? 1
+          : p.matches
+            ? 0.88 + p.depthNorm * 0.12
+            : 0.24 + p.depthNorm * 0.14;
+        const zIndex = p.isHovered ? 45 : Math.round(12 + p.depthNorm * 22);
+
+        const node = nodeRefs.current[p.topic.id];
+        if (node) {
+          node.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          node.style.opacity = opacity.toFixed(3);
+          node.style.zIndex = String(zIndex);
+        }
+
+        const labelEl = labelRefs.current[p.topic.id];
+        if (labelEl) {
+          const offsetY = p.radius + 8;
+          labelEl.style.transform = `translate(-50%, ${offsetY.toFixed(1)}px)`;
         }
       }
     };
@@ -536,166 +798,59 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
     const frame = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
-      updatePositions(dt);
+      render(dt);
       rafId = requestAnimationFrame(frame);
     };
 
-    // Place all 8 nodes immediately before scheduling rAF so there is zero flash at (0,0)
-    updatePositions(0);
+    render(0);
     rafId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafId);
-  }, [interests, folioMeta]);
 
-  const handleCycle = (delta: number, e: React.MouseEvent<HTMLButtonElement>) => {
-    const pool = matchingIds.length > 0 ? matchingIds : interests.map((i) => i.id);
-    if (pool.length === 0) return;
-    const currentIdx = Math.max(0, pool.indexOf(selectedId));
-    const nextIdx = (currentIdx + delta + pool.length) % pool.length;
-    const nextId = pool[nextIdx];
-    const nextHex = folioMeta[nextId]?.waveHex ?? '#FF8AD2';
-    triggerNeuronWaveFromEvent(e, 'widget', nextHex);
-    setSelectedId(nextId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      obs?.disconnect();
+      window.removeEventListener('resize', resizeCanvas);
+    };
+  }, [interests]);
+
+  const handleOpenTopic = (topic: ResearchInterest, e: React.MouseEvent<HTMLButtonElement>) => {
+    const meta = CELESTIAL_META[topic.id] ?? FALLBACK_CELESTIAL_META;
+    triggerNeuronWaveFromEvent(e, 'page', meta.waveHex);
+    onSelectResearch?.(topic);
   };
-
-  const handleSelectTopic = (id: string, e: React.MouseEvent<HTMLButtonElement>) => {
-    const hex = folioMeta[id]?.waveHex ?? '#FF8AD2';
-    triggerNeuronWaveFromEvent(e, 'widget', hex);
-    setSelectedId(id);
-  };
-
-  const radii = useMemo(() => getRingRadii(stageSize.w, stageSize.h), [stageSize.w, stageSize.h]);
-  const cx = stageSize.w * 0.5;
-  const cy = stageSize.h * 0.5;
 
   const filteredInterests = useMemo(() => {
     if (activeTrack === 'all') return interests;
-    return interests.filter((i) => (folioMeta[i.id]?.track ?? 'systems') === activeTrack);
-  }, [interests, folioMeta, activeTrack]);
+    return interests.filter(
+      (i) => (CELESTIAL_META[i.id] ?? FALLBACK_CELESTIAL_META).track === activeTrack
+    );
+  }, [interests, activeTrack]);
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-4 w-full">
       {/* =================================================================
-          DESKTOP & TABLET KINETIC ORBITAL LAB STAGE
+          FULL-VIEWPORT NASA-STYLE DEEP-OBSIDIAN SOLAR SYSTEM (8 ORBITS)
          ================================================================= */}
       <div
         ref={stageRef}
+        data-nasa-space-band="true"
         className="research-orbital-stage hidden md:block"
-        style={{ '--orbit-accent': activeMeta.waveHex } as React.CSSProperties}
+        style={
+          {
+            '--orbit-accent': hoveredId ? hoveredMeta.waveHex : '#F5C76B',
+          } as React.CSSProperties
+        }
       >
-        {/* Dynamic radial aura synced to active orbiting topic */}
-        <div aria-hidden="true" className="research-orbital-aura" />
-
-        {/* Subtle twinkling observatory starfield */}
-        <svg
+        <canvas
+          ref={canvasRef}
+          className="pointer-events-none absolute inset-0 block h-full w-full"
           aria-hidden="true"
-          viewBox={`0 0 ${stageSize.w} ${stageSize.h}`}
-          className="pointer-events-none absolute inset-0 h-full w-full"
-        >
-          {STAR_FIELD.map((s, i) => (
-            <circle
-              key={i}
-              cx={(s.x / 100) * stageSize.w}
-              cy={(s.y / 100) * stageSize.h}
-              r={s.r}
-              fill="#FFF8FD"
-              className="research-orbital-star"
-              style={{ animationDelay: s.delay, animationDuration: s.dur }}
-            />
-          ))}
+        />
 
-          {/* Three tilted elliptical orbital rails + travelling signal pulses */}
-          {radii.map((r, rIdx) => {
-            const tilt = RING_TILTS[rIdx];
-            const pathId = `orbit-rail-${rIdx}`;
-            return (
-              <g key={rIdx} transform={`rotate(${tilt} ${cx} ${cy})`}>
-                <ellipse
-                  cx={cx}
-                  cy={cy}
-                  rx={r.rx}
-                  ry={r.ry}
-                  fill="none"
-                  stroke={rIdx === 1 ? 'rgba(245,199,107,0.34)' : 'rgba(255,138,210,0.28)'}
-                  strokeWidth={rIdx === 1 ? '1.5' : '1.25'}
-                  strokeDasharray={rIdx === 2 ? '5 7' : undefined}
-                />
-                <path
-                  id={pathId}
-                  d={`M ${cx - r.rx} ${cy} A ${r.rx} ${r.ry} 0 1 0 ${cx + r.rx} ${cy} A ${r.rx} ${r.ry} 0 1 0 ${cx - r.rx} ${cy}`}
-                  fill="none"
-                  stroke="none"
-                />
-                {!isPaused && (
-                  <circle
-                    r={rIdx === 0 ? 3.5 : 3}
-                    fill={rIdx === 1 ? '#F5C76B' : '#FF8AD2'}
-                    opacity="0.85"
-                  >
-                    <animateMotion
-                      dur={`${9 + rIdx * 4.5}s`}
-                      repeatCount="indefinite"
-                      keyPoints={rIdx === 1 ? '1;0' : '0;1'}
-                      keyTimes="0;1"
-                      calcMode="linear"
-                    >
-                      <mpath href={`#${pathId}`} />
-                    </animateMotion>
-                  </circle>
-                )}
-              </g>
-            );
-          })}
-
-          {/* Dynamic energy tether connecting active/hovered node to the core */}
-          <line
-            ref={tetherRef}
-            stroke={activeMeta.waveHex}
-            strokeWidth="2.1"
-            strokeDasharray="6 5"
-            strokeOpacity="0"
-            className="orbital-dash-flow"
-          />
-        </svg>
-
-        {/* Central Glowing Core Displaying Active Topic's Live Animated Graphic */}
-        <div
-          className="research-orbital-core"
-          style={{ '--orbit-accent': activeMeta.waveHex } as React.CSSProperties}
-        >
-          <span
-            aria-hidden="true"
-            className="research-orbital-core-ring"
-            style={{ borderColor: `${activeMeta.waveHex}70` }}
-          />
-          <span
-            className="font-mono-num text-[11px] font-extrabold tracking-[0.14em] uppercase"
-            style={{ color: activeMeta.waveHex }}
-          >
-            {activeTopic?.number} · Live Core
-          </span>
-          <AnimatedTopicGraphic
-            id={activeTopic?.id ?? 'optimization-in-ml'}
-            accent={activeMeta.waveHex}
-            variant="core"
-            animate={!isPaused}
-          />
-          <span className="max-w-[138px] truncate font-mono-num text-[10.5px] font-semibold text-[#E8DFF5]">
-            {activeMeta.shortLabel}
-          </span>
-        </div>
-
-        {/* 8 Continuously Orbiting Upright Topic Nodes */}
+        {/* 8 Accessible Transparent Hit Targets + Crisp Enlarged Planet Labels */}
         {interests.map((topic) => {
-          const meta = folioMeta[topic.id] ?? {
-            toneClass: 'folio-tone-rose',
-            waveHex: '#FF8AD2',
-            track: 'systems' as const,
-            trackLabel: 'Research Inquiry',
-            shortLabel: topic.title,
-            equationCue: '∇L(θ)',
-          };
-          const isSelected = selectedId === topic.id;
+          const meta = CELESTIAL_META[topic.id] ?? FALLBACK_CELESTIAL_META;
           const isHovered = hoveredId === topic.id;
+          const hitSize = Math.max(54, meta.globeSize + 14);
           return (
             <button
               key={topic.id}
@@ -703,197 +858,106 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
                 nodeRefs.current[topic.id] = el;
               }}
               type="button"
-              data-selected={isSelected ? 'true' : 'false'}
               data-hovered={isHovered ? 'true' : 'false'}
               onMouseEnter={() => setHoveredId(topic.id)}
               onMouseLeave={() => setHoveredId((prev) => (prev === topic.id ? null : prev))}
               onFocus={() => setHoveredId(topic.id)}
               onBlur={() => setHoveredId((prev) => (prev === topic.id ? null : prev))}
-              onClick={(e) => handleSelectTopic(topic.id, e)}
-              aria-pressed={isSelected}
-              className="research-orbital-node focus-visible:ring-2 focus-visible:ring-[#F5C76B] focus-visible:outline-none"
-              style={{ '--node-accent': meta.waveHex } as React.CSSProperties}
+              onClick={(e) => handleOpenTopic(topic, e)}
+              aria-label={`Open ${topic.title} observatory page`}
+              className="research-planet-node focus-visible:outline-none"
+              style={
+                {
+                  '--node-accent': meta.waveHex,
+                  width: `${hitSize}px`,
+                  height: `${hitSize}px`,
+                } as React.CSSProperties
+              }
             >
               <span
-                className="font-mono-num shrink-0 text-[11px] font-extrabold tracking-[0.06em]"
-                style={{ color: meta.waveHex }}
+                ref={(el) => {
+                  labelRefs.current[topic.id] = el;
+                }}
+                className="research-planet-label"
               >
-                {topic.number}
-              </span>
-              <span className="truncate text-[12.5px] font-semibold text-[#F8F3FF]">
-                {meta.shortLabel}
+                <span
+                  className="font-mono-num text-[12px] font-extrabold tracking-[0.06em]"
+                  style={{ color: isHovered ? meta.rimHex : '#F5C76B' }}
+                >
+                  {topic.number}
+                </span>
+                <span className="whitespace-nowrap">{meta.shortLabel}</span>
               </span>
             </button>
           );
         })}
 
-        {/* Compact Bottom-Corner Orbit Controls */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-3.5 z-40 flex items-center justify-between px-4">
-          <button
-            type="button"
-            aria-pressed={isPaused}
-            onClick={(e) => {
-              triggerNeuronWaveFromEvent(e, 'widget', '#F5C76B');
-              setIsPaused((prev) => !prev);
-            }}
-            className="research-orbital-ctrl pointer-events-auto"
-          >
-            <span aria-hidden="true">{isPaused ? '▶' : '⏸'}</span>
-            <span>{isPaused ? 'Resume Orbit' : 'Pause Orbit'}</span>
-          </button>
+        {/* Clean Bottom HUD: Pause Orbit Bottom-Left, Hint Centered (clear of Sensei-AI mascot) */}
+        <button
+          type="button"
+          aria-pressed={isPaused}
+          onClick={(e) => {
+            triggerNeuronWaveFromEvent(e, 'widget', '#F5C76B');
+            setIsPaused((prev) => !prev);
+          }}
+          className="research-orbital-ctrl absolute bottom-5 left-6 z-50 lg:left-10"
+        >
+          <span aria-hidden="true">{isPaused ? '▶' : '⏸'}</span>
+          <span>{isPaused ? 'Resume Orbit' : 'Pause Orbit'}</span>
+        </button>
 
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-label="Previous research topic"
-              onClick={(e) => handleCycle(-1, e)}
-              className="research-orbital-ctrl px-3"
-            >
-              ← Prev
-            </button>
-            <button
-              type="button"
-              aria-label="Next research topic"
-              onClick={(e) => handleCycle(1, e)}
-              className="research-orbital-ctrl px-3"
-            >
-              Next →
-            </button>
-          </div>
+        <p className="research-orbital-hint pointer-events-none absolute bottom-5 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap">
+          {hoveredId
+            ? `Open ${hoveredMeta.shortLabel} →`
+            : '8 Separate Orbits · Click any world to inspect'}
+        </p>
+      </div>
+
+      {/* =================================================================
+          MOBILE FULL-WIDTH DEEP-OBSIDIAN PLANET STRIP (< md screens)
+         ================================================================= */}
+      <div
+        data-nasa-space-band="true"
+        className="research-mobile-sky relative w-full overflow-hidden border-y border-[#F5C76B]/28 px-4 py-5 md:hidden"
+      >
+        <DeepSpaceBackdrop tintHex="#F5C76B" dense={false} animated={!isPaused} />
+        <div className="relative z-10 flex items-center justify-between gap-2 pb-3">
+          <span className="font-mono-num text-[11px] font-extrabold tracking-[0.14em] text-[#F5C76B] uppercase">
+            Research Worlds · Tap to open
+          </span>
+          <span className="font-mono-num text-[11px] font-semibold text-[#B8C1D6]">
+            {filteredInterests.length}
+          </span>
+        </div>
+
+        <div className="relative z-10 flex gap-3 overflow-x-auto pb-1">
+          {filteredInterests.map((topic) => {
+            const meta = CELESTIAL_META[topic.id] ?? FALLBACK_CELESTIAL_META;
+            return (
+              <button
+                key={topic.id}
+                type="button"
+                onClick={(e) => handleOpenTopic(topic, e)}
+                className="research-mobile-planet-card shrink-0"
+                style={{ '--node-accent': meta.waveHex } as React.CSSProperties}
+              >
+                <div className="flex h-16 w-16 items-center justify-center">
+                  <SolarSystemGlobe meta={meta} size={42} lightAngleDeg={-30} spin={!isPaused} />
+                </div>
+                <span
+                  className="font-mono-num text-[11px] font-extrabold tracking-[0.08em]"
+                  style={{ color: meta.waveHex }}
+                >
+                  {topic.number}
+                </span>
+                <span className="max-w-[118px] truncate text-[12.5px] font-semibold text-[#F5F2EB]">
+                  {meta.shortLabel}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
-
-      {/* =================================================================
-          MOBILE COMPACT SELECTOR STRIP (< md screens)
-         ================================================================= */}
-      <div className="flex gap-2 overflow-x-auto pb-1 md:hidden" role="tablist" aria-label="Research topics">
-        {filteredInterests.map((topic) => {
-          const meta = folioMeta[topic.id];
-          const active = topic.id === selectedId;
-          return (
-            <button
-              key={topic.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={(e) => handleSelectTopic(topic.id, e)}
-              className={`research-mobile-chip shrink-0 ${active ? 'is-active' : ''}`}
-              style={{ '--node-accent': meta?.waveHex ?? '#FF8AD2' } as React.CSSProperties}
-            >
-              <span className="font-mono-num text-xs font-extrabold" style={{ color: meta?.waveHex ?? '#FF8AD2' }}>
-                {topic.number}
-              </span>
-              <span className="whitespace-nowrap text-[13px] font-semibold">
-                {meta?.shortLabel ?? topic.title}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* =================================================================
-          BUILT-IN LIVE INSPECTOR PANEL (ALWAYS SYNCED BELOW THE ORBIT)
-         ================================================================= */}
-      {inspectedTopic && (
-        <article
-          key={inspectedTopic.id}
-          className="research-inspector-panel pixel-reveal"
-          style={{ '--inspector-accent': inspectedMeta.waveHex } as React.CSSProperties}
-        >
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-            {/* Left Chamber: Live Animated Math Plot + Formula */}
-            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#F5C76B]/28 bg-[#120C24] px-5 py-6 text-center shadow-[inset_0_0_32px_rgba(255,138,210,0.10)] lg:col-span-5">
-              <div className="flex w-full items-center justify-between gap-2 text-[11.5px] font-bold tracking-[0.12em] uppercase">
-                <span className="font-mono-num" style={{ color: inspectedMeta.waveHex }}>
-                  {inspectedTopic.number} · {inspectedMeta.trackLabel}
-                </span>
-                <span className="font-mono-num text-[#BFAFD6]">
-                  {Math.max(1, interests.findIndex((i) => i.id === inspectedTopic.id) + 1)} / {interests.length}
-                </span>
-              </div>
-
-              <div className="flex w-full items-center justify-center py-1">
-                <AnimatedTopicGraphic
-                  id={inspectedTopic.id}
-                  accent={inspectedMeta.waveHex}
-                  variant="inspector"
-                  animate={!isPaused}
-                />
-              </div>
-
-              <p className="font-mono-num text-[13px] font-semibold text-[#FDE68A]">
-                {inspectedMeta.equationCue}
-              </p>
-            </div>
-
-            {/* Right Chamber: Full Research Details & Sensei-AI Action */}
-            <div className="flex flex-col justify-between gap-4 lg:col-span-7">
-              <div>
-                <h3 className="font-display text-[1.5rem] leading-snug font-semibold italic tracking-[-0.02em] text-[#190E23] dark:text-[#FFF8FD] sm:text-[1.78rem]">
-                  {inspectedTopic.title}
-                </h3>
-
-                <p className="mt-2.5 text-[15.5px] leading-relaxed text-[#2D1F3C] dark:text-[#E2D6F0] sm:text-[16px]">
-                  {inspectedTopic.summary}
-                </p>
-
-                <div className="mt-4 border-t border-[#190E23]/12 pt-3.5 dark:border-white/12">
-                  <p
-                    className="font-mono-num text-[11.5px] font-extrabold tracking-[0.12em] uppercase"
-                    style={{ color: 'var(--inspector-accent-ink, #9D1763)' }}
-                  >
-                    Focus Topics
-                  </p>
-                  <p className="mt-1 text-[14.5px] font-semibold text-[#190E23] dark:text-[#F8F3FF]">
-                    {inspectedTopic.focusAreas.join(' · ')}
-                  </p>
-                </div>
-
-                <p className="mt-3 text-[14.5px] leading-relaxed text-[#3E2B52] dark:text-[#CFC2E2]">
-                  {inspectedTopic.explorationNote}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                {onAskBotAboutResearch && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      triggerNeuronWaveFromEvent(e, 'widget', inspectedMeta.waveHex);
-                      onAskBotAboutResearch(
-                        inspectedTopic.title,
-                        `Tell me about Tarun's research and experimental direction in "${inspectedTopic.title}"—specifically covering ${inspectedTopic.focusAreas.slice(0, 2).join(' and ')}.`
-                      );
-                    }}
-                    className="btn-sensei-plum shape-kintsugi btn-shimmer-sweep"
-                  >
-                    Ask {botName} about this topic →
-                  </button>
-                )}
-
-                <div className="flex items-center gap-2 md:hidden">
-                  <button
-                    type="button"
-                    aria-label="Previous topic"
-                    onClick={(e) => handleCycle(-1, e)}
-                    className="research-mobile-nav-btn"
-                  >
-                    ← Prev
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next topic"
-                    onClick={(e) => handleCycle(1, e)}
-                    className="research-mobile-nav-btn"
-                  >
-                    Next →
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      )}
     </div>
   );
 };

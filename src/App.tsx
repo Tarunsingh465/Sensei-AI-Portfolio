@@ -12,12 +12,18 @@ import { ProjectCaseStudy } from './components/ProjectCaseStudy';
 import { ProjectsSection } from './components/ProjectsSection';
 import { OfflineIndicator } from './components/PWAControls';
 import { ResearchInterestsSection } from './components/ResearchInterestsSection';
+import { ResearchObservatoryPage } from './components/ResearchObservatoryPage';
 import { ResumeContact } from './components/ResumeContact';
 import { ScrollReveal } from './components/ScrollReveal';
 import { SenseiBot } from './components/SenseiBot';
 import { TieredSkillsSection } from './components/TieredSkillsSection';
 import { ToriiGateIntro3D } from './components/ToriiGateIntro3D';
-import type { ExperienceItem, FeaturedProject, ProfileReport } from './types/profile';
+import type {
+  ExperienceItem,
+  FeaturedProject,
+  ProfileReport,
+  ResearchInterest,
+} from './types/profile';
 import { japaneseAmbientAudio } from './utils/japaneseAmbientAudio';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from './utils/neuronWave';
 
@@ -86,13 +92,22 @@ export const App: React.FC = () => {
     }
   });
 
-  // Dedicated sub-pages: Project Case Study OR About Sensei & Journey Page
+  // Dedicated sub-pages: Project Case Study, Research Observatory, OR About Sensei & Journey Page
   const [selectedProject, setSelectedProject] = useState<FeaturedProject | null>(() => {
     if (typeof window === 'undefined') return null;
     const hash = window.location.hash;
     if (hash.startsWith('#project/')) {
       const slug = hash.slice('#project/'.length);
       return (bundledProfile as ProfileReport).featuredProjects.find((p) => p.id === slug) ?? null;
+    }
+    return null;
+  });
+  const [selectedResearch, setSelectedResearch] = useState<ResearchInterest | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const hash = window.location.hash;
+    if (hash.startsWith('#research/')) {
+      const slug = hash.slice('#research/'.length);
+      return (bundledProfile as ProfileReport).researchInterests.find((r) => r.id === slug) ?? null;
     }
     return null;
   });
@@ -229,18 +244,27 @@ export const App: React.FC = () => {
         const slug = hash.slice('#project/'.length);
         const found = profile.featuredProjects.find((p) => p.id === slug) ?? null;
         setAboutPageOpen(false);
+        setSelectedResearch(null);
         setSelectedProject(found);
+      } else if (hash.startsWith('#research/')) {
+        const slug = hash.slice('#research/'.length);
+        const found = profile.researchInterests.find((r) => r.id === slug) ?? null;
+        setAboutPageOpen(false);
+        setSelectedProject(null);
+        setSelectedResearch(found);
       } else if (hash === '#about-sensei') {
         setSelectedProject(null);
+        setSelectedResearch(null);
         setAboutPageOpen(true);
       } else {
         setSelectedProject(null);
+        setSelectedResearch(null);
         setAboutPageOpen(false);
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [profile.featuredProjects]);
+  }, [profile.featuredProjects, profile.researchInterests]);
 
   useEffect(() => {
     let rafPending = false;
@@ -253,6 +277,8 @@ export const App: React.FC = () => {
           setActiveNav('about-sensei');
         } else if (selectedProject) {
           setActiveNav('projects');
+        } else if (selectedResearch) {
+          setActiveNav('research');
         } else {
           const sections = ['contact', 'research', 'experience', 'projects', 'skills', 'home'];
           for (const id of sections) {
@@ -276,16 +302,18 @@ export const App: React.FC = () => {
       window.removeEventListener('scroll', syncScroll);
       window.removeEventListener('resize', syncScroll);
     };
-  }, [selectedProject, aboutPageOpen]);
+  }, [selectedProject, selectedResearch, aboutPageOpen]);
 
   const handleNavigate = useCallback(
     (target: string) => {
       const behavior: ScrollBehavior = motionOn ? 'smooth' : 'auto';
-      if (selectedProject || aboutPageOpen) {
+      if (selectedProject || selectedResearch || aboutPageOpen) {
         setSelectedProject(null);
+        setSelectedResearch(null);
         setAboutPageOpen(false);
         if (
           window.location.hash.startsWith('#project/') ||
+          window.location.hash.startsWith('#research/') ||
           window.location.hash === '#about-sensei'
         ) {
           window.history.replaceState(null, '', target === 'home' ? '#' : `#${target}`);
@@ -308,11 +336,12 @@ export const App: React.FC = () => {
         document.getElementById(target)?.scrollIntoView({ behavior });
       }
     },
-    [selectedProject, aboutPageOpen, motionOn]
+    [selectedProject, selectedResearch, aboutPageOpen, motionOn]
   );
 
   const handleOpenAboutPage = useCallback(() => {
     setSelectedProject(null);
+    setSelectedResearch(null);
     setAboutPageOpen(true);
     window.history.pushState({ view: 'about-sensei' }, '', '#about-sensei');
     window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
@@ -332,6 +361,7 @@ export const App: React.FC = () => {
   const handleSelectProject = useCallback(
     (project: FeaturedProject) => {
       setAboutPageOpen(false);
+      setSelectedResearch(null);
       setSelectedProject(project);
       window.history.pushState({ projectId: project.id }, '', `#project/${project.id}`);
       window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
@@ -348,6 +378,30 @@ export const App: React.FC = () => {
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         document.getElementById('projects')?.scrollIntoView({ behavior });
+      });
+    });
+  }, [motionOn]);
+
+  const handleSelectResearch = useCallback(
+    (topic: ResearchInterest) => {
+      setAboutPageOpen(false);
+      setSelectedProject(null);
+      setSelectedResearch(topic);
+      window.history.pushState({ researchId: topic.id }, '', `#research/${topic.id}`);
+      window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
+    },
+    [motionOn]
+  );
+
+  const handleBackFromResearch = useCallback(() => {
+    const behavior: ScrollBehavior = motionOn ? 'smooth' : 'auto';
+    setSelectedResearch(null);
+    if (window.location.hash.startsWith('#research/')) {
+      window.history.replaceState(null, '', '#research');
+    }
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.getElementById('research')?.scrollIntoView({ behavior });
       });
     });
   }, [motionOn]);
@@ -400,7 +454,7 @@ export const App: React.FC = () => {
       {/* Pixel Spark Cursor + Neuron Waves + Evenly Spread Pixel Sakura & Snow on Main Site */}
       <PixelOverlays
         motionOn={fxOn}
-        sakuraMode={showIntro && !introRevealing ? 'off' : sakuraMode}
+        sakuraMode={(showIntro && !introRevealing) || selectedResearch ? 'off' : sakuraMode}
         isDark={isDark}
       />
 
@@ -447,6 +501,15 @@ export const App: React.FC = () => {
             onSelectProject={handleSelectProject}
             onAskBotAboutProject={handleAskBotAboutProject}
             onAskBotPrompt={handleAskBotPrompt}
+          />
+        ) : selectedResearch ? (
+          <ResearchObservatoryPage
+            topic={selectedResearch}
+            allTopics={profile.researchInterests}
+            botName={profile.bot.name}
+            onBack={handleBackFromResearch}
+            onSelectTopic={handleSelectResearch}
+            onAskBotAboutResearch={handleAskBotAboutResearch}
           />
         ) : (
           <div>
@@ -495,6 +558,7 @@ export const App: React.FC = () => {
                 fxOn={fxOn}
                 isDark={isDark}
                 onAskBotAboutResearch={handleAskBotAboutResearch}
+                onSelectResearch={handleSelectResearch}
               />
             </ScrollReveal>
             <ScrollReveal motionOn={motionOn} variant="hairline-draw">

@@ -2,11 +2,8 @@ import React, { useState } from 'react';
 import type { ResearchInterest } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
 import { HeroChapterHeader } from './ChapterMarker';
-import {
-  ResearchOrbitalLab,
-  type OrbitalTopicMeta,
-  type ResearchTrack,
-} from './ResearchOrbitalLab';
+import { CELESTIAL_META } from './ResearchCelestialAssets';
+import { ResearchOrbitalLab, type ResearchTrack } from './ResearchOrbitalLab';
 import { PixelSakuraBranch, SakuraFallCanvas } from './SakuraArt';
 
 interface ResearchInterestsSectionProps {
@@ -17,76 +14,10 @@ interface ResearchInterestsSectionProps {
   fxOn?: boolean;
   isDark?: boolean;
   onAskBotAboutResearch?: (topicTitle: string, prompt: string) => void;
+  onSelectResearch?: (topic: ResearchInterest) => void;
 }
 
 type PaperLens = 'continuous' | 'discrete';
-
-const FOLIO_META: Record<string, OrbitalTopicMeta> = {
-  'optimization-in-ml': {
-    toneClass: 'folio-tone-rose',
-    waveHex: '#FF8AD2',
-    track: 'core-math',
-    trackLabel: 'Core Paper Track',
-    shortLabel: 'ML Optimization',
-    equationCue: 'min_{θ ∈ ℝᵈ / ℤⁿ}  L(θ) + λΩ(θ)',
-  },
-  'activation-functions': {
-    toneClass: 'folio-tone-gold',
-    waveHex: '#F5C76B',
-    track: 'core-math',
-    trackLabel: 'Deep Math Track',
-    shortLabel: 'Activation Curves',
-    equationCue: 'σ_k(x) = x · Φ(βx)  |  ∂y/∂x',
-  },
-  'cryptographic-hash-ml': {
-    toneClass: 'folio-tone-indigo',
-    waveHex: '#60A5FA',
-    track: 'frontier',
-    trackLabel: 'Cryptography & Bitcoin ML',
-    shortLabel: 'Crypto Hash ML',
-    equationCue: 'H(m ∥ n) < 2²⁵⁶⁻ᵈ  |  ΔBit ≈ 0.50',
-  },
-  'quantum-machine-learning': {
-    toneClass: 'folio-tone-violet',
-    waveHex: '#A78BFA',
-    track: 'frontier',
-    trackLabel: 'Quantum ML Future',
-    shortLabel: 'Quantum ML',
-    equationCue: '|ψ(θ)⟩ = U(θ)|0⟩⊗ⁿ  |  ⟨H⟩_θ',
-  },
-  'ml-drift-reliability': {
-    toneClass: 'folio-tone-cyan',
-    waveHex: '#38BDF8',
-    track: 'systems',
-    trackLabel: 'Reliability & Drift',
-    shortLabel: 'Drift & Reliability',
-    equationCue: 'D_KL(P_live ‖ P_train) > τ',
-  },
-  'robust-explainable-ai': {
-    toneClass: 'folio-tone-magenta',
-    waveHex: '#F472B6',
-    track: 'systems',
-    trackLabel: 'Explainability & Defense',
-    shortLabel: 'Robust XAI',
-    equationCue: 'ϕ_i(f, x)  |  ‖δ‖_p ≤ ε',
-  },
-  'statistical-learning': {
-    toneClass: 'folio-tone-emerald',
-    waveHex: '#34D399',
-    track: 'core-math',
-    trackLabel: 'Uncertainty Theory',
-    shortLabel: 'Conformal Stats',
-    equationCue: 'P(Y ∈ C_α(X)) ≥ 1 − α',
-  },
-  'genai-retrieval': {
-    toneClass: 'folio-tone-teal',
-    waveHex: '#2DD4BF',
-    track: 'systems',
-    trackLabel: 'Grounded Retrieval',
-    shortLabel: 'Hybrid RAG',
-    equationCue: 'RRF(d) = Σ 1 / (k + r_i(d))',
-  },
-};
 
 const DRAFTING_STAGES = [
   {
@@ -136,6 +67,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
   fxOn,
   isDark,
   onAskBotAboutResearch,
+  onSelectResearch,
 }) => {
   const [activeTrack, setActiveTrack] = useState<ResearchTrack>('all');
   const [paperLens, setPaperLens] = useState<PaperLens>('continuous');
@@ -202,7 +134,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
   return (
     <section
       id="research"
-      className="research-twilight-canvas studio-sec"
+      className="research-twilight-canvas studio-sec !pb-0"
     >
       {/* Drifting Pixel Sakura Blossoms on Deep Twilight Canvas */}
       <SakuraFallCanvas
@@ -515,7 +447,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                   tab.id === 'all'
                     ? interests.length
                     : interests.filter(
-                        (item) => (FOLIO_META[item.id]?.track ?? 'systems') === tab.id
+                        (item) => (CELESTIAL_META[item.id]?.track ?? 'systems') === tab.id
                       ).length;
                 const active = activeTrack === tab.id;
                 return (
@@ -538,17 +470,18 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
             </div>
           </div>
 
-          {/* =================================================================
-              KINETIC ORBITAL LAB & BUILT-IN LIVE INSPECTOR PANEL
-             ================================================================= */}
-          <ResearchOrbitalLab
-            interests={interests}
-            folioMeta={FOLIO_META}
-            activeTrack={activeTrack}
-            botName={botName}
-            onAskBotAboutResearch={onAskBotAboutResearch}
-          />
         </div>
+      </div>
+
+      {/* =================================================================
+          FULL-WIDTH EDGE-TO-EDGE DEEP-OBSIDIAN SOLAR SYSTEM (8 ORBITS)
+         ================================================================= */}
+      <div className="relative z-20 w-full">
+        <ResearchOrbitalLab
+          interests={interests}
+          activeTrack={activeTrack}
+          onSelectResearch={onSelectResearch}
+        />
       </div>
     </section>
   );
