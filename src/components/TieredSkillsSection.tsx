@@ -13,9 +13,18 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
   skillTiers,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const dockRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Partial<Record<TierFilter, HTMLButtonElement | null>>>({});
   const [tierFilter, setTierFilter] = useState<TierFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isInView, setIsInView] = useState<boolean>(true);
+  const [pillRect, setPillRect] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    ready: boolean;
+  }>({ x: 0, y: 0, w: 0, h: 0, ready: false });
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -64,6 +73,44 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
     return counts;
   }, [skillTiers, allCategories.length]);
 
+  useEffect(() => {
+    let active = true;
+    const syncPill = () => {
+      if (!active) return;
+      const btn = tabRefs.current[tierFilter];
+      if (!btn) return;
+      setPillRect({
+        x: btn.offsetLeft,
+        y: btn.offsetTop,
+        w: btn.offsetWidth,
+        h: btn.offsetHeight,
+        ready: true,
+      });
+    };
+
+    syncPill();
+    window.addEventListener('resize', syncPill);
+    const ro =
+      typeof ResizeObserver !== 'undefined' && dockRef.current
+        ? new ResizeObserver(syncPill)
+        : null;
+    if (ro && dockRef.current) ro.observe(dockRef.current);
+
+    const fontsPromise =
+      typeof document !== 'undefined' && 'fonts' in document
+        ? (document as Document & { fonts?: FontFaceSet }).fonts?.ready
+        : undefined;
+    if (fontsPromise) {
+      fontsPromise.then(syncPill).catch(() => {});
+    }
+
+    return () => {
+      active = false;
+      ro?.disconnect();
+      window.removeEventListener('resize', syncPill);
+    };
+  }, [tierFilter, tierCounts]);
+
   const handleToggleExpand = (
     id: string,
     e?: React.MouseEvent<HTMLButtonElement>
@@ -98,33 +145,31 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
           className="mb-5 sm:mb-6"
         />
 
-        {/* Balanced Headline + Unboxed Dynamic Metrics + Tier Filter Tabs */}
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div className="max-w-3xl">
-            <h2 className="t-h1 text-[var(--ink)] [text-wrap:balance]">
-              AI, Data Science &amp;{' '}
-              <em className="font-editorial-italic text-[var(--rose)]">
-                Mathematical Toolkit
-              </em>
-            </h2>
-            <p className="mt-3 flex flex-wrap items-center gap-x-2.5 text-sm text-[var(--ink-muted)]">
-              <span className="font-mono-num font-semibold text-[var(--ink)]">
-                {totalSkillsCount} skills
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{allCategories.length} domains</span>
-              <span aria-hidden="true">·</span>
-              <span>{skillTiers.length} tiers</span>
-              <span aria-hidden="true" className="hidden sm:inline">·</span>
-              <span className="hidden sm:inline">Hover to preview, click any row to open</span>
-            </p>
-          </div>
+        {/* Single-Line Headline Aligned with Section 03–Matched Sliding Pill Dock */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+          <h2 className="font-display min-w-0 text-[clamp(1.4rem,2.25vw,2.65rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--ink)] lg:whitespace-nowrap">
+            AI, Data Science &amp;{' '}
+            <em className="font-editorial-italic text-[var(--rose)]">
+              Mathematical Toolkit
+            </em>
+          </h2>
 
           <div
-            className="filter-tab-bar self-start lg:self-auto"
+            ref={dockRef}
+            className="additional-filter-dock shrink-0 self-start sm:flex-nowrap lg:self-auto"
             role="group"
             aria-label="Filter skill tiers"
           >
+            <span
+              aria-hidden="true"
+              className="additional-sliding-pill"
+              style={{
+                transform: `translate3d(${pillRect.x}px, ${pillRect.y}px, 0)`,
+                width: `${pillRect.w}px`,
+                height: `${pillRect.h}px`,
+                opacity: pillRect.ready ? 1 : 0,
+              }}
+            />
             {(
               [
                 { id: 'all', label: `All (${tierCounts.all})` },
@@ -135,16 +180,32 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
             ).map((tab) => (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
                 type="button"
                 aria-pressed={tierFilter === tab.id}
                 onClick={(e) => handleTierFilter(tab.id, e)}
-                className="filter-tab-btn shape-chamfer whitespace-nowrap shrink-0"
+                className="additional-filter-btn"
               >
                 {tab.label}
               </button>
             ))}
           </div>
         </div>
+
+        {/* Clean Unboxed Metadata Row Beneath the Aligned Heading & Tabs */}
+        <p className="mt-3 flex flex-wrap items-center gap-x-2.5 text-sm text-[var(--ink-muted)]">
+          <span className="font-mono-num font-semibold text-[var(--ink)]">
+            {totalSkillsCount} skills
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>{allCategories.length} domains</span>
+          <span aria-hidden="true">·</span>
+          <span>{skillTiers.length} tiers</span>
+          <span aria-hidden="true" className="hidden sm:inline">·</span>
+          <span className="hidden sm:inline">Hover to peek, click to unfold</span>
+        </p>
 
         {/* Full-Width Monumental Editorial Typographic Index Ledger */}
         <EditorialSkillsIndex

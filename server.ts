@@ -1034,6 +1034,44 @@ if ('caches' in window) {
     });
     app.use(vite.middlewares);
   } else {
+    let cachedPreviewHtml = '';
+    let cachedPreviewMtime = 0;
+    const sendPreviewOrProdIndex = (res: express.Response) => {
+      if (!existsSync(distIndex)) {
+        res.setHeader('Retry-After', '2');
+        res.status(503).type('text/plain').send('Building preview, please refresh in a moment.');
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      if (IS_PROD) {
+        res.sendFile(distIndex, (err) => {
+          if (err && !res.headersSent) {
+            res.setHeader('Retry-After', '2');
+            res.status(503).type('text/plain').send('Building preview, please refresh in a moment.');
+          }
+        });
+        return;
+      }
+      try {
+        const mtime = statSync(distIndex).mtimeMs;
+        if (!cachedPreviewHtml || mtime !== cachedPreviewMtime) {
+          cachedPreviewHtml = readFileSync(distIndex, 'utf-8')
+            .replace(/<script id="vite-plugin-pwa:register-sw"[^>]*><\/script>/gi, '')
+            .replace(/<link rel="manifest" href="\/manifest\.webmanifest">/gi, '');
+          cachedPreviewMtime = mtime;
+        }
+        res.type('html').send(cachedPreviewHtml);
+      } catch {
+        res.sendFile(distIndex);
+      }
+    };
+
+    if (!IS_PROD) {
+      app.get(['/', '/index.html'], (_req, res) => {
+        sendPreviewOrProdIndex(res);
+      });
+    }
+
     app.use(
       express.static(distDir, {
         maxAge: '30d',
@@ -1069,18 +1107,7 @@ if ('caches' in window) {
         res.status(404).type('text/plain').send('Not found');
         return;
       }
-      if (!existsSync(distIndex)) {
-        res.setHeader('Retry-After', '2');
-        res.status(503).type('text/plain').send('Building preview, please refresh in a moment.');
-        return;
-      }
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(distIndex, (err) => {
-        if (err && !res.headersSent) {
-          res.setHeader('Retry-After', '2');
-          res.status(503).type('text/plain').send('Building preview, please refresh in a moment.');
-        }
-      });
+      sendPreviewOrProdIndex(res);
     });
   }
 

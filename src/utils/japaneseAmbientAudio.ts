@@ -152,7 +152,7 @@ class JapaneseAmbientPlayer {
   private createAudioElement(src: string): HTMLAudioElement {
     const audio = new Audio(src);
     audio.loop = true;
-    audio.preload = 'auto';
+    audio.preload = 'none';
     audio.volume = 0;
 
     // Seamless loop safeguard in case a browser fires 'ended' near track boundary
