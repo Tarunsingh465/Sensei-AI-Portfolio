@@ -1,7 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import type { ResearchInterest } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
 import { HeroChapterHeader } from './ChapterMarker';
+import {
+  ResearchOrbitalLab,
+  type OrbitalTopicMeta,
+  type ResearchTrack,
+} from './ResearchOrbitalLab';
 import { PixelSakuraBranch, SakuraFallCanvas } from './SakuraArt';
 
 interface ResearchInterestsSectionProps {
@@ -14,23 +19,15 @@ interface ResearchInterestsSectionProps {
   onAskBotAboutResearch?: (topicTitle: string, prompt: string) => void;
 }
 
-type ResearchTrack = 'all' | 'core-math' | 'frontier' | 'systems';
 type PaperLens = 'continuous' | 'discrete';
 
-interface FolioMeta {
-  toneClass: string;
-  waveHex: string;
-  track: Exclude<ResearchTrack, 'all'>;
-  trackLabel: string;
-  equationCue: string;
-}
-
-const FOLIO_META: Record<string, FolioMeta> = {
+const FOLIO_META: Record<string, OrbitalTopicMeta> = {
   'optimization-in-ml': {
     toneClass: 'folio-tone-rose',
     waveHex: '#FF8AD2',
     track: 'core-math',
     trackLabel: 'Core Paper Track',
+    shortLabel: 'ML Optimization',
     equationCue: 'min_{θ ∈ ℝᵈ / ℤⁿ}  L(θ) + λΩ(θ)',
   },
   'activation-functions': {
@@ -38,6 +35,7 @@ const FOLIO_META: Record<string, FolioMeta> = {
     waveHex: '#F5C76B',
     track: 'core-math',
     trackLabel: 'Deep Math Track',
+    shortLabel: 'Activation Curves',
     equationCue: 'σ_k(x) = x · Φ(βx)  |  ∂y/∂x',
   },
   'cryptographic-hash-ml': {
@@ -45,6 +43,7 @@ const FOLIO_META: Record<string, FolioMeta> = {
     waveHex: '#60A5FA',
     track: 'frontier',
     trackLabel: 'Cryptography & Bitcoin ML',
+    shortLabel: 'Crypto Hash ML',
     equationCue: 'H(m ∥ n) < 2²⁵⁶⁻ᵈ  |  ΔBit ≈ 0.50',
   },
   'quantum-machine-learning': {
@@ -52,6 +51,7 @@ const FOLIO_META: Record<string, FolioMeta> = {
     waveHex: '#A78BFA',
     track: 'frontier',
     trackLabel: 'Quantum ML Future',
+    shortLabel: 'Quantum ML',
     equationCue: '|ψ(θ)⟩ = U(θ)|0⟩⊗ⁿ  |  ⟨H⟩_θ',
   },
   'ml-drift-reliability': {
@@ -59,6 +59,7 @@ const FOLIO_META: Record<string, FolioMeta> = {
     waveHex: '#38BDF8',
     track: 'systems',
     trackLabel: 'Reliability & Drift',
+    shortLabel: 'Drift & Reliability',
     equationCue: 'D_KL(P_live ‖ P_train) > τ',
   },
   'robust-explainable-ai': {
@@ -66,6 +67,7 @@ const FOLIO_META: Record<string, FolioMeta> = {
     waveHex: '#F472B6',
     track: 'systems',
     trackLabel: 'Explainability & Defense',
+    shortLabel: 'Robust XAI',
     equationCue: 'ϕ_i(f, x)  |  ‖δ‖_p ≤ ε',
   },
   'statistical-learning': {
@@ -73,6 +75,7 @@ const FOLIO_META: Record<string, FolioMeta> = {
     waveHex: '#34D399',
     track: 'core-math',
     trackLabel: 'Uncertainty Theory',
+    shortLabel: 'Conformal Stats',
     equationCue: 'P(Y ∈ C_α(X)) ≥ 1 − α',
   },
   'genai-retrieval': {
@@ -80,6 +83,7 @@ const FOLIO_META: Record<string, FolioMeta> = {
     waveHex: '#2DD4BF',
     track: 'systems',
     trackLabel: 'Grounded Retrieval',
+    shortLabel: 'Hybrid RAG',
     equationCue: 'RRF(d) = Σ 1 / (k + r_i(d))',
   },
 };
@@ -122,138 +126,7 @@ const TRACK_FILTERS: { id: ResearchTrack; label: string }[] = [
   { id: 'systems', label: 'Reliability & RAG' },
 ];
 
-/**
- * Enlarged Crisp Mathematical SVG Motif per Research Folio
- */
-const MathMotifSVG: React.FC<{ id: string; strokeColor?: string }> = ({
-  id,
-  strokeColor = 'var(--folio-accent, #9D1763)',
-}) => {
-  switch (id) {
-    case 'optimization-in-ml':
-      return (
-        <svg viewBox="0 0 112 56" className="h-14 w-28 shrink-0" aria-hidden="true">
-          <path
-            d="M 8 12 Q 56 58 104 12"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.24"
-            strokeWidth="1.8"
-          />
-          <path
-            d="M 16 18 Q 40 44 56 38 T 94 20"
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            className="research-svg-pulse"
-          />
-          <circle cx="18" cy="19" r="3.4" fill="#F5C76B" />
-          <circle cx="38" cy="34" r="3.4" fill="#FF8AD2" />
-          <circle cx="56" cy="38" r="4.2" fill={strokeColor} />
-        </svg>
-      );
-    case 'activation-functions':
-      return (
-        <svg viewBox="0 0 112 56" className="h-14 w-28 shrink-0" aria-hidden="true">
-          <line x1="10" y1="34" x2="102" y2="34" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1.4" />
-          <line x1="56" y1="6" x2="56" y2="50" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1.4" />
-          <path
-            d="M 12 34 C 30 34, 40 44, 56 34 C 70 24, 82 12, 100 8"
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            className="research-svg-pulse"
-          />
-          <circle cx="43" cy="39" r="3.2" fill="#F5C76B" />
-          <circle cx="56" cy="34" r="3.6" fill={strokeColor} />
-        </svg>
-      );
-    case 'cryptographic-hash-ml':
-      return (
-        <svg viewBox="0 0 112 56" className="h-14 w-28 shrink-0" aria-hidden="true">
-          {[12, 22, 32, 42, 52, 62, 72, 82, 92].map((x, idx) => {
-            const heights = [16, 32, 22, 40, 18, 36, 26, 42, 20];
-            const h = heights[idx];
-            return (
-              <rect
-                key={x}
-                x={x}
-                y={48 - h}
-                width="5.5"
-                height={h}
-                rx="2"
-                fill={idx % 3 === 0 ? '#F5C76B' : strokeColor}
-                fillOpacity={idx % 2 === 0 ? '0.92' : '0.48'}
-              />
-            );
-          })}
-        </svg>
-      );
-    case 'quantum-machine-learning':
-      return (
-        <svg viewBox="0 0 112 56" className="h-14 w-28 shrink-0" aria-hidden="true">
-          <ellipse cx="56" cy="28" rx="38" ry="16" fill="none" stroke={strokeColor} strokeOpacity="0.38" strokeWidth="1.6" />
-          <path
-            d="M 12 28 Q 34 6, 56 28 T 100 28"
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth="2.6"
-            className="research-svg-pulse"
-          />
-          <circle cx="56" cy="28" r="5" fill="#FF8AD2" />
-          <circle cx="32" cy="18" r="3.2" fill="#F5C76B" />
-          <circle cx="80" cy="38" r="3.2" fill={strokeColor} />
-        </svg>
-      );
-    case 'ml-drift-reliability':
-      return (
-        <svg viewBox="0 0 112 56" className="h-14 w-28 shrink-0" aria-hidden="true">
-          <path d="M 10 46 Q 36 8, 62 46" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2" />
-          <path
-            d="M 42 46 Q 70 8, 100 46"
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth="2.8"
-            className="research-svg-pulse"
-          />
-        </svg>
-      );
-    case 'robust-explainable-ai':
-      return (
-        <svg viewBox="0 0 112 56" className="h-14 w-28 shrink-0" aria-hidden="true">
-          <rect x="14" y="12" width="68" height="7" rx="2.5" fill={strokeColor} fillOpacity="0.9" />
-          <rect x="14" y="24" width="50" height="7" rx="2.5" fill="#F5C76B" fillOpacity="0.9" />
-          <rect x="14" y="36" width="32" height="7" rx="2.5" fill={strokeColor} fillOpacity="0.52" />
-        </svg>
-      );
-    case 'statistical-learning':
-      return (
-        <svg viewBox="0 0 112 56" className="h-14 w-28 shrink-0" aria-hidden="true">
-          <path
-            d="M 10 46 C 30 46, 40 10, 56 10 C 72 10, 82 46, 102 46"
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth="2.8"
-            className="research-svg-pulse"
-          />
-          <line x1="36" y1="28" x2="36" y2="48" stroke="#F5C76B" strokeWidth="2" strokeDasharray="3 3" />
-          <line x1="76" y1="28" x2="76" y2="48" stroke="#F5C76B" strokeWidth="2" strokeDasharray="3 3" />
-        </svg>
-      );
-    default:
-      return (
-        <svg viewBox="0 0 112 56" className="h-14 w-28 shrink-0" aria-hidden="true">
-          <circle cx="26" cy="18" r="5" fill={strokeColor} />
-          <circle cx="26" cy="38" r="5" fill="#F5C76B" />
-          <circle cx="86" cy="28" r="6" fill={strokeColor} />
-          <line x1="31" y1="19" x2="80" y2="27" stroke={strokeColor} strokeWidth="2.2" className="research-svg-pulse" />
-          <line x1="31" y1="37" x2="80" y2="29" stroke="#F5C76B" strokeWidth="2.2" />
-        </svg>
-      );
-  }
-};
+
 
 export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> = ({
   intro,
@@ -267,7 +140,6 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
   const [activeTrack, setActiveTrack] = useState<ResearchTrack>('all');
   const [paperLens, setPaperLens] = useState<PaperLens>('continuous');
   const [selectedStageStep, setSelectedStageStep] = useState<string | null>(null);
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
   const resolvedMotion =
     typeof motionOn === 'boolean'
@@ -288,46 +160,9 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
       : typeof document !== 'undefined' &&
         document.documentElement.classList.contains('dark');
 
-  const filteredInterests = useMemo(() => {
-    if (activeTrack === 'all') return interests;
-    return interests.filter(
-      (item) => (FOLIO_META[item.id]?.track ?? 'systems') === activeTrack
-    );
-  }, [interests, activeTrack]);
-
-  const allVisibleIds = useMemo(
-    () => filteredInterests.map((item) => item.id),
-    [filteredInterests]
-  );
-
-  const allExpanded =
-    allVisibleIds.length > 0 &&
-    allVisibleIds.every((id) => expandedIds.includes(id));
-
   const activeStage = selectedStageStep
     ? DRAFTING_STAGES.find((s) => s.step === selectedStageStep) ?? null
     : null;
-
-  const toggleFolio = (
-    id: string,
-    waveHex: string,
-    e: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    triggerNeuronWaveFromEvent(e, 'widget', waveHex);
-    // Single-folio accordion on individual clicks: clicking another card auto-closes the previous one
-    setExpandedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [id]
-    );
-  };
-
-  const toggleAll = (e: React.MouseEvent<HTMLButtonElement>) => {
-    triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
-    if (allExpanded) {
-      setExpandedIds((prev) => prev.filter((id) => !allVisibleIds.includes(id)));
-    } else {
-      setExpandedIds((prev) => Array.from(new Set([...prev, ...allVisibleIds])));
-    }
-  };
 
   const handleCardMove = (
     e: React.MouseEvent<HTMLElement>,
@@ -362,139 +197,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
     }
   };
 
-  const renderFolioCard = (item: ResearchInterest) => {
-    const isOpen = expandedIds.includes(item.id);
-    const meta = FOLIO_META[item.id] ?? {
-      toneClass: 'folio-tone-rose',
-      waveHex: '#FF8AD2',
-      track: 'systems',
-      trackLabel: 'Research Inquiry',
-      equationCue: '∇L(θ)',
-    };
 
-    return (
-      <article
-        key={item.id}
-        data-open={isOpen ? 'true' : 'false'}
-        onMouseMove={(e) => handleCardMove(e, true)}
-        onMouseLeave={(e) => resetCardMove(e, true)}
-        className={`research-folio-card ${meta.toneClass} flex flex-col md:min-h-[252px]`}
-      >
-        <span aria-hidden="true" className="research-folio-rim" />
-
-        <div className="relative z-10 flex flex-1 flex-col justify-between p-6 sm:p-7">
-          <button
-            type="button"
-            onClick={(e) => toggleFolio(item.id, meta.waveHex, e)}
-            aria-expanded={isOpen}
-            aria-controls={`research-panel-${item.id}`}
-            className="group w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-[#9D1763] focus-visible:outline-none"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <span
-                    className="font-mono-num tabular-nums text-base font-extrabold tracking-[0.08em] uppercase sm:text-[17px]"
-                    style={{ color: 'var(--folio-accent)' }}
-                  >
-                    {item.number}
-                  </span>
-                  <span aria-hidden="true" className="text-[#8A6D84]">
-                    ·
-                  </span>
-                  <span className="font-mono-num text-[13px] font-extrabold tracking-[0.12em] text-[#4C3260] uppercase sm:text-[13.5px]">
-                    {meta.trackLabel}
-                  </span>
-                </div>
-
-                <h3 className="font-display mt-3 text-[1.42rem] leading-snug font-semibold italic tracking-[-0.018em] text-[#190E23] transition-colors group-hover:text-[#9D1763] sm:text-[1.58rem]">
-                  {item.title}
-                </h3>
-              </div>
-
-              <div className="flex shrink-0 flex-col items-end gap-2.5">
-                <MathMotifSVG id={item.id} />
-                <span
-                  aria-hidden="true"
-                  className={`shape-kintsugi font-mono-num inline-flex items-center border-[1.5px] px-3 py-1 text-[13px] font-extrabold uppercase transition-all ${
-                    isOpen
-                      ? 'border-[#1E1035] bg-[#1E1035] text-[#FFFDF8]'
-                      : 'border-[#190E23]/22 bg-white/80 text-[#190E23] group-hover:border-[#9D1763] group-hover:text-[#9D1763]'
-                  }`}
-                >
-                  {isOpen ? 'Close −' : 'Read +'}
-                </span>
-              </div>
-            </div>
-
-            <p className="mt-3.5 text-[16px] leading-relaxed text-[#2D1F3C] sm:text-[16.5px]">
-              {item.summary}
-            </p>
-
-            <p className="font-mono-num mt-4 text-[13.5px] font-bold text-[#5A3F70]">
-              {meta.equationCue}
-            </p>
-          </button>
-
-          {/* Expandable Research Findings & Focus Areas Drawer */}
-          {isOpen && (
-            <div
-              id={`research-panel-${item.id}`}
-              className="pixel-reveal mt-5 space-y-4 border-t border-[#190E23]/14 pt-5"
-            >
-              <div>
-                <p
-                  className="font-mono-num text-xs font-extrabold tracking-[0.14em] uppercase"
-                  style={{ color: 'var(--folio-accent)' }}
-                >
-                  Focus Topics &amp; Formulations
-                </p>
-                <p className="mt-1.5 text-[15.5px] font-semibold text-[#190E23]">
-                  {item.focusAreas.join(' · ')}
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-[#190E23]/12 bg-white/70 p-4">
-                <p className="font-mono-num text-xs font-extrabold tracking-[0.14em] text-[#4C3260] uppercase">
-                  Experimental &amp; Study Note
-                </p>
-                <p className="mt-2 text-[15.5px] leading-relaxed text-[#291B36]">
-                  {item.explorationNote}
-                </p>
-              </div>
-
-              {onAskBotAboutResearch && (
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      triggerNeuronWaveFromEvent(e, 'widget', meta.waveHex);
-                      onAskBotAboutResearch(
-                        item.title,
-                        `Tell me about Tarun's research and experimental direction in "${item.title}"—specifically covering ${item.focusAreas.slice(0, 2).join(' and ')}.`
-                      );
-                    }}
-                    className="btn-sensei-plum shape-kintsugi btn-shimmer-sweep"
-                  >
-                    Ask {botName} about this topic →
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => toggleFolio(item.id, meta.waveHex, e)}
-                    className="font-mono-num cursor-pointer rounded-xl border-[1.5px] border-[#190E23]/22 bg-white/80 px-3.5 py-2 text-xs font-bold text-[#190E23] transition-colors hover:border-[#9D1763] hover:text-[#9D1763]"
-                  >
-                    Close −
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </article>
-    );
-  };
 
   return (
     <section
@@ -532,23 +235,13 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
             className="mb-5 sm:mb-6"
           />
 
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4">
             <h2 className="font-display text-[clamp(1.65rem,2.85vw,2.85rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--ink)] lg:whitespace-nowrap">
               Active Research &amp;{' '}
               <em className="font-editorial-italic text-[var(--rose)]">
                 Mathematical Research
               </em>
             </h2>
-
-            <button
-              type="button"
-              onClick={toggleAll}
-              className="btn-gold-glow shape-kintsugi btn-shimmer-sweep shrink-0 self-start px-5 py-2.5 text-sm lg:self-auto"
-            >
-              {allExpanded
-                ? `Collapse all (${filteredInterests.length}) −`
-                : `Expand all (${filteredInterests.length}) +`}
-            </button>
           </div>
 
           <p className="mt-4 w-full text-[16.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[17.5px]">
@@ -809,10 +502,14 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
           </div>
 
           {/* =================================================================
-              LUMINOUS SAKURA-GOLD TRACK FILTER BAR & LARGE COUNTER CAPTION
+              FULL-WIDTH SYMMETRIC 4-EQUAL-TAB FILTER BAR (NO COUNTER LINE)
              ================================================================= */}
-          <div className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="research-filter-dock">
+          <div className="mt-10 w-full">
+            <div
+              role="tablist"
+              aria-label="Filter research tracks"
+              className="research-filter-dock grid w-full grid-cols-2 gap-2 sm:grid-cols-4"
+            >
               {TRACK_FILTERS.map((tab) => {
                 const count =
                   tab.id === 'all'
@@ -825,51 +522,32 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                   <button
                     key={tab.id}
                     type="button"
+                    role="tab"
+                    aria-selected={active}
                     data-active={active ? 'true' : 'false'}
                     onClick={(e) => {
                       triggerNeuronWaveFromEvent(e, 'widget', '#F5C76B');
                       setActiveTrack(tab.id);
                     }}
-                    className="research-filter-tab"
+                    className="research-filter-tab flex w-full items-center justify-center text-center"
                   >
                     {tab.label} ({count})
                   </button>
                 );
               })}
             </div>
-
-            <p className="font-display text-[15.5px] font-medium italic tracking-[-0.008em] text-[#2A173B] dark:text-[#F4E6F9]">
-              Showing{' '}
-              <span className="font-mono-num not-italic font-extrabold text-[#9D1763] dark:text-[#F5C76B]">
-                {filteredInterests.length}
-              </span>{' '}
-              of{' '}
-              <span className="font-mono-num not-italic font-extrabold text-[#9D1763] dark:text-[#F5C76B]">
-                {interests.length}
-              </span>{' '}
-              research folios · Click any card to inspect
-            </p>
           </div>
 
           {/* =================================================================
-              SYMMETRICAL 2-COLUMN INDEPENDENT STACKS (NO BLANK VERTICAL GAPS)
+              KINETIC ORBITAL LAB & BUILT-IN LIVE INSPECTOR PANEL
              ================================================================= */}
-          <div className="mt-7 flex flex-col gap-7 md:hidden">
-            {filteredInterests.map((item) => renderFolioCard(item))}
-          </div>
-
-          <div className="mt-7 hidden md:grid md:grid-cols-2 md:items-start md:gap-7">
-            <div className="flex flex-col gap-7">
-              {filteredInterests
-                .filter((_, idx) => idx % 2 === 0)
-                .map((item) => renderFolioCard(item))}
-            </div>
-            <div className="flex flex-col gap-7">
-              {filteredInterests
-                .filter((_, idx) => idx % 2 === 1)
-                .map((item) => renderFolioCard(item))}
-            </div>
-          </div>
+          <ResearchOrbitalLab
+            interests={interests}
+            folioMeta={FOLIO_META}
+            activeTrack={activeTrack}
+            botName={botName}
+            onAskBotAboutResearch={onAskBotAboutResearch}
+          />
         </div>
       </div>
     </section>
