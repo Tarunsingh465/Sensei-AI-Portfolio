@@ -2,14 +2,14 @@ import React, { useEffect, useId, useRef } from 'react';
 import type { ResearchTrack } from './ResearchOrbitalLab';
 
 export type PlanetTextureKind =
-  | 'rocky'
-  | 'ocean'
-  | 'gas-giant'
-  | 'biosphere'
-  | 'violet-ringed'
-  | 'citadel'
-  | 'ice'
-  | 'binary';
+  | 'cratered'
+  | 'cloud-amber'
+  | 'ocean-clouds'
+  | 'rust-desert'
+  | 'banded-storm'
+  | 'pale-ringed'
+  | 'cyan-ice'
+  | 'azure-ice';
 
 export interface CelestialTopicMeta {
   toneClass: string;
@@ -27,6 +27,7 @@ export interface CelestialTopicMeta {
   planetClass: string;
   globeSize: number;
   hasRing?: boolean;
+  ringStyle?: 'wide' | 'narrow';
   ringTiltDeg?: number;
   ringHex?: string;
   ringOuterHex?: string;
@@ -48,218 +49,221 @@ export interface CelestialTopicMeta {
 }
 
 export const CELESTIAL_META: Record<string, CelestialTopicMeta> = {
+  // 01 — Innermost cratered silicate world
   'optimization-in-ml': {
-    toneClass: 'folio-tone-rose',
-    waveHex: '#F472B6',
-    rimHex: '#FBCFE8',
-    coreHex: '#FDE8F1',
-    midHex: '#A63A6A',
-    darkHex: '#260B18',
-    bandHex: 'rgba(255, 224, 178, 0.34)',
-    textureKind: 'rocky',
+    toneClass: 'folio-tone-slate',
+    waveHex: '#CBD5E1',
+    rimHex: '#E2E8F0',
+    coreHex: '#D6D3D1',
+    midHex: '#78716C',
+    darkHex: '#1C1917',
+    bandHex: 'rgba(226, 232, 240, 0.28)',
+    textureKind: 'cratered',
     track: 'core-math',
     trackLabel: 'Core Paper Track',
     shortLabel: 'ML Optimization',
     equationCue: 'min_{θ ∈ ℝᵈ / ℤⁿ}  L(θ) + λΩ(θ)',
-    planetClass: 'Inner Terrestrial · Rose-Quartz',
-    globeSize: 38,
+    planetClass: 'Cratered Silicate World',
+    globeSize: 30,
     orbitIndex: 0,
-    orbitTiltDeg: -4.8,
-    eccentricity: 0.032,
-    baseAngle: 2.28,
-    speed: 0.19,
+    orbitTiltDeg: -4.4,
+    eccentricity: 0.036,
+    baseAngle: 1.92,
+    speed: 0.21,
     plotCaption: 'Loss trajectory descending toward global basin θ*',
     plotAlternateCaption: 'Curvature overlay tracing saddle-point escape',
     conciseSummary: 'Comparing continuous gradient curvature against discrete combinatorial formulations in ML.',
     conciseNote: 'Benchmarks convergence speed, stability, and generalization gaps across both regimes.',
   },
-  'ml-drift-reliability': {
-    toneClass: 'folio-tone-cyan',
-    waveHex: '#38BDF8',
-    rimHex: '#BAE6FD',
-    coreHex: '#E0F2FE',
-    midHex: '#12649B',
-    darkHex: '#041424',
-    bandHex: 'rgba(255, 255, 255, 0.38)',
-    textureKind: 'ocean',
-    track: 'systems',
-    trackLabel: 'Reliability & Drift',
-    shortLabel: 'Drift & Reliability',
-    equationCue: 'D_KL(P_live ‖ P_train) > τ',
-    planetClass: 'Oceanic World · Cerulean',
-    globeSize: 42,
-    orbitIndex: 1,
-    orbitTiltDeg: -3.6,
-    eccentricity: 0.025,
-    baseAngle: 5.55,
-    speed: 0.14,
-    plotCaption: 'Live distribution shifting across training baseline P_train',
-    plotAlternateCaption: 'Threshold τ trigger flagging recalibration windows',
-    conciseSummary: 'Tracking covariate shift, concept drift, and silent decay in deployed pipelines.',
-    conciseNote: 'Pairs lightweight statistical drift tests with targeted model recalibration.',
-  },
+  // 02 — Cloud-veiled amber world
   'activation-functions': {
     toneClass: 'folio-tone-gold',
     waveHex: '#F5C76B',
-    rimHex: '#FEF08A',
-    coreHex: '#FFF6D6',
-    midHex: '#B6722E',
-    darkHex: '#2B1605',
-    bandHex: 'rgba(255, 240, 196, 0.45)',
-    textureKind: 'gas-giant',
+    rimHex: '#FDE68A',
+    coreHex: '#FEF3C7',
+    midHex: '#C2843C',
+    darkHex: '#4A2A0A',
+    bandHex: 'rgba(254, 243, 199, 0.44)',
+    textureKind: 'cloud-amber',
     track: 'core-math',
     trackLabel: 'Deep Math Track',
     shortLabel: 'Activation Curves',
     equationCue: 'σ_k(x) = x · Φ(βx)  |  ∂y/∂x',
-    planetClass: 'Ringed Amber Gas Giant',
-    globeSize: 50,
-    hasRing: true,
-    ringTiltDeg: -16,
-    ringHex: 'rgba(242, 212, 152, 0.72)',
-    ringOuterHex: 'rgba(202, 168, 108, 0.42)',
-    orbitIndex: 2,
-    orbitTiltDeg: -2.8,
-    eccentricity: 0.02,
-    baseAngle: 0.56,
-    speed: 0.105,
+    planetClass: 'Cloud-Veiled Amber World',
+    globeSize: 36,
+    orbitIndex: 1,
+    orbitTiltDeg: -3.2,
+    eccentricity: 0.015,
+    baseAngle: 4.95,
+    speed: 0.155,
     plotCaption: 'Smooth non-monotonic σ(x) with live gradient flow ∂y/∂x',
     plotAlternateCaption: 'Derivative envelope highlighting dead-neuron avoidance',
     conciseSummary: 'Studying smooth, learnable activations that sharpen gradient flow and conditioning.',
     conciseNote: 'Evaluates Jacobian health and convergence across SiLU, GELU, Mish, and rational forms.',
   },
-  'statistical-learning': {
-    toneClass: 'folio-tone-emerald',
-    waveHex: '#34D399',
-    rimHex: '#A7F3D0',
-    coreHex: '#D1FAE5',
-    midHex: '#0F6F56',
-    darkHex: '#041C16',
-    bandHex: 'rgba(167, 243, 208, 0.34)',
-    textureKind: 'biosphere',
-    track: 'core-math',
-    trackLabel: 'Uncertainty Theory',
-    shortLabel: 'Conformal Stats',
-    equationCue: 'P(Y ∈ C_α(X)) ≥ 1 − α',
-    planetClass: 'Ringed Emerald Biosphere',
-    globeSize: 45,
-    hasRing: true,
-    ringTiltDeg: -11,
-    ringHex: 'rgba(134, 239, 172, 0.56)',
-    ringOuterHex: 'rgba(74, 180, 140, 0.32)',
-    orbitIndex: 3,
-    orbitTiltDeg: -4.2,
-    eccentricity: 0.022,
-    baseAngle: 3.55,
-    speed: 0.082,
-    plotCaption: 'Conformal set C_α(X) flexing to preserve coverage guarantee',
-    plotAlternateCaption: 'Adaptive α-quantile interval tightening under calibration',
-    conciseSummary: 'Finite-sample uncertainty bounds and calibrated prediction sets without normality assumptions.',
-    conciseNote: 'Focuses on distribution-free coverage stability under noisy real-world tabular data.',
-  },
-  'quantum-machine-learning': {
-    toneClass: 'folio-tone-violet',
-    waveHex: '#A78BFA',
-    rimHex: '#DDD6FE',
-    coreHex: '#F3EEFF',
-    midHex: '#59369E',
-    darkHex: '#13092A',
-    bandHex: 'rgba(221, 214, 254, 0.32)',
-    textureKind: 'violet-ringed',
-    track: 'frontier',
-    trackLabel: 'Quantum ML Future',
-    shortLabel: 'Quantum ML',
-    equationCue: '|ψ(θ)⟩ = U(θ)|0⟩⊗ⁿ  |  ⟨H⟩_θ',
-    planetClass: 'Ringed Violet Exoplanet',
-    globeSize: 52,
-    hasRing: true,
-    ringTiltDeg: 18,
-    ringHex: 'rgba(204, 188, 255, 0.66)',
-    ringOuterHex: 'rgba(148, 128, 218, 0.36)',
-    orbitIndex: 4,
-    orbitTiltDeg: -2.2,
-    eccentricity: 0.028,
-    baseAngle: 1.56,
-    speed: 0.064,
-    plotCaption: 'Variational qubit phase states orbiting the Bloch core',
-    plotAlternateCaption: 'Multi-axis entanglement field easing barren plateaus',
-    conciseSummary: 'Exploring parameterized quantum circuits, variational training, and post-classical ML.',
-    conciseNote: 'Studies barren-plateau mitigation and hybrid classical-quantum optimization loops.',
-  },
-  'robust-explainable-ai': {
-    toneClass: 'folio-tone-magenta',
-    waveHex: '#FB7185',
-    rimHex: '#FECDD3',
-    coreHex: '#FFE4E6',
-    midHex: '#8E283E',
-    darkHex: '#22060D',
-    bandHex: 'rgba(251, 207, 232, 0.28)',
-    textureKind: 'citadel',
-    track: 'systems',
-    trackLabel: 'Explainability & Defense',
-    shortLabel: 'Robust XAI',
-    equationCue: 'ϕ_i(f, x)  |  ‖δ‖_p ≤ ε',
-    planetClass: 'Ruby-Iron Citadel',
-    globeSize: 42,
-    hasShield: true,
-    orbitIndex: 5,
-    orbitTiltDeg: -3.9,
-    eccentricity: 0.02,
-    baseAngle: 4.18,
-    speed: 0.05,
-    plotCaption: 'Shapley feature attributions shifting across decision boundaries',
-    plotAlternateCaption: 'Adversarial ε-perturbation band testing rank stability',
-    conciseSummary: 'Building explanations that stay faithful and stable under noisy or adversarial inputs.',
-    conciseNote: 'Checks attribution consistency when small input perturbations target high-impact features.',
-  },
+  // 03 — Oceanic living world with orbiting moon
   'cryptographic-hash-ml': {
-    toneClass: 'folio-tone-indigo',
-    waveHex: '#60A5FA',
-    rimHex: '#BFDBFE',
-    coreHex: '#DBEAFE',
-    midHex: '#244A9B',
-    darkHex: '#060F24',
-    bandHex: 'rgba(191, 219, 254, 0.34)',
-    textureKind: 'ice',
+    toneClass: 'folio-tone-cyan',
+    waveHex: '#38BDF8',
+    rimHex: '#BAE6FD',
+    coreHex: '#E0F2FE',
+    midHex: '#1D6FB8',
+    darkHex: '#082447',
+    bandHex: 'rgba(240, 249, 255, 0.45)',
+    textureKind: 'ocean-clouds',
     track: 'frontier',
     trackLabel: 'Cryptography & Bitcoin ML',
     shortLabel: 'Crypto Hash ML',
     equationCue: 'H(m ∥ n) < 2²⁵⁶⁻ᵈ  |  ΔBit ≈ 0.50',
-    planetClass: 'Outer Ice Giant · Sapphire',
-    globeSize: 44,
+    planetClass: 'Oceanic Living World',
+    globeSize: 38,
     hasMoon: true,
-    moonHex: '#E5E7EB',
-    orbitIndex: 6,
-    orbitTiltDeg: -3.1,
-    eccentricity: 0.032,
-    baseAngle: 0.14,
-    speed: 0.038,
+    moonHex: '#D1D5DB',
+    orbitIndex: 2,
+    orbitTiltDeg: -3.6,
+    eccentricity: 0.018,
+    baseAngle: 0.58,
+    speed: 0.12,
     plotCaption: 'SHA-256 avalanche spectrum centered near uniform 0.50 entropy',
     plotAlternateCaption: 'Nonce-space variance mapping pseudo-random search limits',
     conciseSummary: 'Probing learned heuristics and statistical limits across cryptographic hash and nonce spaces.',
     conciseNote: 'Maps where strict avalanche diffusion defeats gradient and pattern-based prediction.',
   },
+  // 04 — Iron-oxide desert world
+  'quantum-machine-learning': {
+    toneClass: 'folio-tone-orange',
+    waveHex: '#FB923C',
+    rimHex: '#FED7AA',
+    coreHex: '#FDBA74',
+    midHex: '#B54A28',
+    darkHex: '#3B1106',
+    bandHex: 'rgba(254, 215, 170, 0.30)',
+    textureKind: 'rust-desert',
+    track: 'frontier',
+    trackLabel: 'Quantum ML Future',
+    shortLabel: 'Quantum ML',
+    equationCue: '|ψ(θ)⟩ = U(θ)|0⟩⊗ⁿ  |  ⟨H⟩_θ',
+    planetClass: 'Iron-Oxide Desert World',
+    globeSize: 34,
+    orbitIndex: 3,
+    orbitTiltDeg: -2.8,
+    eccentricity: 0.028,
+    baseAngle: 3.35,
+    speed: 0.095,
+    plotCaption: 'Variational qubit phase states orbiting the Bloch core',
+    plotAlternateCaption: 'Multi-axis entanglement field easing barren plateaus',
+    conciseSummary: 'Exploring parameterized quantum circuits, variational training, and post-classical ML.',
+    conciseNote: 'Studies barren-plateau mitigation and hybrid classical-quantum optimization loops.',
+  },
+  // 05 — Largest banded storm gas giant (outside main dust belt)
+  'ml-drift-reliability': {
+    toneClass: 'folio-tone-ochre',
+    waveHex: '#E7A977',
+    rimHex: '#FDE2C4',
+    coreHex: '#F5E1C8',
+    midHex: '#A6633C',
+    darkHex: '#33180A',
+    bandHex: 'rgba(245, 225, 200, 0.42)',
+    textureKind: 'banded-storm',
+    track: 'systems',
+    trackLabel: 'Reliability & Drift',
+    shortLabel: 'Drift & Reliability',
+    equationCue: 'D_KL(P_live ‖ P_train) > τ',
+    planetClass: 'Banded Storm Gas Giant',
+    globeSize: 58,
+    orbitIndex: 4,
+    orbitTiltDeg: -3.5,
+    eccentricity: 0.022,
+    baseAngle: 1.15,
+    speed: 0.068,
+    plotCaption: 'Live distribution shifting across training baseline P_train',
+    plotAlternateCaption: 'Threshold τ trigger flagging recalibration windows',
+    conciseSummary: 'Tracking covariate shift, concept drift, and silent decay in deployed pipelines.',
+    conciseNote: 'Pairs lightweight statistical drift tests with targeted model recalibration.',
+  },
+  // 06 — Second largest pale-gold ringed giant
+  'robust-explainable-ai': {
+    toneClass: 'folio-tone-champagne',
+    waveHex: '#E9D28A',
+    rimHex: '#FEF3C7',
+    coreHex: '#FAF0CE',
+    midHex: '#B89B5E',
+    darkHex: '#3D2E14',
+    bandHex: 'rgba(250, 240, 206, 0.36)',
+    textureKind: 'pale-ringed',
+    track: 'systems',
+    trackLabel: 'Explainability & Defense',
+    shortLabel: 'Robust XAI',
+    equationCue: 'ϕ_i(f, x)  |  ‖δ‖_p ≤ ε',
+    planetClass: 'Ringed Pale-Gold Giant',
+    globeSize: 50,
+    hasRing: true,
+    ringStyle: 'wide',
+    ringTiltDeg: -18,
+    ringHex: 'rgba(239, 219, 168, 0.78)',
+    ringOuterHex: 'rgba(196, 172, 122, 0.44)',
+    orbitIndex: 5,
+    orbitTiltDeg: -3.9,
+    eccentricity: 0.024,
+    baseAngle: 4.02,
+    speed: 0.052,
+    plotCaption: 'Shapley feature attributions shifting across decision boundaries',
+    plotAlternateCaption: 'Adversarial ε-perturbation band testing rank stability',
+    conciseSummary: 'Building explanations that stay faithful and stable under noisy or adversarial inputs.',
+    conciseNote: 'Checks attribution consistency when small input perturbations target high-impact features.',
+  },
+  // 07 — Tilted cyan ice giant with delicate steep ring
+  'statistical-learning': {
+    toneClass: 'folio-tone-icecyan',
+    waveHex: '#67E8F9',
+    rimHex: '#CFFAFE',
+    coreHex: '#E6FBFE',
+    midHex: '#5AA8B8',
+    darkHex: '#163C47',
+    bandHex: 'rgba(207, 250, 254, 0.34)',
+    textureKind: 'cyan-ice',
+    track: 'core-math',
+    trackLabel: 'Uncertainty Theory',
+    shortLabel: 'Conformal Stats',
+    equationCue: 'P(Y ∈ C_α(X)) ≥ 1 − α',
+    planetClass: 'Tilted Cyan Ice Giant',
+    globeSize: 44,
+    hasRing: true,
+    ringStyle: 'narrow',
+    ringTiltDeg: 74,
+    ringHex: 'rgba(207, 250, 254, 0.48)',
+    ringOuterHex: 'rgba(165, 243, 252, 0.22)',
+    orbitIndex: 6,
+    orbitTiltDeg: -3.0,
+    eccentricity: 0.02,
+    baseAngle: 2.55,
+    speed: 0.038,
+    plotCaption: 'Conformal set C_α(X) flexing to preserve coverage guarantee',
+    plotAlternateCaption: 'Adaptive α-quantile interval tightening under calibration',
+    conciseSummary: 'Finite-sample uncertainty bounds and calibrated prediction sets without normality assumptions.',
+    conciseNote: 'Focuses on distribution-free coverage stability under noisy real-world tabular data.',
+  },
+  // 08 — Outermost deep-azure ice giant
   'genai-retrieval': {
-    toneClass: 'folio-tone-teal',
-    waveHex: '#2DD4BF',
-    rimHex: '#99F6E4',
-    coreHex: '#CCFBF1',
-    midHex: '#156A68',
-    darkHex: '#041A1A',
-    bandHex: 'rgba(153, 246, 228, 0.34)',
-    textureKind: 'binary',
+    toneClass: 'folio-tone-indigo',
+    waveHex: '#60A5FA',
+    rimHex: '#BFDBFE',
+    coreHex: '#93C5FD',
+    midHex: '#214EA8',
+    darkHex: '#07143A',
+    bandHex: 'rgba(191, 219, 254, 0.38)',
+    textureKind: 'azure-ice',
     track: 'systems',
     trackLabel: 'Grounded Retrieval',
     shortLabel: 'Hybrid RAG',
     equationCue: 'RRF(d) = Σ 1 / (k + r_i(d))',
-    planetClass: 'Outer Binary Node · Teal',
-    globeSize: 40,
-    hasMoon: true,
-    moonHex: '#F5C76B',
+    planetClass: 'Deep-Azure Ice Giant',
+    globeSize: 42,
     orbitIndex: 7,
-    orbitTiltDeg: -1.9,
-    eccentricity: 0.025,
-    baseAngle: 2.92,
-    speed: 0.03,
+    orbitTiltDeg: -2.4,
+    eccentricity: 0.018,
+    baseAngle: 5.82,
+    speed: 0.028,
     plotCaption: 'Dense semantic + BM25 signals fusing via reciprocal rank fusion',
     plotAlternateCaption: 'Citation grounding packets routing to final verified answer',
     conciseSummary: 'Hybrid dense-plus-lexical retrieval designed for low-hallucination grounded synthesis.',
@@ -348,17 +352,10 @@ export function getPlanetSurfaceCanvas(meta: CelestialTopicMeta): HTMLCanvasElem
   const rimRgb = parseHexRgb(meta.rimHex);
   const seed = meta.orbitIndex * 11.7 + 3.1;
 
-  const isGas =
-    meta.textureKind === 'gas-giant' ||
-    meta.textureKind === 'violet-ringed' ||
-    meta.textureKind === 'ice';
-  const isOcean = meta.textureKind === 'ocean' || meta.textureKind === 'biosphere';
-  const isRocky = meta.textureKind === 'rocky' || meta.textureKind === 'citadel';
-
   for (let y = 0; y < h; y++) {
     const v = y / h;
     const lat = (v - 0.5) * Math.PI;
-    const polarCap = Math.pow(Math.abs(Math.sin(lat)), 6.2);
+    const polarCap = Math.pow(Math.abs(Math.sin(lat)), 6.0);
 
     for (let x = 0; x < w; x++) {
       // Seamless horizontal wrapping in cylinder noise space
@@ -368,58 +365,95 @@ export function getPlanetSurfaceCanvas(meta: CelestialTopicMeta): HTMLCanvasElem
       const nz = Math.sin(theta) * 1.9 + 4.0;
 
       let rgb: [number, number, number];
-      if (isGas) {
-        const warp = fbm(nx * 1.1, v * 5.2 + nz * 0.4, seed, 4);
-        const bands = Math.sin((v * 14.0 + warp * 2.15) * Math.PI * 0.5) * 0.5 + 0.5;
-        const fine = fbm(nx * 2.4, v * 16.0, seed + 7.1, 3);
-        const tone = bands * 0.68 + fine * 0.32;
-        rgb = tone > 0.55 ? mixRgb(midRgb, coreRgb, (tone - 0.55) / 0.45) : mixRgb(darkRgb, midRgb, tone / 0.55);
-
-        // Signature subtle anticyclonic storm oval on gas giant
-        if (meta.textureKind === 'gas-giant') {
-          const du = ((u - 0.36 + 1.5) % 1) - 0.5;
-          const dv = v - 0.62;
-          const storm = Math.exp(-(du * du * 240 + dv * dv * 950));
-          rgb = mixRgb(rgb, [244, 152, 92], storm * 0.72);
-        }
-        if (meta.textureKind === 'ice') {
-          const cirrus = smoothNoise(nx * 3.1, v * 18.0 + warp * 1.2, seed + 2.4);
-          if (cirrus > 0.68) rgb = mixRgb(rgb, [235, 248, 255], (cirrus - 0.68) * 1.6);
-        }
-      } else if (isOcean) {
-        const land = fbm(nx * 1.65, v * 3.8 + nz * 0.85, seed, 5);
-        const cloud = fbm(nx * 2.2 + 2.0, v * 5.0 + nz * 0.9, seed + 17.5, 4);
-        if (land > 0.56) {
-          const landTint: [number, number, number] =
-            meta.textureKind === 'biosphere' ? [52, 168, 122] : [76, 134, 152];
-          rgb = mixRgb(landTint, coreRgb, (land - 0.56) * 1.2);
-        } else {
-          rgb = mixRgb(darkRgb, midRgb, 0.35 + land * 1.05);
-        }
-        // Wispy planetary weather clouds
-        if (cloud > 0.54) {
-          rgb = mixRgb(rgb, [244, 250, 255], Math.min(0.82, (cloud - 0.54) * 2.1));
-        }
-        // Subtle icy poles
-        rgb = mixRgb(rgb, [238, 246, 255], polarCap * 0.68);
-      } else if (isRocky) {
-        const relief = fbm(nx * 2.8, v * 5.6 + nz * 1.2, seed, 5);
-        const maria = fbm(nx * 1.1, v * 2.6 + nz * 0.5, seed + 5.7, 3);
-        const baseMix = relief * 0.68 + maria * 0.32;
+      if (meta.textureKind === 'cratered') {
+        const relief = fbm(nx * 2.9, v * 5.8 + nz * 1.2, seed, 5);
+        const maria = fbm(nx * 1.2, v * 2.8 + nz * 0.5, seed + 5.7, 3);
+        const baseMix = relief * 0.64 + maria * 0.36;
         rgb =
-          baseMix > 0.54
-            ? mixRgb(midRgb, coreRgb, (baseMix - 0.54) / 0.46)
-            : mixRgb(darkRgb, midRgb, baseMix / 0.54);
-        // Subtle crater pitting highlight/shadow
-        const pit = smoothNoise(nx * 8.5, v * 16.0 + nz * 3.2, seed + 29.4);
-        if (pit < 0.22) rgb = mixRgb(rgb, darkRgb, (0.22 - pit) * 2.4);
-        else if (pit > 0.84) rgb = mixRgb(rgb, rimRgb, (pit - 0.84) * 1.8);
+          baseMix > 0.53
+            ? mixRgb(midRgb, coreRgb, (baseMix - 0.53) / 0.47)
+            : mixRgb(darkRgb, midRgb, baseMix / 0.53);
+        const pit = smoothNoise(nx * 9.5, v * 18.0 + nz * 3.4, seed + 29.4);
+        if (pit < 0.24) rgb = mixRgb(rgb, darkRgb, (0.24 - pit) * 2.7);
+        else if (pit > 0.8) rgb = mixRgb(rgb, rimRgb, (pit - 0.8) * 2.1);
+      } else if (meta.textureKind === 'cloud-amber') {
+        const swirl = fbm(nx * 1.5, v * 4.4 + nz * 0.6, seed, 4);
+        const chevron = Math.sin((v * 9.5 + Math.cos(theta) * 0.28 + swirl * 1.9) * Math.PI * 0.5) * 0.5 + 0.5;
+        const haze = fbm(nx * 2.6, v * 11.0, seed + 9.3, 3);
+        const tone = chevron * 0.66 + haze * 0.34;
+        rgb = tone > 0.52 ? mixRgb(midRgb, coreRgb, (tone - 0.52) / 0.48) : mixRgb(darkRgb, midRgb, tone / 0.52);
+        rgb = mixRgb(rgb, [255, 244, 214], polarCap * 0.35);
+      } else if (meta.textureKind === 'ocean-clouds') {
+        const land = fbm(nx * 1.75, v * 4.1 + nz * 0.9, seed + 3.4, 5);
+        const cloud = fbm(nx * 2.4 + 2.5, v * 5.2 + nz * 1.1, seed + 17.5, 4);
+        if (land > 0.535) {
+          const elev = (land - 0.535) / 0.465;
+          const forest: [number, number, number] = [48, 128, 72];
+          const arid: [number, number, number] = [176, 154, 102];
+          const coast: [number, number, number] = [74, 158, 92];
+          rgb = elev > 0.42 ? mixRgb(forest, arid, (elev - 0.42) * 1.45) : mixRgb(coast, forest, elev / 0.42);
+        } else {
+          const depth = land / 0.535;
+          rgb = mixRgb(darkRgb, midRgb, 0.22 + depth * 0.85);
+          if (depth > 0.86) rgb = mixRgb(rgb, [46, 178, 212], (depth - 0.86) * 3.8);
+        }
+        if (cloud > 0.53) {
+          rgb = mixRgb(rgb, [248, 252, 255], Math.min(0.88, (cloud - 0.53) * 2.4));
+        }
+        rgb = mixRgb(rgb, [242, 248, 255], Math.pow(Math.abs(Math.sin(lat)), 5.4) * 0.86);
+      } else if (meta.textureKind === 'rust-desert') {
+        const terrain = fbm(nx * 2.4, v * 4.8 + nz * 1.0, seed, 5);
+        const basalt = fbm(nx * 1.25 + 1.4, v * 2.9 + nz * 0.7, seed + 13.1, 3);
+        const dustMix = terrain * 0.65 + basalt * 0.35;
+        rgb =
+          dustMix > 0.56
+            ? mixRgb(midRgb, coreRgb, (dustMix - 0.56) / 0.44)
+            : mixRgb(darkRgb, midRgb, dustMix / 0.56);
+        const canyon = smoothNoise(nx * 6.5, v * 12.0 + nz * 2.1, seed + 4.8);
+        if (canyon < 0.22) rgb = mixRgb(rgb, [74, 24, 10], (0.22 - canyon) * 2.4);
+        rgb = mixRgb(rgb, [252, 245, 238], Math.pow(Math.abs(Math.sin(lat)), 9.5) * 0.88);
+      } else if (meta.textureKind === 'banded-storm') {
+        const warp = fbm(nx * 1.25, v * 7.2 + nz * 0.45, seed, 4);
+        const bands = Math.sin((v * 18.0 + warp * 2.6) * Math.PI * 0.5) * 0.5 + 0.5;
+        const micro = fbm(nx * 2.8, v * 20.0, seed + 7.1, 3);
+        const tone = bands * 0.72 + micro * 0.28;
+        if (tone > 0.66) {
+          rgb = mixRgb([214, 166, 120], coreRgb, (tone - 0.66) / 0.34);
+        } else if (tone > 0.36) {
+          rgb = mixRgb(midRgb, [224, 178, 128], (tone - 0.36) / 0.3);
+        } else {
+          rgb = mixRgb(darkRgb, midRgb, tone / 0.36);
+        }
+        // Signature warm reddish-terracotta anticyclonic storm oval
+        const du = ((u - 0.34 + 1.5) % 1) - 0.5;
+        const dv = v - 0.63;
+        const storm = Math.exp(-(du * du * 210 + dv * dv * 880));
+        rgb = mixRgb(rgb, [196, 78, 42], storm * 0.92);
+        const stormEye = Math.exp(-(du * du * 700 + dv * dv * 2600));
+        rgb = mixRgb(rgb, [238, 142, 92], stormEye * 0.45);
+      } else if (meta.textureKind === 'pale-ringed') {
+        const warp = fbm(nx * 0.95, v * 6.0 + nz * 0.35, seed, 3);
+        const bands = Math.sin((v * 15.0 + warp * 1.35) * Math.PI * 0.5) * 0.5 + 0.5;
+        const fine = fbm(nx * 1.8, v * 14.0, seed + 4.4, 2);
+        const tone = bands * 0.74 + fine * 0.26;
+        rgb = tone > 0.5 ? mixRgb(midRgb, coreRgb, (tone - 0.5) / 0.5) : mixRgb(darkRgb, midRgb, tone / 0.5);
+        rgb = mixRgb(rgb, [140, 126, 98], polarCap * 0.42);
+      } else if (meta.textureKind === 'cyan-ice') {
+        const smooth = fbm(nx * 0.8, v * 3.8 + nz * 0.25, seed, 3);
+        const band = Math.sin((v * 6.5 + smooth * 0.8) * Math.PI * 0.5) * 0.5 + 0.5;
+        rgb = mixRgb(darkRgb, mixRgb(midRgb, coreRgb, 0.35 + band * 0.55), 0.58 + smooth * 0.38);
+        rgb = mixRgb(rgb, [224, 250, 255], polarCap * 0.32);
       } else {
-        // Binary crystalline ice-ocean world
-        const ridge = fbm(nx * 2.1, v * 4.9 + nz * 0.7, seed, 5);
-        const band = Math.sin(v * Math.PI * 8 + ridge * 3.1) * 0.5 + 0.5;
-        rgb = mixRgb(darkRgb, mixRgb(midRgb, coreRgb, band * 0.72), 0.35 + ridge * 0.75);
-        rgb = mixRgb(rgb, [230, 255, 250], polarCap * 0.52);
+        // Deep-azure outer ice giant with methane cirrus streaks & dark vortex oval
+        const warp = fbm(nx * 1.35, v * 6.4 + nz * 0.45, seed, 4);
+        const bands = Math.sin((v * 13.0 + warp * 1.9) * Math.PI * 0.5) * 0.5 + 0.5;
+        rgb = bands > 0.55 ? mixRgb(midRgb, coreRgb, (bands - 0.55) / 0.45) : mixRgb(darkRgb, midRgb, bands / 0.55);
+        const cirrus = smoothNoise(nx * 3.2, v * 19.0 + warp * 1.1, seed + 2.4);
+        if (cirrus > 0.69) rgb = mixRgb(rgb, [232, 246, 255], Math.min(0.85, (cirrus - 0.69) * 2.5));
+        const du = ((u - 0.58 + 1.5) % 1) - 0.5;
+        const dv = v - 0.56;
+        const vortex = Math.exp(-(du * du * 300 + dv * dv * 1150));
+        rgb = mixRgb(rgb, [10, 24, 72], vortex * 0.78);
       }
 
       const idx = (y * w + x) * 4;
@@ -520,11 +554,12 @@ export function drawTexturedPlanetOnCtx(
   phaseShift: number,
   layer: 'all' | 'back-ring' | 'body' | 'front-ring' = 'all'
 ) {
-  const ringTilt = ((meta.ringTiltDeg ?? -15) * Math.PI) / 180;
-  const rxOuter = radius * 2.18;
-  const ryOuter = radius * 0.56;
-  const rxInner = radius * 1.44;
-  const ryInner = radius * 0.37;
+  const ringTilt = ((meta.ringTiltDeg ?? -18) * Math.PI) / 180;
+  const isNarrow = meta.ringStyle === 'narrow';
+  const rxOuter = radius * (isNarrow ? 1.72 : 2.26);
+  const ryOuter = radius * (isNarrow ? 0.34 : 0.58);
+  const rxInner = radius * (isNarrow ? 1.54 : 1.4);
+  const ryInner = radius * (isNarrow ? 0.3 : 0.36);
 
   const drawRingHalf = (front: boolean) => {
     if (!meta.hasRing) return;
@@ -534,29 +569,54 @@ export function drawTexturedPlanetOnCtx(
     const start = front ? 0 : Math.PI;
     const end = front ? Math.PI : Math.PI * 2;
 
-    // Outer B/A faint dust ring
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rxOuter, ryOuter, 0, start, end);
-    ctx.strokeStyle = meta.ringOuterHex ?? 'rgba(220,210,190,0.34)';
-    ctx.lineWidth = Math.max(2, radius * 0.14);
-    ctx.globalAlpha = front ? 0.8 : 0.48;
-    ctx.stroke();
+    if (isNarrow) {
+      // Delicate steeply tilted ice ring
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rxOuter, ryOuter, 0, start, end);
+      ctx.strokeStyle = meta.ringHex ?? meta.rimHex;
+      ctx.lineWidth = Math.max(1.2, radius * 0.055);
+      ctx.globalAlpha = front ? 0.62 : 0.34;
+      ctx.stroke();
 
-    // Cassini Division gap creates unmistakable NASA realism
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rxOuter * 0.86, ryOuter * 0.86, 0, start, end);
-    ctx.strokeStyle = 'rgba(2, 3, 8, 0.72)';
-    ctx.lineWidth = Math.max(1, radius * 0.065);
-    ctx.globalAlpha = 0.8;
-    ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rxInner, ryInner, 0, start, end);
+      ctx.strokeStyle = meta.ringOuterHex ?? 'rgba(180,235,245,0.28)';
+      ctx.lineWidth = Math.max(0.8, radius * 0.035);
+      ctx.globalAlpha = front ? 0.45 : 0.25;
+      ctx.stroke();
+    } else {
+      // Outer A dust ring
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rxOuter, ryOuter, 0, start, end);
+      ctx.strokeStyle = meta.ringOuterHex ?? 'rgba(210,190,145,0.4)';
+      ctx.lineWidth = Math.max(2.2, radius * 0.16);
+      ctx.globalAlpha = front ? 0.85 : 0.5;
+      ctx.stroke();
 
-    // Bright inner ring band
-    ctx.beginPath();
-    ctx.ellipse(0, 0, (rxInner + rxOuter * 0.78) * 0.5, (ryInner + ryOuter * 0.78) * 0.5, 0, start, end);
-    ctx.strokeStyle = meta.ringHex ?? meta.rimHex;
-    ctx.lineWidth = Math.max(2.2, radius * 0.17);
-    ctx.globalAlpha = front ? 0.92 : 0.56;
-    ctx.stroke();
+      // Crisp Cassini Division gap
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rxOuter * 0.85, ryOuter * 0.85, 0, start, end);
+      ctx.strokeStyle = 'rgba(3, 4, 10, 0.82)';
+      ctx.lineWidth = Math.max(1.2, radius * 0.075);
+      ctx.globalAlpha = 0.85;
+      ctx.stroke();
+
+      // Luminous main B ring band
+      ctx.beginPath();
+      ctx.ellipse(
+        0,
+        0,
+        (rxInner + rxOuter * 0.78) * 0.5,
+        (ryInner + ryOuter * 0.78) * 0.5,
+        0,
+        start,
+        end
+      );
+      ctx.strokeStyle = meta.ringHex ?? meta.rimHex;
+      ctx.lineWidth = Math.max(2.8, radius * 0.21);
+      ctx.globalAlpha = front ? 0.96 : 0.6;
+      ctx.stroke();
+    }
     ctx.restore();
   };
 
@@ -758,9 +818,10 @@ export const SolarSystemGlobe: React.FC<{
   className?: string;
 }> = ({ meta, size, lightAngleDeg = -32, spin = false, className = '' }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pad = Math.ceil(size * 0.72);
+  const pad = Math.ceil(size * 0.78);
+  const padY = meta.hasRing && meta.ringStyle === 'narrow' ? pad : Math.ceil(size * 0.52);
   const boxW = size + pad * 2;
-  const boxH = size + pad;
+  const boxH = size + padY * 2;
 
   useEffect(() => {
     const canvas = canvasRef.current;

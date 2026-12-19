@@ -521,7 +521,7 @@
       "id": "optimization-in-ml",
       "number": "01",
       "title": "Optimization in Machine Learning (Discrete & Continuous)",
-      "trackColor": "#FF8AD2",
+      "trackColor": "#CBD5E1",
       "summary": "Comparative research toward a working paper on continuous gradient curvature versus discrete combinatorial formulations in ML.",
       "focusAreas": [
         "Continuous Gradient Landscapes",
@@ -549,7 +549,7 @@
       "id": "cryptographic-hash-ml",
       "number": "03",
       "title": "ML for Cryptographic Hash Analysis & Bitcoin Mining",
-      "trackColor": "#60A5FA",
+      "trackColor": "#38BDF8",
       "summary": "Investigating learned models and heuristic search boundaries on hash preimage structures, nonce spaces, and SHA-256 avalanche entropy.",
       "focusAreas": [
         "SHA-256 Avalanche Behavior",
@@ -563,7 +563,7 @@
       "id": "quantum-machine-learning",
       "number": "04",
       "title": "Quantum Machine Learning (QML) & Model Training",
-      "trackColor": "#A78BFA",
+      "trackColor": "#FB923C",
       "summary": "Exploring parameterized quantum circuits, variational model training, barren plateau mitigation, and post-classical ML workflows.",
       "focusAreas": [
         "Parameterized Quantum Circuits",
@@ -577,7 +577,7 @@
       "id": "ml-drift-reliability",
       "number": "05",
       "title": "Machine Learning Model Drift & Reliability",
-      "trackColor": "#38BDF8",
+      "trackColor": "#E7A977",
       "summary": "How covariate shift, concept drift, and silent degradation affect deployed predictive pipelines over time.",
       "focusAreas": [
         "Concept Drift",
@@ -591,7 +591,7 @@
       "id": "robust-explainable-ai",
       "number": "06",
       "title": "Robust & Explainable AI (XAI)",
-      "trackColor": "#F472B6",
+      "trackColor": "#E9D28A",
       "summary": "SHAP attribution, Grad-CAM visual grounding, noise stress-testing, and consensus anomaly scoring.",
       "focusAreas": [
         "Explainable ML",
@@ -605,7 +605,7 @@
       "id": "statistical-learning",
       "number": "07",
       "title": "Statistical Learning & Uncertainty Quantification",
-      "trackColor": "#34D399",
+      "trackColor": "#67E8F9",
       "summary": "Statistical inference, resampling diagnostics, feature selection, and calibrated conformal prediction intervals.",
       "focusAreas": [
         "Statistical Inference",
@@ -619,7 +619,7 @@
       "id": "genai-retrieval",
       "number": "08",
       "title": "Generative AI & Grounded Retrieval (RAG)",
-      "trackColor": "#2DD4BF",
+      "trackColor": "#60A5FA",
       "summary": "Dense-lexical hybrid retrieval, reciprocal rank fusion, relevance cutoffs, and grounded LLM evaluation.",
       "focusAreas": [
         "Hybrid BM25 + Vector RAG",

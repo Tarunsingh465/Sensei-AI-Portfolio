@@ -148,7 +148,13 @@ export const ResearchObservatoryPage: React.FC<ResearchObservatoryPageProps> = (
                   >
                     <SolarSystemGlobe
                       meta={meta}
-                      size={74}
+                      size={
+                        meta.hasRing && meta.ringStyle === 'wide'
+                          ? 46
+                          : meta.hasRing && meta.ringStyle === 'narrow'
+                            ? 52
+                            : 70
+                      }
                       lightAngleDeg={-28}
                       spin={plotPlaying}
                     />

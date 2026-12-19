@@ -38,7 +38,8 @@ interface StarParticle {
 interface DustParticle {
   belt: 'inner' | 'outer';
   angle: number;
-  rRatio: number;
+  rRatioX: number;
+  rRatioY: number;
   speed: number;
   size: number;
   alpha: number;
@@ -77,12 +78,16 @@ interface PlanetFrameState {
 // Unified ecliptic dust-belt inclination matching inner & outer orbital planes
 const UNIFIED_BELT_TILT_DEG = -3.4;
 
-// 8 distinct progressive radial fractions giving generous separation around the SDO sun
-const ORBIT_RX_FRACTIONS = [0.22, 0.325, 0.435, 0.545, 0.67, 0.775, 0.875, 0.97];
-const ORBIT_RY_FRACTIONS = [0.25, 0.355, 0.465, 0.57, 0.69, 0.79, 0.885, 0.97];
+// 8 distinct sequential orbits (01 inner rocky -> 04 rocky -> asteroid belt -> 05/06 large gas giants -> 07/08 ice giants)
+const ORBIT_RX_FRACTIONS = [0.20, 0.285, 0.375, 0.465, 0.625, 0.76, 0.87, 0.975];
+const ORBIT_RY_FRACTIONS = [0.22, 0.305, 0.395, 0.485, 0.64, 0.77, 0.875, 0.975];
 
 function computeSunRadius(stageW: number, stageH: number): number {
-  return Math.max(34, Math.min(46, Math.min(stageW * 0.036, stageH * 0.068)));
+  return Math.max(32, Math.min(44, Math.min(stageW * 0.034, stageH * 0.064)));
+}
+
+function fracToRadius(frac: number, minF: number, maxF: number, minR: number, maxR: number): number {
+  return minR + ((frac - minF) / (maxF - minF)) * (maxR - minR);
 }
 
 function computeAllOrbits(
@@ -90,21 +95,19 @@ function computeAllOrbits(
   stageH: number,
   sunR: number,
   interests: ResearchInterest[]
-): { orbits: OrbitGeometry[]; maxRx: number; maxRy: number } {
+): { orbits: OrbitGeometry[]; minRx: number; maxRx: number; minRy: number; maxRy: number } {
   const halfW = stageW * 0.5;
   const halfH = stageH * 0.5;
-  const maxRx = Math.max(320, Math.min(halfW - 76, 780));
-  const maxRy = Math.max(210, Math.min(halfH - 70, 345));
-  const minRx = Math.max(sunR * 2.65, maxRx * 0.22);
-  const minRy = Math.max(sunR + 62, maxRy * 0.25);
+  const maxRx = Math.max(340, Math.min(halfW - 78, 790));
+  const maxRy = Math.max(220, Math.min(halfH - 72, 352));
+  const minRx = Math.max(sunR * 2.55, maxRx * 0.2);
+  const minRy = Math.max(sunR + 58, maxRy * 0.23);
 
   const orbits = interests.map((topic, idx) => {
     const meta = CELESTIAL_META[topic.id] ?? FALLBACK_CELESTIAL_META;
     const oIdx = Math.min(7, Math.max(0, meta.orbitIndex ?? idx));
-    const rxBase =
-      minRx + ((ORBIT_RX_FRACTIONS[oIdx] - 0.22) / (0.97 - 0.22)) * (maxRx - minRx);
-    const ryBase =
-      minRy + ((ORBIT_RY_FRACTIONS[oIdx] - 0.25) / (0.97 - 0.25)) * (maxRy - minRy);
+    const rxBase = fracToRadius(ORBIT_RX_FRACTIONS[oIdx], 0.2, 0.975, minRx, maxRx);
+    const ryBase = fracToRadius(ORBIT_RY_FRACTIONS[oIdx], 0.22, 0.975, minRy, maxRy);
     return {
       rx: rxBase,
       ry: ryBase,
@@ -113,7 +116,7 @@ function computeAllOrbits(
     };
   });
 
-  return { orbits, maxRx, maxRy };
+  return { orbits, minRx, maxRx, minRy, maxRy };
 }
 
 function getOrbitPoint(cx: number, cy: number, geom: OrbitGeometry, angle: number) {
@@ -161,29 +164,32 @@ function createStarfield(): StarParticle[] {
 
 function createDustBelts(): DustParticle[] {
   const particles: DustParticle[] = [];
-  // Inner main asteroid belt gently sweeping between Orbit 3 & Orbit 4
-  for (let i = 0; i < 200; i++) {
+  // Inner main asteroid belt strictly between Orbit 04 (0.465/0.485) and Orbit 05 (0.625/0.640)
+  for (let i = 0; i < 230; i++) {
     const rand = Math.sin(i * 91.7 + 12.3) * 19583.2;
     const f = rand - Math.floor(rand);
+    const spread = (f - 0.5) * 0.056;
     particles.push({
       belt: 'inner',
-      angle: (i / 200) * Math.PI * 2 + f * 0.22,
-      rRatio: 0.605 + (f - 0.5) * 0.052,
+      angle: (i / 230) * Math.PI * 2 + f * 0.22,
+      rRatioX: 0.545 + spread,
+      rRatioY: 0.562 + spread,
       speed: 0.02 + f * 0.012,
-      size: 0.5 + (i % 4) * 0.26,
-      alpha: 0.14 + f * 0.34,
+      size: 0.55 + (i % 4) * 0.26,
+      alpha: 0.16 + f * 0.36,
       tiltDeg: UNIFIED_BELT_TILT_DEG,
       warm: i % 3 !== 0,
     });
   }
-  // Faint outer Kuiper dust belt beyond Orbit 7
-  for (let i = 0; i < 155; i++) {
+  // Faint outer Kuiper dust belt beyond Orbit 08 (0.975)
+  for (let i = 0; i < 160; i++) {
     const rand = Math.sin(i * 57.3 + 41.1) * 28117.7;
     const f = rand - Math.floor(rand);
     particles.push({
       belt: 'outer',
-      angle: (i / 155) * Math.PI * 2 + f * 0.3,
-      rRatio: 1.035 + f * 0.085,
+      angle: (i / 160) * Math.PI * 2 + f * 0.3,
+      rRatioX: 1.035 + f * 0.08,
+      rRatioY: 1.035 + f * 0.08,
       speed: 0.008 + f * 0.005,
       size: 0.45 + (i % 3) * 0.24,
       alpha: 0.11 + f * 0.24,
@@ -557,7 +563,7 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
       const cx = width * 0.5;
       const cy = height * 0.5;
       const sunR = computeSunRadius(width, height);
-      const { orbits, maxRx, maxRy } = computeAllOrbits(width, height, sunR, interests);
+      const { orbits, minRx, maxRx, minRy, maxRy } = computeAllOrbits(width, height, sunR, interests);
 
       const targetSpeed = isPausedRef.current || reducedMotion ? 0 : hoveredIdRef.current ? 0.14 : 1;
       if (dt > 0) {
@@ -656,14 +662,22 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
         }
       }
 
-      // 4) Unified Elliptical Inner Asteroid Belt & Outer Kuiper Dust Halo
+      // 4) Unified Elliptical Main Asteroid Belt (between 04 & 05) & Outer Dust Halo (beyond 08)
       const dust = dustRef.current ?? [];
       for (let i = 0; i < dust.length; i++) {
         const d = dust[i];
         d.angle += d.speed * speedScaleRef.current * dt;
         const rad = (d.tiltDeg * Math.PI) / 180;
-        const lx = Math.cos(d.angle) * maxRx * d.rRatio;
-        const ly = Math.sin(d.angle) * maxRy * d.rRatio;
+        const rxBelt =
+          d.belt === 'inner'
+            ? fracToRadius(d.rRatioX, 0.2, 0.975, minRx, maxRx)
+            : maxRx * d.rRatioX;
+        const ryBelt =
+          d.belt === 'inner'
+            ? fracToRadius(d.rRatioY, 0.22, 0.975, minRy, maxRy)
+            : maxRy * d.rRatioY;
+        const lx = Math.cos(d.angle) * rxBelt;
+        const ly = Math.sin(d.angle) * ryBelt;
         const dx = cx + lx * Math.cos(rad) - ly * Math.sin(rad);
         const dy = cy + lx * Math.sin(rad) + ly * Math.cos(rad);
         const depthFade = 0.52 + 0.48 * ((Math.sin(d.angle) + 1) * 0.5);
