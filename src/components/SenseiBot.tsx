@@ -21,12 +21,12 @@ import {
   type SoundLevel,
 } from '../utils/chiptuneAudio';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import {
+  SenseiStudioDashboard,
+  type StudioChatMessage,
+} from './SenseiStudioDashboard';
 
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-}
+type ChatMessage = StudioChatMessage;
 
 interface SenseiBotProps {
   config: BotConfig;
@@ -48,29 +48,8 @@ const SPRITE_COLORS: Record<string, string> = {
   C: TOKENS.tear,
 };
 
-const SOUND_LEVELS: { id: SoundLevel; label: string }[] = [
-  { id: 'mute', label: 'Mute' },
-  { id: 'low', label: 'Low' },
-  { id: 'medium', label: 'Med' },
-  { id: 'high', label: 'High' },
-];
-
 const LONG_DRAG_TEASE_MS = 3_000;
 const RELIEF_CLOUD_HOLD_MS = 4_000;
-
-function renderFormattedText(text: string): React.ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return (
-        <strong key={idx} className="font-semibold">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
-}
 
 const PixelRobotSprite: React.FC<{
   frame: SpriteFrame;
@@ -140,8 +119,6 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const isHoveredRef = useRef(isHovered);
   isHoveredRef.current = isHovered;
@@ -226,21 +203,6 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onSetOpen]);
-
-  useEffect(() => {
-    if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({
-        behavior: streamingId ? 'auto' : motionOn ? 'smooth' : 'auto',
-      });
-    }
-  }, [messages, isLoading, streamingId, isOpen, motionOn]);
-
-  useEffect(() => {
-    if (isOpen) {
-      const t = window.setTimeout(() => inputRef.current?.focus(), 60);
-      return () => window.clearTimeout(t);
-    }
-  }, [isOpen]);
 
   useEffect(() => {
     const clampToViewport = () => {
@@ -714,6 +676,12 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     void sendMessage(input);
   };
 
+  const handleAbortStream = () => {
+    abortRef.current?.abort();
+    setIsLoading(false);
+    setStreamingId(null);
+  };
+
   const handleResetChat = () => {
     abortRef.current?.abort();
     setIsLoading(false);
@@ -944,222 +912,39 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
         </div>
       )}
 
-      {/* Sakura Pixel Chat Drawer — Dual-Theme Light & Indigo Night */}
+      {/* Warm Obsidian & Amber Brass Studio Dashboard — Draggable, Expandable & FX-Independent */}
       {isOpen && (
-        <aside
-          role="dialog"
-          aria-label={`${config.name} portfolio assistant`}
-          className="pixel-reveal fixed right-3 bottom-3 z-[85] flex h-[560px] max-h-[84vh] w-[calc(100vw-24px)] max-w-[430px] flex-col overflow-hidden rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[6px_6px_0_var(--shadow-ink)] md:right-6 md:bottom-6"
-        >
-          {/* Dark Ink Header */}
-          <div className="flex shrink-0 items-center justify-between gap-2 bg-[var(--surface-dark)] px-4 py-3 text-white">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={(e) => {
-                  playHappyClick(soundLevel);
-                  triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
-                }}
-                onMouseEnter={() => playHoverChirp(soundLevel)}
-                aria-label={`Boop ${config.name}`}
-                title="Boop Sensei-AI"
-                className="rounded-xl border-2 border-[var(--sakura)] bg-white p-1 transition-transform duration-150 hover:scale-105"
-              >
-                <PixelRobotSprite frame={isLoading ? 'walkA' : 'happy'} size={28} />
-              </button>
-              <div>
-                <p className="font-display text-[16px] leading-tight font-semibold tracking-[-0.015em] text-white">
-                  {config.name}
-                </p>
-                <p className="text-xs font-bold text-[var(--sakura)]">
-                  Tarun&apos;s AI Guide
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-pressed={!roamingEnabled}
-                onClick={() => setRoamingEnabled((r) => !r)}
-                className="rounded-lg border border-[#3A5085] px-2.5 py-1 text-xs font-bold text-[#E6ECF9] transition-colors hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
-                title="Stop or resume Sensei-AI roaming"
-              >
-                {roamingEnabled ? 'Roam: On' : 'Stopped'}
-              </button>
-              <button
-                type="button"
-                onClick={handleResetChat}
-                className="rounded-lg border border-[#3A5085] px-2.5 py-1 text-xs font-bold text-[#E6ECF9] transition-colors hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => onSetOpen(false)}
-                aria-label={`Close ${config.name} chat`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#3A5085] text-sm font-bold text-[#E6ECF9] transition-colors hover:border-[var(--sakura)] hover:text-[var(--sakura)]"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-
-          {/* 8-Bit Sound Controls Bar */}
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-4 py-2">
-            <span className="text-xs font-extrabold text-[var(--ink)]">8-Bit Sound</span>
-            <div
-              className="flex items-center gap-1"
-              role="group"
-              aria-label="Sensei-AI sound volume"
-            >
-              {SOUND_LEVELS.map((lvl) => {
-                const active = soundLevel === lvl.id;
-                return (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => handleSelectSoundLevel(lvl.id)}
-                    className={`rounded-lg border-[1.5px] border-[var(--border-strong)] px-2.5 py-1 text-xs font-bold transition-colors ${
-                      active
-                        ? 'bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)]'
-                        : 'bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--sakura)] hover:text-[#0B1020]'
-                    }`}
-                  >
-                    {lvl.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Messages Stream */}
-          <div className="flex-1 space-y-3.5 overflow-y-auto bg-[var(--canvas)] p-4">
-            {messages.map((msg) => {
-              const isUser = msg.role === 'user';
-              const isLiveStreaming = msg.id === streamingId;
-              return (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
-                >
-                  <span className="mb-1 text-xs font-bold text-[var(--ink-muted)]">
-                    {isUser ? 'You' : config.name}
-                  </span>
-                  <div
-                    className={`max-w-[90%] rounded-2xl border-[1.5px] border-[var(--border-strong)] px-3.5 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap ${
-                      isUser
-                        ? 'bg-[#0A0A0A] text-white shadow-[2px_2px_0_#FF9AD5] dark:border-[#FF9AD5] dark:bg-[#FF9AD5] dark:text-[#0B1020] dark:shadow-[2px_2px_0_#040712]'
-                        : 'bg-[var(--surface)] text-[var(--ink)] shadow-[2px_2px_0_var(--shadow-ink)]'
-                    }`}
-                  >
-                    {renderFormattedText(msg.content)}
-                    {isLiveStreaming && (
-                      <span
-                        aria-hidden="true"
-                        className="bot-thinking-sq ml-1 inline-block h-3.5 w-2 bg-[var(--sakura)] align-middle"
-                      />
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-
-            {messages.length === 1 && !isLoading && (
-              <div className="pt-2">
-                <p className="mb-2 text-xs font-extrabold text-[var(--rose)]">
-                  Quick questions
-                </p>
-                <div className="flex flex-col gap-2">
-                  {config.starterPrompts.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => {
-                        playHoverChirp(soundLevel);
-                        void sendMessage(prompt);
-                      }}
-                      className="rounded-xl border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {isLoading && !streamingId && (
-              <div className="flex flex-col items-start">
-                <span className="mb-1 text-xs font-bold text-[var(--ink-muted)]">
-                  {config.name}
-                </span>
-                <div
-                  className="flex items-center gap-1.5 rounded-2xl border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3"
-                  aria-label={`${config.name} is replying`}
-                >
-                  <span className="bot-thinking-sq inline-block h-2.5 w-2.5 border border-[var(--border-strong)] bg-[var(--sakura)]" />
-                  <span
-                    className="bot-thinking-sq inline-block h-2.5 w-2.5 bg-[var(--ink)]"
-                    style={{ animationDelay: '150ms' }}
-                  />
-                  <span
-                    className="bot-thinking-sq inline-block h-2.5 w-2.5 bg-[var(--blue)]"
-                    style={{ animationDelay: '300ms' }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {errorMsg && (
-              <div
-                role="alert"
-                className="rounded-xl border-2 border-[var(--coral)] bg-[var(--coral-soft)] p-3.5 text-sm text-[#991B1B] dark:text-[#FCA5A5]"
-              >
-                <p className="font-bold">{errorMsg}</p>
-                {lastFailedPrompt && (
-                  <button
-                    type="button"
-                    onClick={() => void sendMessage(lastFailedPrompt)}
-                    className="mt-2 rounded-lg border border-[var(--coral)] bg-[var(--surface)] px-3 py-1 text-xs font-bold text-[#991B1B] hover:bg-[#991B1B] hover:text-white dark:text-[#FCA5A5]"
-                  >
-                    Retry question
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Input Bar */}
-          <form
-            onSubmit={handleSubmit}
-            className="flex shrink-0 items-center gap-2 border-t-2 border-[var(--border-strong)] bg-[var(--surface)] p-3"
-          >
-            <label htmlFor="sensei-bot-input" className="sr-only">
-              Ask {config.name} a question about Tarun
-            </label>
-            <input
-              ref={inputRef}
-              id="sensei-bot-input"
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              disabled={isLoading}
-              maxLength={600}
-              placeholder="Ask about Tarun, CS/AI, anime, or Japan..."
-              className="h-11 flex-1 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-3.5 text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--sakura)]"
-            />
-            <button
-              type="submit"
-              disabled={isLoading || !input.trim()}
-              className="btn-pink btn-sm shrink-0"
-            >
-              Send
-            </button>
-          </form>
-        </aside>
+        <SenseiStudioDashboard
+          config={config}
+          messages={messages}
+          input={input}
+          onInputChange={setInput}
+          isLoading={isLoading}
+          streamingId={streamingId}
+          errorMsg={errorMsg}
+          lastFailedPrompt={lastFailedPrompt}
+          soundLevel={soundLevel}
+          roamingEnabled={roamingEnabled}
+          onSubmit={handleSubmit}
+          onSendMessage={(prompt) => {
+            playHoverChirp(soundLevel);
+            void sendMessage(prompt);
+          }}
+          onAbortStream={handleAbortStream}
+          onResetChat={handleResetChat}
+          onSelectSoundLevel={handleSelectSoundLevel}
+          onTestSound={() => playVolumePreview(soundLevel)}
+          onToggleRoaming={() => setRoamingEnabled((r) => !r)}
+          onClose={() => onSetOpen(false)}
+          onBoop={(e) => {
+            playHappyClick(soundLevel);
+            triggerNeuronWaveFromEvent(e, 'widget', '#E5B362');
+          }}
+          onAvatarHover={() => playHoverChirp(soundLevel)}
+          renderSprite={(frame, size) => (
+            <PixelRobotSprite frame={frame} size={size} />
+          )}
+        />
       )}
     </div>
   );

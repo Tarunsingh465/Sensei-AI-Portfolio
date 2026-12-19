@@ -964,7 +964,48 @@ async function startServer(): Promise<void> {
   });
 
   const distDir = resolve(__dirname, 'dist');
-  const serveBuiltDist = IS_PROD || hasFreshDistBuild(distDir);
+  const distIndex = resolve(distDir, 'index.html');
+  const distSw = resolve(distDir, 'sw.js');
+  const distRegisterSw = resolve(distDir, 'registerSW.js');
+  const serveBuiltDist = existsSync(distIndex) && (IS_PROD || hasFreshDistBuild(distDir));
+
+  // Always serve /sw.js and /registerSW.js with valid JS MIME type (never 404 or text/html)
+  // even when running in vite-dev mode or while dist/ is mid-rebuild.
+  app.get('/sw.js', (_req, res) => {
+    res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    if (existsSync(distSw)) {
+      res.sendFile(distSw, (err) => {
+        if (err && !res.headersSent) {
+          res
+            .status(200)
+            .send(
+              "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.clients.claim()));"
+            );
+        }
+      });
+      return;
+    }
+    res
+      .status(200)
+      .send(
+        "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.clients.claim()));"
+      );
+  });
+
+  app.get('/registerSW.js', (_req, res) => {
+    res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    if (existsSync(distRegisterSw)) {
+      res.sendFile(distRegisterSw, (err) => {
+        if (err && !res.headersSent) {
+          res.status(200).send('// Service worker temporarily rebuilding\n');
+        }
+      });
+      return;
+    }
+    res.status(200).send('// Service worker inactive in dev mode\n');
+  });
 
   if (!serveBuiltDist) {
     const { createServer: createViteServer } = await import('vite');
@@ -996,8 +1037,31 @@ async function startServer(): Promise<void> {
         next();
         return;
       }
+      // Never serve index.html (text/html) for service workers, scripts, or static assets
+      const lowerPath = req.path.toLowerCase();
+      if (
+        lowerPath === '/sw.js' ||
+        lowerPath === '/registersw.js' ||
+        lowerPath.startsWith('/assets/') ||
+        /\.(?:js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|json|webmanifest|pdf|mp3|woff2?)$/.test(
+          lowerPath
+        )
+      ) {
+        res.status(404).type('text/plain').send('Not found');
+        return;
+      }
+      if (!existsSync(distIndex)) {
+        res.setHeader('Retry-After', '2');
+        res.status(503).type('text/plain').send('Building preview, please refresh in a moment.');
+        return;
+      }
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(resolve(distDir, 'index.html'));
+      res.sendFile(distIndex, (err) => {
+        if (err && !res.headersSent) {
+          res.setHeader('Retry-After', '2');
+          res.status(503).type('text/plain').send('Building preview, please refresh in a moment.');
+        }
+      });
     });
   }
 
