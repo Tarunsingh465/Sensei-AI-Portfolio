@@ -969,34 +969,59 @@ async function startServer(): Promise<void> {
   const distRegisterSw = resolve(distDir, 'registerSW.js');
   const serveBuiltDist = existsSync(distIndex) && (IS_PROD || hasFreshDistBuild(distDir));
 
-  // Always serve /sw.js and /registerSW.js with valid JS MIME type (never 404 or text/html)
-  // even when running in vite-dev mode or while dist/ is mid-rebuild.
+  // In production, serve the built PWA service worker files.
+  // In non-production preview mode, serve a safe self-unregistering cleanup SW
+  // so Workbox precaches never freeze the preview iframe on an old build.
+  const DEV_KILL_SW = `
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch {}
+    try {
+      await self.registration.unregister();
+    } catch {}
+    try {
+      const clients = await self.clients.matchAll({ type: 'window' });
+      for (const client of clients) {
+        if ('navigate' in client) client.navigate(client.url);
+      }
+    } catch {}
+  })());
+});
+`.trim();
+
+  const DEV_UNREGISTER_SW = `
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    for (const r of regs) r.unregister();
+  }).catch(() => {});
+}
+if ('caches' in window) {
+  caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => {});
+}
+`.trim();
+
   app.get('/sw.js', (_req, res) => {
     res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache');
-    if (existsSync(distSw)) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    if (IS_PROD && existsSync(distSw)) {
       res.sendFile(distSw, (err) => {
         if (err && !res.headersSent) {
-          res
-            .status(200)
-            .send(
-              "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.clients.claim()));"
-            );
+          res.status(200).send(DEV_KILL_SW);
         }
       });
       return;
     }
-    res
-      .status(200)
-      .send(
-        "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.clients.claim()));"
-      );
+    res.status(200).send(DEV_KILL_SW);
   });
 
   app.get('/registerSW.js', (_req, res) => {
     res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache');
-    if (existsSync(distRegisterSw)) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    if (IS_PROD && existsSync(distRegisterSw)) {
       res.sendFile(distRegisterSw, (err) => {
         if (err && !res.headersSent) {
           res.status(200).send('// Service worker temporarily rebuilding\n');
@@ -1004,7 +1029,7 @@ async function startServer(): Promise<void> {
       });
       return;
     }
-    res.status(200).send('// Service worker inactive in dev mode\n');
+    res.status(200).send(DEV_UNREGISTER_SW);
   });
 
   if (!serveBuiltDist) {

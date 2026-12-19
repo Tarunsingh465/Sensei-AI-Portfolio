@@ -84,7 +84,8 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,ico,svg}'],
+        navigateFallback: null,
+        globPatterns: ['**/*.{ico,svg}'],
         globIgnores: [
           '**/assets/aistudio/*.png',
           '**/assets/*.jpg',
@@ -92,6 +93,21 @@ export default defineConfig({
           '**/audio/**',
         ],
         runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'pages-network-first-cache',
+              networkTimeoutSeconds: 4,
+              expiration: {
+                maxEntries: 8,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
           {
             urlPattern: /\.(?:png|jpg|jpeg|webp|svg)$/i,
             handler: 'CacheFirst',
@@ -178,9 +194,10 @@ export default defineConfig({
           },
           {
             urlPattern: /\/api\/profile$/i,
-            handler: 'StaleWhileRevalidate',
+            handler: 'NetworkFirst',
             options: {
               cacheName: 'profile-data-cache',
+              networkTimeoutSeconds: 4,
               expiration: {
                 maxEntries: 4,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
