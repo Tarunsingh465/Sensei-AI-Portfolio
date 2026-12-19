@@ -2121,6 +2121,92 @@ html.motion-on .btn-gold-glow {
   pointer-events: none;
 }
 
+/* Continuous Right-to-Left Sliding Conveyor (Desktop >= lg) */
+.conveyor-stage {
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%);
+}
+
+.conveyor-card {
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(20, 18, 24, 0.16);
+  background: #090D18;
+  cursor: pointer;
+  will-change: transform, width;
+  box-shadow: 0 10px 26px rgba(10, 14, 26, 0.12);
+  transition: border-color 220ms ease, box-shadow 260ms ease;
+}
+
+.dark .conveyor-card {
+  border-color: rgba(148, 184, 235, 0.22);
+  box-shadow: 0 14px 30px rgba(2, 6, 18, 0.45);
+}
+
+.conveyor-card:hover:not([data-center="true"]) {
+  border-color: var(--gal-accent);
+}
+
+.conveyor-card[data-center="true"] {
+  border-color: var(--gal-accent);
+  box-shadow:
+    0 24px 48px rgba(4, 7, 18, 0.34),
+    0 0 0 1px var(--gal-accent),
+    0 12px 32px var(--gal-glow);
+}
+
+.conveyor-card[data-locked="true"] {
+  cursor: default;
+}
+
+.conveyor-card-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  will-change: transform, filter;
+}
+
+.conveyor-ctrl-btn {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(20, 18, 24, 0.2);
+  background: rgba(255, 253, 250, 0.9);
+  color: #190E23;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(10, 14, 26, 0.08);
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.dark .conveyor-ctrl-btn {
+  border-color: rgba(255, 138, 210, 0.36);
+  background: rgba(14, 18, 36, 0.88);
+  color: #F5F2EB;
+  box-shadow: 0 6px 18px rgba(2, 6, 18, 0.42);
+}
+
+.conveyor-ctrl-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--rose);
+}
+
+.conveyor-ctrl-btn[aria-pressed="true"] {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: #FFFFFF;
+}
+
 /* Mobile & Tablet Gallery Cards */
 .gallery-mobile-card {
   position: relative;

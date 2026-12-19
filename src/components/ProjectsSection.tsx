@@ -7,6 +7,10 @@ import {
   type AdditionalProjectItem,
 } from './AdditionalProjectsConstellation';
 import { HeroChapterHeader } from './ChapterMarker';
+import {
+  FeaturedProjectsConveyor,
+  type GalleryCardMeta,
+} from './FeaturedProjectsConveyor';
 
 interface ProjectsSectionProps {
   featuredProjects: FeaturedProject[];
@@ -15,17 +19,7 @@ interface ProjectsSectionProps {
   onSelectProject: (project: FeaturedProject) => void;
 }
 
-const GALLERY_META: Record<
-  string,
-  {
-    accentClass: string;
-    shortTitle: string;
-    domainTag: string;
-    punchValue: string;
-    punchLine: string;
-    waveHex: string;
-  }
-> = {
+const GALLERY_META: Record<string, GalleryCardMeta> = {
   'tyrion-2': {
     accentClass: 'proj-accent-tyrion',
     shortTitle: 'TYRION-2.0',
@@ -97,6 +91,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   githubUrl,
   onSelectProject,
 }) => {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<'all' | ArchiveGroup['id']>('all');
   const [query, setQuery] = useState('');
 
@@ -196,6 +191,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     <>
       {/* 02. Featured Projects (01–05) — Horizontal Kinetic Expanding Photo Gallery */}
       <section
+        ref={sectionRef}
         id="projects"
         className="featured-gallery-plane studio-sec"
       >
@@ -234,185 +230,16 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               </a>
             </div>
 
-            {/* Desktop Horizontal Kinetic Expanding Gallery (All 5 Real Photographs Visible Simultaneously) */}
-            <div
-              role="region"
-              aria-label="Featured AI and Data Science projects gallery"
-              className="mt-7 hidden h-[476px] items-stretch gap-3.5 lg:flex"
-            >
-              {featuredProjects.map((proj, idx) => {
-                const isSelected = idx === safeActiveIdx;
-                const vis = PROJECT_VISUALS[proj.id];
-                const meta = GALLERY_META[proj.id] ?? {
-                  accentClass: 'proj-accent-tyrion',
-                  shortTitle: proj.title,
-                  domainTag: proj.category,
-                  punchValue: proj.status,
-                  punchLine: proj.summary.slice(0, 120),
-                  waveHex: '#FF8AD2',
-                };
-
-                return (
-                  <article
-                    key={proj.id}
-                    data-active={isSelected ? 'true' : 'false'}
-                    tabIndex={0}
-                    aria-expanded={isSelected}
-                    onMouseEnter={() => activatePanel(idx, meta.waveHex, false)}
-                    onFocus={() => activatePanel(idx, meta.waveHex, false)}
-                    onClick={(e) => {
-                      if (!isSelected) {
-                        activatePanel(idx, meta.waveHex, true, e);
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'ArrowRight') {
-                        e.preventDefault();
-                        const next = (idx + 1) % projectCount;
-                        const nextId = featuredProjects[next]?.id;
-                        activatePanel(next, GALLERY_META[nextId]?.waveHex ?? '#FF8AD2', false);
-                      } else if (e.key === 'ArrowLeft') {
-                        e.preventDefault();
-                        const prev = (idx - 1 + projectCount) % projectCount;
-                        const prevId = featuredProjects[prev]?.id;
-                        activatePanel(prev, GALLERY_META[prevId]?.waveHex ?? '#FF8AD2', false);
-                      } else if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        if (!isSelected) {
-                          activatePanel(idx, meta.waveHex, false);
-                        } else {
-                          onSelectProject(proj);
-                        }
-                      }
-                    }}
-                    className={`gallery-accordion-panel ${meta.accentClass} flex flex-col justify-between focus-visible:ring-2 focus-visible:ring-[var(--rose)] focus-visible:outline-none`}
-                  >
-                    {/* Realistic Leica Hardware / Lab Photograph */}
-                    {vis && (
-                      <img
-                        src={vis.src}
-                        alt={vis.alt}
-                        referrerPolicy="no-referrer"
-                        className="gallery-panel-photo"
-                      />
-                    )}
-
-                    {/* Multi-Stop Editorial Dark Vignette Scrim (Guaranteed WCAG Contrast in Light & Dark Modes) */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background: isSelected
-                          ? 'linear-gradient(180deg, rgba(6,9,19,0.34) 0%, rgba(6,9,19,0.52) 38%, rgba(5,8,16,0.92) 70%, rgba(5,8,16,0.98) 100%)'
-                          : 'linear-gradient(180deg, rgba(5,8,16,0.78) 0%, rgba(5,8,16,0.52) 48%, rgba(5,8,16,0.94) 100%)',
-                      }}
-                    />
-
-                    {/* Top Index Chrome */}
-                    <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
-                      <span
-                        className="font-mono-num text-xs font-extrabold tracking-[0.18em] uppercase"
-                        style={{ color: 'var(--gal-accent)' }}
-                      >
-                        {proj.number}
-                      </span>
-
-                      <span
-                        aria-hidden="true"
-                        className={`h-1.5 rounded-full transition-all duration-500 ${
-                          isSelected ? 'w-9 opacity-100' : 'w-2.5 opacity-75'
-                        }`}
-                        style={{ backgroundColor: 'var(--gal-accent)' }}
-                      />
-                    </div>
-
-                    {/* Compressed Spine Title (Readable Sideways Label on Non-Active Frames) */}
-                    <div className="gallery-collapsed-spine pointer-events-none absolute inset-x-0 bottom-5 z-10 flex flex-col items-center justify-end gap-3 px-2">
-                      <h3 className="gallery-vertical-title font-display text-[1.15rem] font-semibold tracking-[-0.01em] whitespace-nowrap text-[#F8FAFC] drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
-                        {meta.shortTitle}
-                      </h3>
-                      <span
-                        className="font-mono-num max-w-full truncate text-[10px] font-bold tracking-[0.12em] uppercase"
-                        style={{ color: 'var(--gal-accent)' }}
-                      >
-                        {proj.category.split(' ')[0]}
-                      </span>
-                    </div>
-
-                    {/* Expanded Editorial Showcase Overlay */}
-                    <div className="gallery-expanded-content relative z-10 mt-auto p-6">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/15 pb-3">
-                        <span
-                          className="font-mono-num text-xs font-extrabold tracking-[0.15em] uppercase"
-                          style={{ color: 'var(--gal-accent)' }}
-                        >
-                          {proj.number} · {proj.category}
-                        </span>
-                        <span
-                          className="font-mono-num text-xs font-extrabold tracking-[0.06em]"
-                          style={{ color: 'var(--gal-accent)' }}
-                        >
-                          {meta.punchValue}
-                        </span>
-                      </div>
-
-                      <h3 className="font-display mt-3 text-[1.58rem] leading-[1.18] font-semibold tracking-[-0.02em] text-[#FFFFFF]">
-                        {proj.title}
-                      </h3>
-
-                      <p className="mt-2 max-w-[54ch] text-[14.5px] leading-relaxed text-[#E2E8F0]">
-                        {meta.punchLine}
-                      </p>
-
-                      {/* 4 Crisp Unboxed Stack Keywords */}
-                      <div className="font-mono-num mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#CBD5E1]">
-                        {proj.stack.slice(0, 4).map((tech, tIdx) => (
-                          <React.Fragment key={tech}>
-                            {tIdx > 0 && (
-                              <span aria-hidden="true" className="text-white/40">
-                                ·
-                              </span>
-                            )}
-                            <span className="text-[#F8FAFC]">{tech}</span>
-                          </React.Fragment>
-                        ))}
-                      </div>
-
-                      {/* Dynamic Magnetic Sliding-Fill Action Buttons */}
-                      <div className="mt-5 flex flex-wrap items-center gap-3">
-                        <button
-                          type="button"
-                          onMouseMove={applyMagneticPull}
-                          onMouseLeave={resetMagneticPull}
-                          onClick={(e) => handleOpenProject(proj, e)}
-                          className="btn-magnetic-fill btn-magnetic-gallery-primary"
-                        >
-                          <span>Open Case Study</span>
-                          <span aria-hidden="true" className="magnetic-arrow">
-                            →
-                          </span>
-                        </button>
-
-                        <a
-                          href={proj.githubUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          onMouseMove={applyMagneticPull}
-                          onMouseLeave={resetMagneticPull}
-                          className="btn-magnetic-fill btn-magnetic-gallery-ghost"
-                        >
-                          <span>GitHub</span>
-                          <span aria-hidden="true" className="magnetic-arrow">
-                            ↗
-                          </span>
-                        </a>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            {/* Desktop Continuous Right-to-Left Conveyor (Auto-Opens Center Card, Stops Only On Click) */}
+            <FeaturedProjectsConveyor
+              projects={featuredProjects}
+              metaMap={GALLERY_META}
+              sectionRef={sectionRef}
+              onOpenProject={handleOpenProject}
+              onSelectProjectDirect={onSelectProject}
+              applyMagneticPull={applyMagneticPull}
+              resetMagneticPull={resetMagneticPull}
+            />
 
             {/* Mobile & Tablet Clean Expandable Photo Gallery (< lg screens) */}
             <div className="mt-7 flex flex-col gap-3 lg:hidden">
