@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { CertificationItem, ExperienceItem, ProfileMeta } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
 import { HeroChapterHeader } from './ChapterMarker';
@@ -21,6 +21,7 @@ interface RoleConfig {
   toneClass: string;
   waveHex: string;
   rightDate: string;
+  crestYear: string;
   kanjiMark: string;
   eraLabel: string;
   blossomStage: BlossomStage;
@@ -34,6 +35,7 @@ const ROLE_CONFIG: Record<string, RoleConfig> = {
     toneClass: 'pearl-tone-rose',
     waveHex: '#FF9AD5',
     rightDate: 'Aug 2026 – Present',
+    crestYear: '2026',
     kanjiMark: '咲',
     eraLabel: 'Engineering & Math Kernels',
     blossomStage: 'bloom',
@@ -46,6 +48,7 @@ const ROLE_CONFIG: Record<string, RoleConfig> = {
     toneClass: 'pearl-tone-azure',
     waveHex: '#60A5FA',
     rightDate: 'May 2026 – July 2026',
+    crestYear: '2026',
     kanjiMark: '実',
     eraLabel: 'Applied Predictive Modeling',
     blossomStage: 'opening',
@@ -58,6 +61,7 @@ const ROLE_CONFIG: Record<string, RoleConfig> = {
     toneClass: 'pearl-tone-jade',
     waveHex: '#34D399',
     rightDate: '2023 – 2027',
+    crestYear: '2023–27',
     kanjiMark: '学',
     eraLabel: 'B.Tech CS (Data Science)',
     blossomStage: 'bud',
@@ -198,10 +202,19 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
   isDark,
   onAskBotAboutExperience,
 }) => {
-  // All three milestones stay collapsed by default; users can expand cards, nodes, or plaques individually
+  // All three milestones stay collapsed by default; users can expand cards, nodes, or crests individually
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   // Tracks which Aged Washi Parchment Letters are clicked & surrounded by glowing sakura flowers
   const [litLetterIds, setLitLetterIds] = useState<string[]>([]);
+
+  // Live-measured SVG zigzag spine connecting alternating desktop blossom nodes diagonally
+  const timelineWrapRef = useRef<HTMLDivElement | null>(null);
+  const nodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [zigzagPath, setZigzagPath] = useState<{ d: string; w: number; h: number }>({
+    d: '',
+    w: 0,
+    h: 0,
+  });
 
   const resolvedMotion =
     typeof motionOn === 'boolean'
@@ -250,11 +263,83 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
     );
   };
 
+  useEffect(() => {
+    const wrap = timelineWrapRef.current;
+    if (!wrap) return;
+    let rafId = 0;
+
+    const measureZigzag = () => {
+      rafId = 0;
+      const wrapEl = timelineWrapRef.current;
+      if (!wrapEl) return;
+      const wrapRect = wrapEl.getBoundingClientRect();
+      if (wrapRect.width < 10 || wrapRect.height < 10) return;
+
+      const pts: { x: number; y: number }[] = [];
+      for (let i = 0; i < experience.length; i++) {
+        const node = nodeRefs.current[i];
+        if (!node) continue;
+        const r = node.getBoundingClientRect();
+        pts.push({
+          x: Math.round(r.left - wrapRect.left + r.width / 2),
+          y: Math.round(r.top - wrapRect.top + r.height / 2),
+        });
+      }
+      if (pts.length === 0) return;
+
+      const first = pts[0];
+      const last = pts[pts.length - 1];
+      let d = `M ${first.x} ${Math.max(0, first.y - 38)} L ${first.x} ${first.y}`;
+      for (let i = 1; i < pts.length; i++) {
+        const prev = pts[i - 1];
+        const curr = pts[i];
+        const midY = Math.round((prev.y + curr.y) / 2);
+        const shoulderOffset = 28;
+        // Sculpted diagonal zigzag with crisp chamfered shoulder steps
+        d += ` L ${prev.x} ${Math.min(midY, prev.y + shoulderOffset)}`;
+        d += ` L ${curr.x} ${Math.max(midY, curr.y - shoulderOffset)}`;
+        d += ` L ${curr.x} ${curr.y}`;
+      }
+      d += ` L ${last.x} ${Math.min(Math.round(wrapRect.height), last.y + 48)}`;
+
+      const nextW = Math.round(wrapRect.width);
+      const nextH = Math.round(wrapRect.height);
+      setZigzagPath((prev) =>
+        prev.d === d && prev.w === nextW && prev.h === nextH
+          ? prev
+          : { d, w: nextW, h: nextH }
+      );
+    };
+
+    const scheduleMeasure = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(measureZigzag);
+    };
+
+    scheduleMeasure();
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(scheduleMeasure)
+        : null;
+    ro?.observe(wrap);
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
+    const settleTimer = window.setTimeout(scheduleMeasure, 280);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+      ro?.disconnect();
+      window.removeEventListener('resize', scheduleMeasure);
+    };
+  }, [experience, expandedIds]);
+
   const handleSurfacePointerMove = (
     e: React.MouseEvent<HTMLElement>,
-    withTilt = true
+    withTilt = true,
+    maxTiltDeg = 8.5,
+    disabled = false
   ) => {
-    if (!resolvedMotion) return;
+    if (!resolvedMotion || disabled) return;
     if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
     const el = e.currentTarget;
     const rect = el.getBoundingClientRect();
@@ -266,8 +351,8 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
     if (withTilt) {
       const nx = (e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5;
       const ny = (e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5;
-      el.style.setProperty('--rx', `${(-ny * 4).toFixed(2)}deg`);
-      el.style.setProperty('--ry', `${(nx * 4).toFixed(2)}deg`);
+      el.style.setProperty('--rx', `${(-ny * maxTiltDeg * 2).toFixed(2)}deg`);
+      el.style.setProperty('--ry', `${(nx * maxTiltDeg * 2).toFixed(2)}deg`);
     }
   };
 
@@ -284,11 +369,16 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
     }
   };
 
-  const renderPearlMilestoneCard = (item: ExperienceItem, idx: number) => {
+  const renderPearlMilestoneCard = (
+    item: ExperienceItem,
+    idx: number,
+    side: 'left' | 'right' = idx % 2 === 0 ? 'left' : 'right'
+  ) => {
     const cfg = ROLE_CONFIG[item.id] ?? {
       toneClass: 'pearl-tone-rose',
       waveHex: '#FF9AD5',
       rightDate: item.period,
+      crestYear: item.period.split('–')[0]?.trim() || item.period,
       kanjiMark: '歴',
       eraLabel: item.category,
       blossomStage: 'bloom' as BlossomStage,
@@ -297,79 +387,82 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
       aiFocusDetail: item.highlights.join(' · '),
     };
     const isExpanded = expandedIds.includes(item.id);
+    const sideClass = side === 'left' ? 'exp-chamfer-left' : 'exp-chamfer-right';
 
     return (
-      <article
-        onMouseMove={(e) => handleSurfacePointerMove(e, true)}
-        onMouseLeave={(e) => resetSurfacePointer(e, true)}
+      <div
+        className={`exp-chamfer-stage ${cfg.toneClass} ${sideClass}`}
         data-expanded={isExpanded ? 'true' : 'false'}
-        className={`pearl-story-card ${cfg.toneClass}`}
+        onMouseMove={(e) => handleSurfacePointerMove(e, true, 8.5, isExpanded)}
+        onMouseLeave={(e) => resetSurfacePointer(e, true)}
       >
-        <span aria-hidden="true" className="pearl-rim-top" />
+        <article
+          data-expanded={isExpanded ? 'true' : 'false'}
+          className={`exp-chamfer-shell ${sideClass}`}
+        >
+          <div className={`exp-chamfer-inner ${sideClass}`}>
+            <span aria-hidden="true" className="exp-chamfer-slash" />
+            <span aria-hidden="true" className="pearl-rim-top" />
 
-        <div className="relative z-10 p-5 sm:p-6">
-          {/* Clickable Story Card Header (Expands on Closed Click, Collapses on Open Click) */}
-          <button
-            type="button"
-            aria-expanded={isExpanded}
-            onClick={(e) => {
-              triggerNeuronWaveFromEvent(e, 'widget', cfg.waveHex);
-              toggleMilestone(item.id);
-            }}
-            className="group flex w-full cursor-pointer flex-col gap-3 text-left sm:flex-row sm:items-start sm:justify-between"
-          >
-            <div className="min-w-0">
-              {/* Enlarged Readable 15px–16px Index & Period Kicker */}
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <span
-                  className="font-mono-num text-[15px] font-extrabold tracking-[0.09em] uppercase sm:text-base"
-                  style={{ color: 'var(--pearl-accent)' }}
-                >
-                  0{idx + 1} ·{' '}
-                  {item.category === 'experience' ? 'Experience' : 'Education'}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full opacity-75"
-                  style={{ backgroundColor: 'var(--pearl-accent)' }}
-                />
-                <span className="font-ui text-[15px] font-bold text-[#382B45] sm:text-base">
-                  {item.period}
-                </span>
-              </div>
-
-              <h3 className="font-display mt-2 text-xl leading-snug font-semibold tracking-[-0.018em] text-[#191022] transition-colors group-hover:text-[#8B1551] sm:text-[1.42rem]">
-                {item.title}{' '}
-                <span
-                  className="font-editorial-italic"
-                  style={{ color: 'var(--pearl-accent)' }}
-                >
-                  — {item.org}
-                </span>
-              </h3>
-            </div>
-
-            {/* Right Side: Stylized Start–End Date & True Collapse/Inspect Action */}
-            <div className="flex shrink-0 flex-row items-center gap-3 sm:flex-col sm:items-end sm:gap-2">
-              <span
-                className="font-display text-lg font-semibold italic tracking-[-0.01em] whitespace-nowrap sm:text-[1.28rem]"
-                style={{ color: 'var(--pearl-accent)' }}
+            <div className="relative z-10 p-6 sm:p-7">
+              {/* Clickable Angled Card Header — Single Date Instance (Zero Repetition) */}
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                onClick={(e) => {
+                  triggerNeuronWaveFromEvent(e, 'widget', cfg.waveHex);
+                  toggleMilestone(item.id);
+                }}
+                className="group flex w-full cursor-pointer flex-col gap-3 text-left sm:flex-row sm:items-start sm:justify-between"
               >
-                {cfg.rightDate}
-              </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="font-mono-num text-[14.5px] font-extrabold tracking-[0.11em] uppercase sm:text-[15.5px]"
+                      style={{ color: 'var(--pearl-accent)' }}
+                    >
+                      0{idx + 1} ·{' '}
+                      {item.category === 'experience' ? 'Experience' : 'Education'}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="h-[2px] w-7 -skew-x-24 opacity-80"
+                      style={{ backgroundColor: 'var(--pearl-accent)' }}
+                    />
+                  </div>
 
-              <span
-                aria-hidden="true"
-                className={`shape-kintsugi font-mono-num border-[1.5px] px-3 py-1 text-xs font-extrabold tracking-wider uppercase transition-all duration-200 ${
-                  isExpanded
-                    ? 'border-[#1E1035] bg-[#1E1035] text-[#FFFDF8] shadow-[0_4px_14px_rgba(30,16,53,0.28)]'
-                    : 'border-[#1E1035]/25 bg-white/75 text-[#191022] group-hover:border-[#8B1551] group-hover:text-[#8B1551]'
-                }`}
-              >
-                {isExpanded ? 'Collapse −' : 'Inspect +'}
-              </span>
-            </div>
-          </button>
+                  <h3 className="font-display mt-2.5 text-[1.35rem] leading-snug font-semibold tracking-[-0.018em] text-[#191022] transition-colors group-hover:text-[#8B1551] sm:text-[1.52rem]">
+                    {item.title}{' '}
+                    <span
+                      className="font-editorial-italic"
+                      style={{ color: 'var(--pearl-accent)' }}
+                    >
+                      — {item.org}
+                    </span>
+                  </h3>
+                </div>
+
+                {/* Right Side: Single Crisp Italic Date & Angled Inspect Action */}
+                <div className="flex shrink-0 flex-row items-center gap-3 sm:flex-col sm:items-end sm:gap-2.5">
+                  <span
+                    className="font-display text-[1.16rem] font-semibold italic tracking-[-0.01em] whitespace-nowrap sm:text-[1.28rem]"
+                    style={{ color: 'var(--pearl-accent)' }}
+                  >
+                    {cfg.rightDate}
+                  </span>
+
+                  <span
+                    aria-hidden="true"
+                    className={`exp-inspect-chip font-mono-num border-[1.5px] px-3.5 py-1 text-[11.5px] font-extrabold tracking-[0.1em] uppercase transition-all duration-200 ${
+                      isExpanded
+                        ? 'border-[#1E1035] bg-[#1E1035] text-[#FFFDF8] shadow-[0_4px_14px_rgba(30,16,53,0.28)]'
+                        : 'border-[#1E1035]/28 bg-white/82 text-[#191022] group-hover:border-[#8B1551] group-hover:text-[#8B1551]'
+                    }`}
+                  >
+                    {isExpanded ? 'Collapse −' : 'Inspect +'}
+                  </span>
+                </div>
+              </button>
 
           {/* Expandable Story Drawer: AI & Data Science Milestone + Contributions */}
           {isExpanded && (
@@ -460,8 +553,10 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
               </div>
             </div>
           )}
-        </div>
-      </article>
+            </div>
+          </div>
+        </article>
+      </div>
     );
   };
 
@@ -530,17 +625,59 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
             </div>
           </div>
 
-          {/* DESKTOP (lg+): Alternating Left-Right Story Cards Around Central Sakura Spine */}
-          <div className="relative mt-12 hidden lg:block">
-            {/* Central Luminous Vertical Sakura Growth Spine */}
-            <div
-              aria-hidden="true"
-              className="torii-laser-spine pointer-events-none absolute top-4 bottom-4 left-1/2 w-[3px] -translate-x-1/2"
-            >
-              <span className="torii-laser-pulse" />
-            </div>
+          {/* DESKTOP (lg+): Angled Chamfer Cards Around Sculpted Live-Measured Diagonal Zigzag Spine */}
+          <div ref={timelineWrapRef} className="relative mt-14 hidden lg:block">
+            {/* Live-Measured Diagonal Zigzag Luminous SVG Spine */}
+            {zigzagPath.d && (
+              <svg
+                aria-hidden="true"
+                viewBox={`0 0 ${zigzagPath.w} ${zigzagPath.h}`}
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible"
+              >
+                <defs>
+                  <linearGradient id="expZigzagGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#FF8AD2" />
+                    <stop offset="50%" stopColor="#60A5FA" />
+                    <stop offset="86%" stopColor="#34D399" />
+                    <stop offset="100%" stopColor="#F5C76B" />
+                  </linearGradient>
+                </defs>
+                {/* Wide soft aura trail */}
+                <path
+                  d={zigzagPath.d}
+                  fill="none"
+                  stroke="url(#expZigzagGrad)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={resolvedDark ? 0.22 : 0.16}
+                />
+                {/* Crisp main diagonal zigzag ribbon */}
+                <path
+                  d={zigzagPath.d}
+                  fill="none"
+                  stroke="url(#expZigzagGrad)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                {/* Traveling comet pulse along diagonal path */}
+                {resolvedMotion && (
+                  <path
+                    d={zigzagPath.d}
+                    fill="none"
+                    stroke="#FFF4FA"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="exp-zigzag-pulse"
+                  />
+                )}
+              </svg>
+            )}
 
-            <div className="space-y-10">
+            <div className="relative z-10 space-y-12">
               {experience.map((item, idx) => {
                 const isLeft = idx % 2 === 0;
                 const isExpanded = expandedIds.includes(item.id);
@@ -548,6 +685,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                   toneClass: 'pearl-tone-rose',
                   waveHex: '#FF9AD5',
                   rightDate: item.period,
+                  crestYear: item.period.split('–')[0]?.trim() || item.period,
                   kanjiMark: '歴',
                   eraLabel: item.category,
                   blossomStage: 'bloom' as BlossomStage,
@@ -556,43 +694,45 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                   aiFocusDetail: item.highlights.join(' · '),
                 };
 
-                const landmarkEcho = (
+                const yearCrest = (
                   <div
-                    className={`flex items-center pt-4 ${
-                      isLeft ? 'justify-start pl-3' : 'justify-end pr-3'
+                    className={`flex items-center pt-5 ${
+                      isLeft ? 'justify-start pl-6' : 'justify-end pr-6'
                     }`}
                   >
                     <button
                       type="button"
                       aria-expanded={isExpanded}
                       data-active={isExpanded ? 'true' : 'false'}
-                      style={{ '--plaque-delay': `${idx * 1.4}s` } as React.CSSProperties}
-                      onMouseMove={(e) => handleSurfacePointerMove(e, false)}
-                      onMouseLeave={(e) => resetSurfacePointer(e, false)}
                       onClick={(e) => {
                         triggerNeuronWaveFromEvent(e, 'widget', cfg.waveHex);
                         toggleMilestone(item.id);
                       }}
-                      className={`timeline-landmark-plaque ${cfg.toneClass} group inline-flex max-w-[360px] cursor-pointer items-center gap-4 px-5 py-4 focus-visible:ring-2 focus-visible:ring-[#F5C76B] focus-visible:outline-none ${
+                      className={`exp-year-crest ${cfg.toneClass} group flex cursor-pointer items-center gap-6 py-2 focus-visible:ring-2 focus-visible:ring-[#F5C76B] focus-visible:outline-none ${
                         isLeft ? 'text-left' : 'flex-row-reverse text-right'
                       }`}
                     >
                       <span
-                        className="font-display relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#F5C76B]/45 bg-[#1C1030]/90 text-3xl leading-none font-bold shadow-[inset_0_1px_0_rgba(245,199,107,0.35)] transition-transform duration-200 group-hover:scale-105"
-                        style={{ color: 'var(--plaque-kanji)' }}
+                        aria-hidden="true"
+                        className="exp-crest-kanji font-display select-none"
                       >
                         {cfg.kanjiMark}
                       </span>
 
-                      <div className="relative z-10 min-w-0">
-                        <p className="font-mono-num tabular-nums text-[15px] font-extrabold tracking-[0.06em] text-[#8B1551] uppercase dark:text-[#F5C76B]">
-                          {cfg.rightDate}
+                      <span
+                        aria-hidden="true"
+                        className="exp-crest-slash"
+                      />
+
+                      <div className="min-w-0">
+                        <p className="exp-crest-year font-display font-semibold italic leading-none tracking-[-0.03em]">
+                          {cfg.crestYear}
                         </p>
-                        <p className="font-display mt-0.5 text-[18px] leading-snug font-semibold tracking-[-0.014em] text-[#1A1124] dark:text-[#FAF3F7]">
+                        <p className="mt-2 font-display text-[19px] leading-snug font-medium text-[var(--ink)] transition-colors group-hover:text-[var(--rose)]">
                           {cfg.eraLabel}
                         </p>
-                        <p className="font-mono-num mt-1 text-xs font-bold text-[#4C385C] dark:text-[#D5C3DF]">
-                          {isExpanded ? 'Expanded · Click to close −' : 'Click to inspect +'}
+                        <p className="font-mono-num mt-1.5 text-[12px] font-bold tracking-[0.09em] text-[var(--ink-muted)] uppercase">
+                          {isExpanded ? 'Expanded · Click to close −' : 'Click crest to inspect +'}
                         </p>
                       </div>
                     </button>
@@ -602,18 +742,26 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className="grid grid-cols-[minmax(0,1fr)_80px_minmax(0,1fr)] items-start"
+                    className="grid grid-cols-[minmax(0,1fr)_136px_minmax(0,1fr)] items-start"
                   >
-                    <div className={isLeft ? 'pr-3' : ''}>
-                      {isLeft ? renderPearlMilestoneCard(item, idx) : landmarkEcho}
+                    <div className={isLeft ? 'pr-2' : ''}>
+                      {isLeft
+                        ? renderPearlMilestoneCard(item, idx, 'left')
+                        : yearCrest}
                     </div>
 
-                    {/* Central Interactive Pixel Sakura Blossom Node & Connector Branch */}
-                    <div className="relative flex flex-col items-center pt-5">
+                    {/* Offset Zigzag Blossom Node & Angled Diagonal Connector Arm */}
+                    <div
+                      className={`relative flex flex-col items-center pt-7 ${
+                        isLeft ? '-translate-x-7' : 'translate-x-7'
+                      }`}
+                    >
                       <span
                         aria-hidden="true"
-                        className={`pointer-events-none absolute top-[40px] h-[2px] w-10 ${
-                          isLeft ? 'left-0' : 'right-0'
+                        className={`pointer-events-none absolute top-[50px] h-[2px] w-12 origin-center ${
+                          isLeft
+                            ? '-left-7 -rotate-12'
+                            : '-right-7 rotate-12'
                         }`}
                         style={{
                           background: `linear-gradient(${
@@ -623,27 +771,34 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                       />
 
                       <button
+                        ref={(el) => {
+                          nodeRefs.current[idx] = el;
+                        }}
                         type="button"
                         aria-label={`Toggle ${item.title} timeline milestone`}
                         onClick={(e) => {
                           triggerNeuronWaveFromEvent(e, 'widget', cfg.waveHex);
                           toggleMilestone(item.id);
                         }}
-                        className={`relative z-20 flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl border-2 transition-all duration-300 ${
+                        className={`exp-zigzag-node relative z-20 flex h-12 w-12 cursor-pointer items-center justify-center border-2 transition-all duration-300 ${
                           isExpanded
-                            ? 'scale-115 border-[#FF8AD2] bg-[#161838] shadow-[0_0_24px_rgba(255,138,210,0.72)]'
-                            : 'border-[var(--shoji-hairline-strong)] bg-[var(--surface-elevated)] hover:scale-105 hover:border-[#FF8AD2]'
+                            ? 'scale-115 border-[#FF8AD2] bg-[#161838] shadow-[0_0_26px_rgba(255,138,210,0.78)]'
+                            : 'border-[var(--shoji-hairline-strong)] bg-[var(--surface-elevated)] hover:scale-110 hover:border-[#FF8AD2]'
                         }`}
                       >
-                        <PixelBlossomNodeIcon
-                          stage={cfg.blossomStage}
-                          highlighted={isExpanded}
-                        />
+                        <span className="-rotate-45 flex items-center justify-center">
+                          <PixelBlossomNodeIcon
+                            stage={cfg.blossomStage}
+                            highlighted={isExpanded}
+                          />
+                        </span>
                       </button>
                     </div>
 
-                    <div className={!isLeft ? 'pl-3' : ''}>
-                      {!isLeft ? renderPearlMilestoneCard(item, idx) : landmarkEcho}
+                    <div className={!isLeft ? 'pl-2' : ''}>
+                      {!isLeft
+                        ? renderPearlMilestoneCard(item, idx, 'right')
+                        : yearCrest}
                     </div>
                   </div>
                 );
@@ -719,6 +874,8 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                     type="button"
                     aria-pressed={isLit}
                     data-lit={isLit ? 'true' : 'false'}
+                    onMouseMove={(e) => handleSurfacePointerMove(e, true, 5)}
+                    onMouseLeave={(e) => resetSurfacePointer(e, true)}
                     onClick={(e) => toggleWashiLetter(cert.id, e)}
                     className="washi-letter-card group flex h-full cursor-pointer flex-col justify-between p-6 pt-8 text-left focus-visible:ring-2 focus-visible:ring-[var(--rose)] focus-visible:outline-none"
                   >

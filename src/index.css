@@ -3446,7 +3446,7 @@ html.motion-on .torii-laser-pulse {
 .washi-letter-card:hover,
 .washi-letter-card:focus-visible,
 .washi-letter-card[data-lit="true"] {
-  transform: translate3d(0, -7px, 0);
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, -7px, 0);
   border-color: #FF7BC6;
   background:
     radial-gradient(circle at 86% 14%, rgba(255, 138, 210, 0.28) 0%, transparent 52%),
@@ -5919,17 +5919,287 @@ html.motion-on .shrine-chat-bubble-alt {
   .editorial-plus-glyph,
   .editorial-accordion-wipe,
   .editorial-preview-fade,
-  .editorial-row {
+  .editorial-row,
+  .exp-chamfer-stage,
+  .exp-chamfer-inner::after,
+  .exp-zigzag-pulse {
     animation: none !important;
     transition: none !important;
   }
 }
 
+/* ==========================================================================
+   04 EXPERIENCE & EDUCATION — ANGLED CHAMFER CARDS, ZIGZAG SPINE & CRESTS
+   ========================================================================== */
+.exp-chamfer-stage {
+  --exp-cut: 28px;
+  --exp-rest-ry: 2deg;
+  filter: drop-shadow(0 18px 34px rgba(10, 7, 22, 0.22));
+  transform: perspective(1050px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, var(--exp-rest-ry))) translate3d(0, 0, 0);
+  transform-style: preserve-3d;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 280ms ease;
+  will-change: transform;
+}
 
+.exp-chamfer-stage.exp-chamfer-right {
+  --exp-rest-ry: -2deg;
+}
 
+.dark .exp-chamfer-stage {
+  filter:
+    drop-shadow(0 22px 44px rgba(2, 4, 15, 0.62))
+    drop-shadow(0 0 26px var(--pearl-glow));
+}
 
+.exp-chamfer-stage:hover:not([data-expanded='true']) {
+  transform: perspective(1050px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, -6px, 0) scale(1.012);
+  filter:
+    drop-shadow(0 26px 52px rgba(8, 5, 22, 0.34))
+    drop-shadow(0 0 28px var(--pearl-glow));
+}
 
+.exp-chamfer-stage[data-expanded='true'] {
+  transform: perspective(1050px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0);
+  filter:
+    drop-shadow(0 24px 54px rgba(8, 5, 22, 0.32))
+    drop-shadow(0 0 32px var(--pearl-glow));
+}
 
+/* Layered Chamfered Outer Rim Shell (Razor-Sharp Borders on Diagonal Facets) */
+.exp-chamfer-shell {
+  padding: 2px;
+  background: linear-gradient(
+    135deg,
+    var(--pearl-accent) 0%,
+    var(--pearl-kintsugi) 46%,
+    var(--pearl-ribbon) 100%
+  );
+  transition: background 240ms ease;
+}
 
+.exp-chamfer-stage:hover .exp-chamfer-shell,
+.exp-chamfer-stage[data-expanded='true'] .exp-chamfer-shell {
+  background: linear-gradient(
+    135deg,
+    #F5C76B 0%,
+    var(--pearl-accent) 52%,
+    #FFF4FA 100%
+  );
+}
 
+.exp-chamfer-shell.exp-chamfer-left {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--exp-cut)) 0,
+    100% var(--exp-cut),
+    100% 100%,
+    var(--exp-cut) 100%,
+    0 calc(100% - var(--exp-cut))
+  );
+}
 
+.exp-chamfer-shell.exp-chamfer-right {
+  clip-path: polygon(
+    var(--exp-cut) 0,
+    100% 0,
+    100% calc(100% - var(--exp-cut)),
+    calc(100% - var(--exp-cut)) 100%,
+    0 100%,
+    0 var(--exp-cut)
+  );
+}
+
+/* Inner Chamfered Pearl Card Surface */
+.exp-chamfer-inner {
+  --inner-cut: calc(var(--exp-cut) - 1px);
+  position: relative;
+  overflow: hidden;
+  background: var(--pearl-bg);
+  color: #191022;
+}
+
+.exp-chamfer-stage[data-expanded='true'] .exp-chamfer-inner {
+  background: var(--pearl-open-bg);
+}
+
+.exp-chamfer-inner.exp-chamfer-left {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--inner-cut)) 0,
+    100% var(--inner-cut),
+    100% 100%,
+    var(--inner-cut) 100%,
+    0 calc(100% - var(--inner-cut))
+  );
+}
+
+.exp-chamfer-inner.exp-chamfer-right {
+  clip-path: polygon(
+    var(--inner-cut) 0,
+    100% 0,
+    100% calc(100% - var(--inner-cut)),
+    calc(100% - var(--inner-cut)) 100%,
+    0 100%,
+    0 var(--inner-cut)
+  );
+}
+
+/* Specular Pointer Spotlight & Diagonal Kintsugi Sheen */
+.exp-chamfer-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(
+    380px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(245, 199, 107, 0.28),
+    rgba(244, 143, 195, 0.16) 44%,
+    transparent 74%
+  );
+  transition: opacity 240ms ease;
+}
+
+.exp-chamfer-stage:hover .exp-chamfer-inner::before {
+  opacity: 1;
+}
+
+.exp-chamfer-inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245, 199, 107, 0.26),
+    rgba(255, 250, 244, 0.44),
+    transparent
+  );
+  transform: translateX(-160%) skewX(-24deg);
+  opacity: 0;
+}
+
+html.motion-on .exp-chamfer-stage:hover .exp-chamfer-inner::after,
+html.motion-on .exp-chamfer-stage[data-expanded='true'] .exp-chamfer-inner::after {
+  animation: pearlSheenGlide 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Angled Spine-Facing Facet Slash Ribbon */
+.exp-chamfer-slash {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(180deg, var(--pearl-accent), var(--pearl-kintsugi));
+  opacity: 0.85;
+}
+
+.exp-chamfer-left .exp-chamfer-slash {
+  right: 0;
+}
+
+.exp-chamfer-right .exp-chamfer-slash {
+  left: 0;
+}
+
+/* Angled Inspect Action Chip */
+.exp-inspect-chip {
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  padding-inline: 18px;
+}
+
+/* Sculpted Diamond Blossom Node on Diagonal Zigzag Spine */
+.exp-zigzag-node {
+  border-radius: 6px;
+  transform: rotate(45deg);
+}
+
+.exp-zigzag-node:hover {
+  transform: rotate(45deg) scale(1.1);
+}
+
+/* Animated Traveling Pulse Along Diagonal Zigzag Spine */
+.exp-zigzag-pulse {
+  stroke-dasharray: 54 680;
+  stroke-dashoffset: 734;
+  animation: expZigzagFlow 4.2s linear infinite;
+  filter: drop-shadow(0 0 8px rgba(255, 138, 210, 0.9));
+}
+
+@keyframes expZigzagFlow {
+  from {
+    stroke-dashoffset: 734;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Bold Opposite-Side Kanji & Oversized Display Year Crest (Zero Duplicate Dates) */
+.exp-year-crest {
+  background: transparent;
+  border: 0;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.exp-year-crest:hover {
+  transform: translate3d(0, -3px, 0);
+}
+
+.exp-crest-kanji {
+  font-size: clamp(3.4rem, 5vw, 5.1rem);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--pearl-accent);
+  opacity: 0.76;
+  filter: drop-shadow(0 8px 22px var(--pearl-glow));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+}
+
+.dark .exp-crest-kanji {
+  color: var(--plaque-kanji, var(--pearl-ribbon));
+  opacity: 0.88;
+}
+
+.exp-year-crest:hover .exp-crest-kanji,
+.exp-year-crest[data-active='true'] .exp-crest-kanji {
+  opacity: 1;
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.exp-crest-slash {
+  display: block;
+  width: 2.5px;
+  height: 62px;
+  background: linear-gradient(180deg, var(--pearl-kintsugi), var(--pearl-accent));
+  transform: skewX(-24deg);
+  opacity: 0.78;
+}
+
+.exp-crest-year {
+  font-size: clamp(2.1rem, 3.1vw, 3.25rem);
+  color: var(--ink);
+  transition: color 220ms ease;
+}
+
+.exp-year-crest:hover .exp-crest-year,
+.exp-year-crest[data-active='true'] .exp-crest-year {
+  color: var(--rose);
+}
+
+@media (max-width: 1023px) {
+  .exp-chamfer-stage,
+  .exp-chamfer-stage.exp-chamfer-right {
+    --exp-cut: 20px;
+    --exp-rest-ry: 0deg;
+    transform: none;
+  }
+}
