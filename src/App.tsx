@@ -26,6 +26,7 @@ import type {
 } from './types/profile';
 import { japaneseAmbientAudio } from './utils/japaneseAmbientAudio';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from './utils/neuronWave';
+import { initPerformanceTier } from './utils/performanceTier';
 
 const INTRO_SESSION_KEY = 'tarun_torii_kyoto_theme_v11';
 const SAKURA_STORAGE_KEY = 'tarun_sakura_mode_v2';
@@ -180,6 +181,10 @@ export const App: React.FC = () => {
     document.documentElement.classList.toggle('motion-on', motionOn);
     document.documentElement.classList.toggle('fx-off', !fxOn);
   }, [motionOn, fxOn]);
+
+  useEffect(() => {
+    return initPerformanceTier();
+  }, []);
 
   const handleChangeSakuraMode = useCallback((next: SakuraMode) => {
     setSakuraMode(next);

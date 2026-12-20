@@ -1,4 +1,10 @@
 import React, { useEffect, useRef } from 'react';
+import {
+  getAdaptiveDpr,
+  getAmbientFrameIntervalMs,
+  getParticleScale,
+  subscribePerformanceTier,
+} from '../utils/performanceTier';
 
 type ParticleKind =
   | 'petal'
@@ -162,14 +168,18 @@ export const SakuraFallCanvas: React.FC<{
     const sakuraPalette = darkBg ? PETAL_COLORS_DARK : PETAL_COLORS_LIGHT;
 
     const targetCount = () => {
-      if (density === 'portrait') return snowfall ? 28 : 22;
-      if (density === 'intro') return snowfall ? 116 : 92;
-      if (density === 'footer') {
-        if (snowfall) return width >= 1024 ? 72 : 44;
-        return width >= 1024 ? 54 : 34;
+      const scale = getParticleScale();
+      let base: number;
+      if (density === 'portrait') base = snowfall ? 28 : 22;
+      else if (density === 'intro') base = snowfall ? 116 : 92;
+      else if (density === 'footer') {
+        base = snowfall ? (width >= 1024 ? 72 : 44) : width >= 1024 ? 54 : 34;
+      } else {
+        base = snowfall
+          ? width >= 1280 ? 84 : width >= 768 ? 58 : 40
+          : width >= 1280 ? 64 : width >= 768 ? 46 : 32;
       }
-      if (snowfall) return width >= 1280 ? 84 : width >= 768 ? 58 : 40;
-      return width >= 1280 ? 64 : width >= 768 ? 46 : 32;
+      return Math.max(8, Math.round(base * scale));
     };
 
     const spawn = (stratum: number, total: number, initialSpread: boolean): PixelSakuraParticle => {
@@ -230,7 +240,7 @@ export const SakuraFallCanvas: React.FC<{
       const rect = canvas.getBoundingClientRect();
       width = Math.max(1, Math.round(rect.width));
       height = Math.max(1, Math.round(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getAdaptiveDpr(2);
       const nextW = Math.round(width * dpr);
       const nextH = Math.round(height * dpr);
       if (canvas.width !== nextW || canvas.height !== nextH) {
@@ -328,8 +338,37 @@ export const SakuraFallCanvas: React.FC<{
       ctx.restore();
     };
 
+    let inView = true;
+    let disposed = false;
+
+    const shouldRun = () => inView && !document.hidden && !disposed;
+
+    const ensureLoop = () => {
+      if (shouldRun() && !rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(loop);
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const loop = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      rafId = 0;
+      if (!shouldRun()) return;
+
+      const minGap = getAmbientFrameIntervalMs();
+      const elapsedMs = now - lastTime;
+      if (minGap > 0 && elapsedMs < minGap) {
+        rafId = window.requestAnimationFrame(loop);
+        return;
+      }
+
+      const dt = Math.min(0.05, Math.max(0.001, elapsedMs / 1000));
       lastTime = now;
 
       ctx.clearRect(0, 0, width, height);
@@ -349,7 +388,9 @@ export const SakuraFallCanvas: React.FC<{
         drawParticle(particles[i], now);
       }
 
-      rafId = window.requestAnimationFrame(loop);
+      if (shouldRun()) {
+        rafId = window.requestAnimationFrame(loop);
+      }
     };
 
     resize();
@@ -362,13 +403,40 @@ export const SakuraFallCanvas: React.FC<{
       });
     });
     ro.observe(canvas.parentElement ?? canvas);
-    lastTime = performance.now();
-    rafId = window.requestAnimationFrame(loop);
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inView = Boolean(entry?.isIntersecting);
+              if (inView) ensureLoop();
+              else stopLoop();
+            },
+            { threshold: 0.01, rootMargin: '80px' }
+          )
+        : null;
+    io?.observe(canvas.parentElement ?? canvas);
+
+    const onVisibility = () => {
+      if (document.hidden) stopLoop();
+      else ensureLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    const unsubTier = subscribePerformanceTier(() => {
+      resize();
+    });
+
+    ensureLoop();
 
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      disposed = true;
+      stopLoop();
       if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      io?.disconnect();
       ro.disconnect();
+      unsubTier();
+      document.removeEventListener('visibilitychange', onVisibility);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
   }, [active, density, darkBg, snowfall]);

@@ -292,6 +292,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                         <img
                           src={vis.src}
                           alt={vis.alt}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-35 blur-[2.5px]"
                         />
@@ -338,6 +340,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                             <img
                               src={vis.src}
                               alt={vis.alt}
+                              loading="lazy"
+                              decoding="async"
                               referrerPolicy="no-referrer"
                               className="h-full w-full scale-105 object-cover object-center blur-[1.5px] brightness-[0.82]"
                             />

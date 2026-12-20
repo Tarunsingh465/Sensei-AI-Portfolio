@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getAdaptiveDpr, subscribePerformanceTier } from '../../utils/performanceTier';
 import { DOMAIN_NEURAL_META } from './neuralTopology';
 
 interface DomainSimCanvasProps {
@@ -194,7 +195,7 @@ export const DomainSimCanvas: React.FC<DomainSimCanvasProps> = ({
     const resize = () => {
       const target = canvas.parentElement ?? canvas;
       const rect = target.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getAdaptiveDpr(2);
       const nextW = Math.max(1, Math.floor(rect.width * dpr));
       const nextH = Math.max(1, Math.floor(rect.height * dpr));
       if (canvas.width !== nextW || canvas.height !== nextH) {
@@ -960,6 +961,8 @@ export const DomainSimCanvas: React.FC<DomainSimCanvasProps> = ({
     };
 
     const tick = (now: number) => {
+      rafId = 0;
+      if (document.hidden) return;
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       if (!paused) timeRef.current += dt;
@@ -973,16 +976,35 @@ export const DomainSimCanvas: React.FC<DomainSimCanvasProps> = ({
       else if (domainId === 'computer-vision') drawCV();
       else drawInfra(dt);
 
-      if (isInView && !paused) {
+      if (isInView && !paused && !document.hidden) {
         rafId = requestAnimationFrame(tick);
       }
     };
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (isInView && !paused && !rafId) {
+        last = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const unsubTier = subscribePerformanceTier(() => {
+      ({ w, h } = resize());
+    });
+
+    document.addEventListener('visibilitychange', onVisibility);
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       ro.disconnect();
+      unsubTier();
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [domainId, paused, isInView, mlKernel, mlResetTick, simInteractTick, matrixPreset, lossPreset, spread, shift, burstMode]);
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ResearchInterest } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import { getAdaptiveDpr, subscribePerformanceTier } from '../utils/performanceTier';
 import {
   CELESTIAL_META,
   DeepSpaceBackdrop,
@@ -272,7 +273,7 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
       const rect = stageEl.getBoundingClientRect();
       width = Math.max(480, Math.floor(rect.width));
       height = Math.max(540, Math.floor(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getAdaptiveDpr(2);
       const nextW = Math.floor(width * dpr);
       const nextH = Math.floor(height * dpr);
       if (canvas.width !== nextW || canvas.height !== nextH) {
@@ -821,20 +822,69 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
       }
     };
 
+    let inView = true;
+    let disposed = false;
+
+    const shouldRun = () => inView && !document.hidden && !disposed;
+
+    const startLoop = () => {
+      if (shouldRun() && !rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(frame);
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const frame = (now: number) => {
+      rafId = 0;
+      if (!shouldRun()) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       render(dt);
-      rafId = requestAnimationFrame(frame);
+      if (shouldRun()) {
+        rafId = requestAnimationFrame(frame);
+      }
     };
 
     render(0);
-    rafId = requestAnimationFrame(frame);
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inView = Boolean(entry?.isIntersecting);
+              if (inView) startLoop();
+              else stopLoop();
+            },
+            { threshold: 0.01, rootMargin: '120px' }
+          )
+        : null;
+    io?.observe(stageEl);
+
+    const onVisibility = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    const unsubTier = subscribePerformanceTier(scheduleResize);
+
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      disposed = true;
+      stopLoop();
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      io?.disconnect();
       obs?.disconnect();
+      unsubTier();
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', scheduleResize);
     };
   }, [interests]);

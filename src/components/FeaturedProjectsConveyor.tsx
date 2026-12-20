@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PROJECT_VISUALS } from '../data/projectVisuals';
 import type { FeaturedProject } from '../types/profile';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import { getPerformanceTier } from '../utils/performanceTier';
 
 export interface GalleryCardMeta {
   accentClass: string;
@@ -266,7 +267,11 @@ export const FeaturedProjectsConveyor: React.FC<FeaturedProjectsConveyorProps> =
           const sat = 0.55 + item.expand * 0.48;
           const bright = 0.58 + item.expand * 0.2;
           photoEl.style.transform = `scale(${scale.toFixed(3)})`;
-          photoEl.style.filter = `blur(${blur.toFixed(2)}px) saturate(${sat.toFixed(2)}) brightness(${bright.toFixed(2)})`;
+          if (getPerformanceTier() === 'lite') {
+            photoEl.style.filter = `saturate(${sat.toFixed(2)}) brightness(${bright.toFixed(2)})`;
+          } else {
+            photoEl.style.filter = `blur(${blur.toFixed(2)}px) saturate(${sat.toFixed(2)}) brightness(${bright.toFixed(2)})`;
+          }
         }
 
         const scrimEl = scrimRefs.current[key];
@@ -299,17 +304,65 @@ export const FeaturedProjectsConveyor: React.FC<FeaturedProjectsConveyorProps> =
       }
     };
 
+    let inView = true;
+    let disposed = false;
+
+    const shouldRun = () => inView && !document.hidden && !disposed;
+
+    const startLoop = () => {
+      if (shouldRun() && !rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const tick = (now: number) => {
+      rafId = 0;
+      if (!shouldRun()) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       layout(dt);
-      rafId = requestAnimationFrame(tick);
+      if (shouldRun()) {
+        rafId = requestAnimationFrame(tick);
+      }
     };
 
     layout(0);
-    rafId = requestAnimationFrame(tick);
 
-    return () => cancelAnimationFrame(rafId);
+    const io =
+      typeof IntersectionObserver !== 'undefined' && stageRef.current
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inView = Boolean(entry?.isIntersecting);
+              if (inView) startLoop();
+              else stopLoop();
+            },
+            { threshold: 0.01, rootMargin: '120px' }
+          )
+        : null;
+    if (io && stageRef.current) io.observe(stageRef.current);
+
+    const onVisibility = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    startLoop();
+
+    return () => {
+      disposed = true;
+      stopLoop();
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [slots, n]);
 
   const handleCardClick = (slot: SlotDescriptor, waveHex: string, e: React.MouseEvent<HTMLElement>) => {
@@ -397,6 +450,8 @@ export const FeaturedProjectsConveyor: React.FC<FeaturedProjectsConveyorProps> =
                   }}
                   src={vis.src}
                   alt={isPrimary ? vis.alt : ''}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="conveyor-card-photo"
                 />

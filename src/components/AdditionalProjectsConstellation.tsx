@@ -730,11 +730,12 @@ export const AdditionalProjectsConstellation: React.FC<
         }
       }
 
-      if (fxEnabled && !pausedAll && !document.hidden) {
+      if (fxEnabled && !pausedAll && !document.hidden && isStageVisible) {
         rafId = requestAnimationFrame(step);
       }
     };
 
+    let isStageVisible = true;
     const onVisibilityOrMotionChange = () => kickLoop();
     const classObs =
       typeof MutationObserver !== 'undefined'
@@ -744,6 +745,21 @@ export const AdditionalProjectsConstellation: React.FC<
       attributes: true,
       attributeFilter: ['class'],
     });
+    const visObs =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              isStageVisible = Boolean(entry?.isIntersecting);
+              if (isStageVisible) kickLoop();
+              else if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+              }
+            },
+            { threshold: 0.01, rootMargin: '120px' }
+          )
+        : null;
+    visObs?.observe(stageEl);
     document.addEventListener('visibilitychange', onVisibilityOrMotionChange);
 
     rafId = requestAnimationFrame(step);
@@ -752,6 +768,7 @@ export const AdditionalProjectsConstellation: React.FC<
       kickLoopRef.current = null;
       if (rafId) cancelAnimationFrame(rafId);
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      visObs?.disconnect();
       if (resizeObs) resizeObs.disconnect();
       classObs?.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityOrMotionChange);

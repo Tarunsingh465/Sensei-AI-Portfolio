@@ -1,4 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  getAdaptiveDpr,
+  getAmbientFrameIntervalMs,
+  getParticleScale,
+  subscribePerformanceTier,
+} from '../utils/performanceTier';
 import { TOKENS } from '../data/glyphs';
 import {
   NEURON_WAVE_EVENT,
@@ -327,7 +333,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       const h = window.innerHeight;
       const areaFactor = Math.max(0.45, Math.min(1.3, (w * h) / (1440 * 900)));
       const baseCount = isDark ? 76 : 58;
-      const count = Math.max(30, Math.round(baseCount * areaFactor));
+      const count = Math.max(14, Math.round(baseCount * areaFactor * getParticleScale()));
       petals = Array.from({ length: count }, (_, idx) =>
         createStratifiedPixelPetal(idx, count, w, h, true)
       );
@@ -336,9 +342,13 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
     const size = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+      const dpr = getAdaptiveDpr(2);
+      const nextW = Math.max(1, Math.round(w * dpr));
+      const nextH = Math.max(1, Math.round(h * dpr));
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
@@ -419,7 +429,16 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
     };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      rafId = 0;
+      if (document.hidden) return;
+      const interactiveActive = cells.length > 0 || waves.length > 0;
+      const minGap = interactiveActive ? 0 : getAmbientFrameIntervalMs();
+      const elapsedMs = now - lastFrameTime;
+      if (minGap > 0 && elapsedMs < minGap) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, elapsedMs / 1000));
       lastFrameTime = now;
 
       const w = window.innerWidth;
@@ -571,7 +590,7 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       }
       waves = aliveWaves;
 
-      if (cells.length > 0 || waves.length > 0 || petals.length > 0) {
+      if (!document.hidden && (cells.length > 0 || waves.length > 0 || petals.length > 0)) {
         rafId = window.requestAnimationFrame(tick);
       } else {
         rafId = 0;
@@ -660,6 +679,24 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       window.addEventListener('blur', onMouseLeave);
       document.addEventListener('mouseleave', onMouseLeave);
     }
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!rafId && (cells.length > 0 || waves.length > 0 || petals.length > 0)) {
+        lastFrameTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const unsubTier = subscribePerformanceTier(() => {
+      size();
+      initAllPagesPetals();
+    });
+
+    document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener(NEURON_WAVE_EVENT, onNeuronWave);
 
     return () => {
@@ -672,6 +709,8 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
         window.removeEventListener('blur', onMouseLeave);
         document.removeEventListener('mouseleave', onMouseLeave);
       }
+      document.removeEventListener('visibilitychange', onVisibility);
+      unsubTier();
       window.removeEventListener(NEURON_WAVE_EVENT, onNeuronWave);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };

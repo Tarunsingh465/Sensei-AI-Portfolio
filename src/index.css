@@ -6203,3 +6203,78 @@ html.motion-on .exp-chamfer-stage[data-expanded='true'] .exp-chamfer-inner::afte
     transform: none;
   }
 }
+
+/* ==========================================================================
+   ADAPTIVE HARDWARE PERFORMANCE TIERS
+   - full (default): 100% untouched maximum visual fidelity
+   - balanced: softer blur radius for mid-range integrated GPUs
+   - lite: crisp zero-blur translucent surfaces, calmer ambient loops,
+           and lean GPU memory on low-end laptops / phones / Save-Data
+   ========================================================================== */
+html[data-perf-tier='balanced'] .editorial-preview-col,
+html[data-perf-tier='balanced'] .additional-filter-dock,
+html[data-perf-tier='balanced'] .filter-tab-bar {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html[data-perf-tier='lite'] .editorial-preview-col,
+html[data-perf-tier='lite'] .additional-filter-dock,
+html[data-perf-tier='lite'] .filter-tab-bar,
+html[data-perf-tier='lite'] .pearl-story-card,
+html[data-perf-tier='lite'] .timeline-landmark-plaque,
+html[data-perf-tier='lite'] .research-manuscript-spotlight {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-perf-tier='lite'] .editorial-preview-col {
+  background: rgba(255, 250, 254, 0.94);
+}
+
+html.dark[data-perf-tier='lite'] .editorial-preview-col {
+  background: rgba(16, 18, 42, 0.94);
+}
+
+html[data-perf-tier='lite'] .additional-filter-dock {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+html.dark[data-perf-tier='lite'] .additional-filter-dock {
+  background: rgba(15, 22, 44, 0.95);
+}
+
+/* Keep chamfered & glowing designs gorgeous on low-end GPUs without multipass filter overhead */
+html[data-perf-tier='lite'] .exp-chamfer-stage,
+html[data-perf-tier='lite'] .exp-chamfer-stage:hover:not([data-expanded='true']),
+html[data-perf-tier='lite'] .exp-chamfer-stage[data-expanded='true'] {
+  filter: none;
+  will-change: auto;
+  transform: none;
+}
+
+html[data-perf-tier='lite'] .exp-chamfer-inner::after,
+html[data-perf-tier='lite'] .pearl-story-card::after,
+html[data-perf-tier='lite'] .timeline-landmark-plaque::after,
+html[data-perf-tier='lite'] .exp-zigzag-pulse,
+html[data-perf-tier='lite'] .torii-laser-pulse {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+html[data-perf-tier='lite'] *,
+html[data-perf-tier='lite'] *::before,
+html[data-perf-tier='lite'] *::after {
+  will-change: auto !important;
+}
+
+html[data-perf-tier='lite'] .exp-crest-kanji {
+  filter: none;
+}
+
+html[data-perf-tier='lite'] .washi-letter-card:hover,
+html[data-perf-tier='lite'] .washi-letter-card:focus-visible,
+html[data-perf-tier='lite'] .washi-letter-card[data-lit='true'] {
+  transform: translate3d(0, -4px, 0);
+}
+
