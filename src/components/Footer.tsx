@@ -73,7 +73,11 @@ export const Footer: React.FC<FooterProps> = ({
       >
         {/* Closing Full-Name Pixelated Heading + Quick Actions */}
         <div className="flex flex-col justify-between gap-8 border-b border-[#34253B] pb-9 dark:border-[#243359] lg:flex-row lg:items-end">
-          <div className="max-w-[560px] flex-1">
+          <div
+            data-rv="wipe-left"
+            style={{ '--rv-i': 0 } as React.CSSProperties}
+            className="max-w-[560px] flex-1"
+          >
             <p className="font-mono-num text-sm font-bold tracking-wide text-[#FF9AD5]">
               AI &amp; DATA SCIENCE PORTFOLIO · SAKURA PIXEL EDITION
             </p>
@@ -99,7 +103,11 @@ export const Footer: React.FC<FooterProps> = ({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div
+            data-rv="slide-right"
+            style={{ '--rv-i': 1 } as React.CSSProperties}
+            className="flex flex-wrap items-center gap-3"
+          >
             <button
               type="button"
               onClick={(e) => {
@@ -132,7 +140,11 @@ export const Footer: React.FC<FooterProps> = ({
 
         {/* Four Refined Bento Footer Cards */}
         <div className="mt-8 grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="footer-bento-card p-5">
+          <div
+            data-rv="rise"
+            style={{ '--rv-i': 1 } as React.CSSProperties}
+            className="footer-bento-card p-5"
+          >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-[#FF9AD5] via-[#F5C76B] to-transparent"
@@ -154,7 +166,11 @@ export const Footer: React.FC<FooterProps> = ({
             </p>
           </div>
 
-          <div className="footer-bento-card p-5">
+          <div
+            data-rv="rise"
+            style={{ '--rv-i': 2 } as React.CSSProperties}
+            className="footer-bento-card p-5"
+          >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-[#F5C76B] via-[#FF9AD5] to-transparent"
@@ -184,7 +200,11 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
           </div>
 
-          <div className="footer-bento-card p-5">
+          <div
+            data-rv="rise"
+            style={{ '--rv-i': 3 } as React.CSSProperties}
+            className="footer-bento-card p-5"
+          >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-[#60A5FA] via-[#FF9AD5] to-transparent"
@@ -221,7 +241,11 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
           </div>
 
-          <div className="footer-bento-card p-5">
+          <div
+            data-rv="rise"
+            style={{ '--rv-i': 4 } as React.CSSProperties}
+            className="footer-bento-card p-5"
+          >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-[#34D399] via-[#FF9AD5] to-transparent"
@@ -261,7 +285,11 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Crisp High-Contrast Legal & Contact Row */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#34253B] pt-5 text-sm font-medium text-[#E5D7EA] dark:border-[#243359]">
+        <div
+          data-rv="fade"
+          style={{ '--rv-i': 5 } as React.CSSProperties}
+          className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#34253B] pt-5 text-sm font-medium text-[#E5D7EA] dark:border-[#243359]"
+        >
           <p>
             © {new Date().getFullYear()} {meta.displayName} · Powered by{' '}
             {meta.botProjectName}

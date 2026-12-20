@@ -585,24 +585,34 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
       <div className="studio-wrap relative z-10">
         <div className="min-w-0 flex-1">
           {/* Bold Horizontal 04 EXPERIENCE AND EDUCATION Chapter Header */}
-          <HeroChapterHeader
-            english="EXPERIENCE AND EDUCATION"
-            kanji="歴"
-            number="04"
-            meaning="Journey"
-            className="mb-5 sm:mb-6"
-          />
+          <div data-rv="wipe-left" style={{ '--rv-i': 0 } as React.CSSProperties}>
+            <HeroChapterHeader
+              english="EXPERIENCE AND EDUCATION"
+              kanji="歴"
+              number="04"
+              meaning="Journey"
+              className="mb-5 sm:mb-6"
+            />
+          </div>
 
           {/* Editorial Header Row */}
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <h2 className="t-h1 text-[var(--ink)]">
+            <h2
+              data-rv="wipe-up"
+              style={{ '--rv-i': 1 } as React.CSSProperties}
+              className="t-h1 text-[var(--ink)]"
+            >
               Engineering Roles, Internships &amp;{' '}
               <em className="font-editorial-italic text-[var(--rose)]">
                 B.Tech
               </em>
             </h2>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              data-rv="slide-right"
+              style={{ '--rv-i': 2 } as React.CSSProperties}
+              className="flex flex-wrap items-center gap-2.5"
+            >
               <button
                 type="button"
                 onClick={(e) => {
@@ -744,7 +754,11 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                     key={item.id}
                     className="grid grid-cols-[minmax(0,1fr)_136px_minmax(0,1fr)] items-start"
                   >
-                    <div className={isLeft ? 'pr-2' : ''}>
+                    <div
+                      data-rv={isLeft ? 'slide-left' : 'crest-left'}
+                      style={{ '--rv-i': Math.min(idx * 2 + 1, 8) } as React.CSSProperties}
+                      className={isLeft ? 'pr-2' : ''}
+                    >
                       {isLeft
                         ? renderPearlMilestoneCard(item, idx, 'left')
                         : yearCrest}
@@ -786,7 +800,11 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                             : 'border-[var(--shoji-hairline-strong)] bg-[var(--surface-elevated)] hover:scale-110 hover:border-[#FF8AD2]'
                         }`}
                       >
-                        <span className="-rotate-45 flex items-center justify-center">
+                        <span
+                          data-rv="node-pop"
+                          style={{ '--rv-i': Math.min(idx * 2 + 1, 8) } as React.CSSProperties}
+                          className="-rotate-45 flex items-center justify-center"
+                        >
                           <PixelBlossomNodeIcon
                             stage={cfg.blossomStage}
                             highlighted={isExpanded}
@@ -795,7 +813,11 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                       </button>
                     </div>
 
-                    <div className={!isLeft ? 'pl-2' : ''}>
+                    <div
+                      data-rv={!isLeft ? 'slide-right' : 'crest-right'}
+                      style={{ '--rv-i': Math.min(idx * 2 + 2, 9) } as React.CSSProperties}
+                      className={!isLeft ? 'pl-2' : ''}
+                    >
                       {!isLeft
                         ? renderPearlMilestoneCard(item, idx, 'right')
                         : yearCrest}
@@ -844,7 +866,12 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                       />
                     </button>
 
-                    {renderPearlMilestoneCard(item, idx)}
+                    <div
+                      data-rv="slide-right"
+                      style={{ '--rv-i': Math.min(idx + 1, 6) } as React.CSSProperties}
+                    >
+                      {renderPearlMilestoneCard(item, idx)}
+                    </div>
                   </div>
                 );
               })}
@@ -853,7 +880,11 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
 
           {/* CERTIFICATIONS & ACHIEVEMENTS — 4 AGED WASHI PARCHMENT LETTERS WITH CLICKABLE GLOWING SAKURA WAX SEALS */}
           <div className="mt-16">
-            <div className="mb-6 flex items-center gap-3">
+            <div
+              data-rv="wipe-left"
+              style={{ '--rv-i': 2 } as React.CSSProperties}
+              className="mb-6 flex items-center gap-3"
+            >
               <span
                 aria-hidden="true"
                 className="h-2.5 w-2.5 rotate-45 bg-[var(--kintsugi)] shadow-[0_0_10px_var(--kintsugi)]"
@@ -864,13 +895,24 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
             </div>
 
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {certifications.map((cert) => {
+              {certifications.map((cert, cIdx) => {
                 const ct = CERT_THEMES[cert.id] ?? { code: '01', sealKanji: '桜' };
                 const isLit = litLetterIds.includes(cert.id);
+                const dealRot = ['-3.2deg', '2.2deg', '-1.8deg', '3deg'][cIdx % 4];
 
                 return (
-                  <button
+                  <div
                     key={cert.id}
+                    data-rv="card-deal"
+                    className="h-full"
+                    style={
+                      {
+                        '--rv-i': cIdx + 3,
+                        '--rv-rot': dealRot,
+                      } as React.CSSProperties
+                    }
+                  >
+                  <button
                     type="button"
                     aria-pressed={isLit}
                     data-lit={isLit ? 'true' : 'false'}
@@ -945,6 +987,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                       </p>
                     </div>
                   </button>
+                  </div>
                 );
               })}
             </div>

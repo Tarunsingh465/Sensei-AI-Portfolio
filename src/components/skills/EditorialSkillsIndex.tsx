@@ -85,12 +85,14 @@ const RightPreviewColumn: React.FC<RightPreviewColumnProps> = ({
   return (
     <aside
       aria-label={`Preview of ${category.title}`}
+      data-rv="slide-right"
       className="editorial-preview-col hidden lg:flex lg:h-full lg:flex-col lg:self-stretch"
       style={
         {
           '--ed-accent-light': lightHex,
           '--ed-accent-dark': darkHex,
           '--ed-glow': glowHex,
+          '--rv-i': 2,
         } as React.CSSProperties
       }
     >
@@ -270,7 +272,7 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
         onKeyDown={handleLedgerKeyDown}
         className="editorial-ledger border-t border-[var(--ed-hairline)]"
       >
-        {categories.map((cat) => {
+        {categories.map((cat, idx) => {
           const { darkHex, glowHex, lightHex } = getRowAccentPair(cat.id);
           const meta = DOMAIN_NEURAL_META[cat.id] ?? DOMAIN_NEURAL_META['ai-ml'];
           const totalSkills = cat.groups.reduce((s, g) => s + g.items.length, 0);
@@ -282,6 +284,10 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
           return (
             <div
               key={cat.id}
+              data-rv="row-glide"
+              style={{ '--rv-i': Math.min(idx + 1, 9) } as React.CSSProperties}
+            >
+            <div
               ref={(node) => {
                 if (node) rowRefs.current.set(cat.id, node);
                 else rowRefs.current.delete(cat.id);
@@ -448,6 +454,7 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
                   </div>
                 </div>
               </div>
+            </div>
             </div>
           );
         })}

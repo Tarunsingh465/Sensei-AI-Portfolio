@@ -286,6 +286,11 @@ footer {
   outline: none;
 }
 
+/* Inputs wrapped inside rounded composer pills delegate their focus ring cleanly to the outer container */
+.sensei-studio-bare-input:focus-visible {
+  outline: none;
+}
+
 @layer components {
   /* Editorial typography scale: Fraunces (Refined SemiBold) display + Switzer body & UI */
   .t-micro {
@@ -6297,3 +6302,230 @@ html[data-perf-tier='lite'] [data-torii-intro='true'] .btn-shimmer-sweep::before
 html[data-perf-tier='lite'] [data-torii-intro='true'] .btn-shimmer-sweep::after {
   animation: none !important;
 }
+
+/* ==========================================================================
+   EDITORIAL SCROLL-REVEAL CHOREOGRAPHY SYSTEM
+   - Distinct per-section entrance personalities driven by ScrollReveal
+   - Replays gently when sections leave beyond hysteresis buffer and re-enter
+   - Full tier: expressive opposing glides, soft unmasks, pops & dealt cards
+   - Balanced tier: shorter travel distances, zero clip-path masks
+   - Lite tier: pure calm opacity fade (zero transforms, masks, or will-change)
+   - FX-off / reduced motion: instant crisp visibility
+   ========================================================================== */
+:root {
+  --rv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --rv-dur: 680ms;
+  --rv-step: 62ms;
+  --rv-dist: 1;
+}
+
+html[data-perf-tier='balanced'] {
+  --rv-dur: 520ms;
+  --rv-step: 42ms;
+  --rv-dist: 0.55;
+}
+
+/* Stage-level subtle framing — sticky-safe stages never transform the outer container */
+.rv-stage[data-rv-variant='elevation-lift'] > section,
+.rv-stage[data-rv-variant='radial-bloom'] > section,
+.rv-stage[data-rv-variant='observatory-veil'] > section {
+  transition: opacity 520ms var(--rv-ease);
+}
+
+.rv-stage[data-reveal='out'][data-rv-variant='calm-stage'] > section,
+.rv-stage[data-reveal='out'][data-rv-variant='elevation-lift'] > section,
+.rv-stage[data-reveal='out'][data-rv-variant='radial-bloom'] > section,
+.rv-stage[data-reveal='out'][data-rv-variant='timeline-stage'] > section,
+.rv-stage[data-reveal='out'][data-rv-variant='observatory-veil'] > section,
+.rv-stage[data-reveal='out'][data-rv-variant='letterpress-rise'] > section,
+.rv-stage[data-reveal='out'][data-rv-variant='footer-wave'] > footer {
+  opacity: 0.92;
+}
+
+/* Base rules for all choreographed inner components (active during entrance/exit only) */
+.rv-stage:not([data-rv-settled='true']) [data-rv] {
+  transition:
+    opacity var(--rv-dur) var(--rv-ease),
+    transform calc(var(--rv-dur) + 80ms) var(--rv-ease),
+    clip-path calc(var(--rv-dur) + 60ms) var(--rv-ease);
+  transition-delay: calc(var(--rv-base-delay, 0ms) + var(--rv-i, 0) * var(--rv-step));
+}
+
+.rv-stage[data-reveal='in'][data-rv-settled='true'] [data-rv] {
+  will-change: auto;
+}
+
+.rv-stage[data-reveal='out'] [data-rv] {
+  transition-duration: 280ms;
+  transition-delay: 0ms;
+  will-change: opacity, transform;
+}
+
+/* Individual Entrance Personalities (Out States) */
+.rv-stage[data-reveal='out'] [data-rv='fade'] {
+  opacity: 0;
+}
+
+.rv-stage[data-reveal='out'] [data-rv='rise'] {
+  opacity: 0;
+  transform: translate3d(0, calc(26px * var(--rv-dist)), 0);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='counter-rise'] {
+  opacity: 0;
+  transform: translate3d(0, calc(28px * var(--rv-dist)), 0) scale(0.94);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='wipe-up'] {
+  opacity: 0;
+  transform: translate3d(0, calc(18px * var(--rv-dist)), 0);
+  clip-path: inset(0 0 92% 0);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='wipe-left'] {
+  opacity: 0;
+  transform: translate3d(calc(-18px * var(--rv-dist)), 0, 0);
+  clip-path: inset(0 100% 0 0);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='slide-left'] {
+  opacity: 0;
+  transform: translate3d(calc(-34px * var(--rv-dist)), 0, 0);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='slide-right'] {
+  opacity: 0;
+  transform: translate3d(calc(34px * var(--rv-dist)), 0, 0);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='row-glide'] {
+  opacity: 0;
+  transform: translate3d(calc(-24px * var(--rv-dist)), 0, 0);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='scale-lift'] {
+  opacity: 0;
+  transform: translate3d(0, calc(22px * var(--rv-dist)), 0) scale(0.968);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='bloom'] {
+  opacity: 0;
+  transform: translate3d(0, calc(18px * var(--rv-dist)), 0) scale(0.974);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='node-pop'] {
+  opacity: 0;
+  transform: scale(0.45);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='crest-left'] {
+  opacity: 0;
+  transform: translate3d(calc(-24px * var(--rv-dist)), calc(8px * var(--rv-dist)), 0);
+  clip-path: inset(0 35% 0 0);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='crest-right'] {
+  opacity: 0;
+  transform: translate3d(calc(24px * var(--rv-dist)), calc(8px * var(--rv-dist)), 0);
+  clip-path: inset(0 0 0 35%);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='card-deal'] {
+  opacity: 0;
+  transform: translate3d(0, calc(32px * var(--rv-dist)), 0) rotate(var(--rv-rot, -2.4deg)) scale(0.96);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='iris-veil'] {
+  opacity: 0;
+  transform: translate3d(0, calc(22px * var(--rv-dist)), 0) scale(0.986);
+  clip-path: inset(8% 0 0 0 round 20px);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='depth-settle'] {
+  opacity: 0;
+  transform: translate3d(0, calc(20px * var(--rv-dist)), 0) scale(0.986);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='letterpress'] {
+  opacity: 0;
+  transform: translate3d(0, calc(34px * var(--rv-dist)), 0) scale(0.978);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='seal-pop'] {
+  opacity: 0;
+  transform: scale(0.76);
+}
+
+.rv-stage[data-reveal='out'] [data-rv='hairline'] {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.rv-stage[data-reveal='in']:not([data-rv-settled='true']) [data-rv='wipe-up'],
+.rv-stage[data-reveal='in']:not([data-rv-settled='true']) [data-rv='wipe-left'],
+.rv-stage[data-reveal='in']:not([data-rv-settled='true']) [data-rv='crest-left'],
+.rv-stage[data-reveal='in']:not([data-rv-settled='true']) [data-rv='crest-right'],
+.rv-stage[data-reveal='in']:not([data-rv-settled='true']) [data-rv='iris-veil'] {
+  clip-path: inset(0 0 0 0);
+}
+
+.rv-stage[data-reveal='in'] [data-rv='hairline'] {
+  opacity: 0.68;
+  transform: scaleX(1);
+}
+
+.rv-stage[data-reveal='in'] [data-rv='hairline'].rv-stage-hairline {
+  transition-duration: 920ms;
+}
+
+/* Mid-range Balanced Tier: keep crisp directional glides, skip clip-path paint masks */
+html[data-perf-tier='balanced'] .rv-stage[data-reveal='out'] [data-rv='wipe-up'],
+html[data-perf-tier='balanced'] .rv-stage[data-reveal='out'] [data-rv='wipe-left'],
+html[data-perf-tier='balanced'] .rv-stage[data-reveal='out'] [data-rv='crest-left'],
+html[data-perf-tier='balanced'] .rv-stage[data-reveal='out'] [data-rv='crest-right'],
+html[data-perf-tier='balanced'] .rv-stage[data-reveal='out'] [data-rv='iris-veil'] {
+  clip-path: none !important;
+}
+
+/* Low-End Lite Tier: pure calm opacity fade (zero transforms, zero masks, zero GPU hints) */
+html[data-perf-tier='lite'] .rv-stage:not([data-rv-settled='true']) [data-rv] {
+  transform: none !important;
+  clip-path: none !important;
+  will-change: auto !important;
+  transition: opacity 400ms ease-out !important;
+  transition-delay: calc(var(--rv-i, 0) * 28ms) !important;
+}
+
+html[data-perf-tier='lite'] .rv-stage[data-reveal='out'] [data-rv] {
+  opacity: 0;
+  transition-duration: 200ms !important;
+  transition-delay: 0ms !important;
+}
+
+html[data-perf-tier='lite'] .rv-stage[data-reveal='in'] [data-rv] {
+  opacity: 1;
+}
+
+html[data-perf-tier='lite'] .rv-stage[data-reveal='in'] [data-rv='hairline'] {
+  opacity: 0.55;
+}
+
+/* FX-off or OS Reduced Motion: instantaneous crisp visibility */
+html.fx-off .rv-stage [data-rv] {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+  transition: none !important;
+  will-change: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-stage [data-rv] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+}
+

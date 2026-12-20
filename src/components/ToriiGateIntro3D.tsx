@@ -449,11 +449,11 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
   }, [clearPortalTimers, ensureAudioUnlockedOnce]);
 
   /**
-   * Seamless zero-cut gate passage with a full 4.5-second Welcome Broadcast completion hold:
+   * Seamless zero-cut gate passage with a crisp 2.0-second Welcome Broadcast hold:
    * 1. 0ms–380ms    : Continuous archway bloom + opening sakura swirl burst
-   * 2. 380ms–4880ms : Full 4.5s Welcome Broadcast so every reveal line, expanding Kintsugi
-   *                   divider, and multi-wave 360° swirling sakura burst completes leisurely
-   * 3. 4880ms–5860ms: Fires onRevealPortfolio() to start the Hero's staggered rise underneath
+   * 2. 380ms–2380ms : Full 2.0s Welcome Broadcast with tightened line reveals,
+   *                   expanding Kintsugi divider, and mid-hold swirl burst at 1280ms
+   * 3. 2380ms–3360ms: Fires onRevealPortfolio() to start the Hero's staggered rise underneath
    *                   while the luminous Welcome Broadcast dissolves smoothly over 960ms
    */
   const startGatePortalSequence = useCallback(() => {
@@ -474,22 +474,22 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       triggerSwirlBurstRef.current?.();
     }, 380);
 
-    // Gentle sakura swirl wave midway through the 3-second showcase
+    // Gentle sakura swirl wave midway through the 2-second showcase
     const t1b = window.setTimeout(() => {
       triggerSwirlBurstRef.current?.();
-    }, 1680);
+    }, 1280);
 
-    // Hold full Welcome Broadcast for exactly 3.0 seconds (380ms -> 3380ms) before starting smooth crossfade
+    // Hold full Welcome Broadcast for exactly 2.0 seconds (380ms -> 2380ms) before starting smooth crossfade
     const t2 = window.setTimeout(() => {
       phaseRef.current = 'fadeout';
       setPhase('fadeout');
       onRevealRef.current?.();
-    }, 3380);
+    }, 2380);
 
     // Unmount cleanly only after the 960ms crossfade has fully settled to opacity 0
     const t3 = window.setTimeout(() => {
       onCompleteRef.current();
-    }, 4360);
+    }, 3360);
 
     portalTimersRef.current.push(t1, t1b, t2, t3);
   }, [ensureAudioUnlockedOnce]);
@@ -1875,7 +1875,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
         <div className="relative z-10 flex max-w-2xl flex-col items-center">
           <p
-            className={`font-mono-num text-xs font-bold tracking-[0.34em] uppercase transition-all duration-700 ease-out sm:text-sm ${
+            className={`font-mono-num text-xs font-bold tracking-[0.34em] uppercase transition-all duration-500 ease-out sm:text-sm ${
               showWelcomeBroadcast
                 ? 'translate-y-0 opacity-100'
                 : 'translate-y-4 opacity-0'
@@ -1885,7 +1885,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </p>
 
           <h2
-            className={`font-display mt-4 text-4xl leading-[1.08] font-semibold tracking-[-0.025em] transition-all duration-700 delay-100 ease-out sm:text-6xl ${
+            className={`font-display mt-4 text-4xl leading-[1.08] font-semibold tracking-[-0.025em] transition-all duration-500 delay-[60ms] ease-out sm:text-6xl ${
               showWelcomeBroadcast
                 ? 'translate-y-0 scale-100 opacity-100'
                 : 'translate-y-5 scale-95 opacity-0'
@@ -1907,7 +1907,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </h2>
 
           <p
-            className={`mt-3 text-base font-medium tracking-[0.18em] transition-all duration-700 delay-200 ease-out sm:text-lg ${
+            className={`mt-3 text-base font-medium tracking-[0.18em] transition-all duration-500 delay-[130ms] ease-out sm:text-lg ${
               showWelcomeBroadcast
                 ? 'translate-y-0 opacity-100'
                 : 'translate-y-4 opacity-0'
@@ -1918,7 +1918,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
           {/* Expanding Luminous Kintsugi Gold Hairline */}
           <div
-            className={`mt-6 flex items-center justify-center gap-3 transition-all duration-900 delay-300 ease-out ${
+            className={`mt-6 flex items-center justify-center gap-3 transition-all duration-700 delay-[200ms] ease-out ${
               showWelcomeBroadcast ? 'w-56 opacity-100 sm:w-72' : 'w-10 opacity-0'
             }`}
             aria-hidden="true"
@@ -1929,7 +1929,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </div>
 
           <p
-            className={`mt-5 font-mono-num text-[11px] font-bold tracking-[0.26em] uppercase transition-all duration-700 delay-500 ease-out sm:text-xs ${
+            className={`mt-5 font-mono-num text-[11px] font-bold tracking-[0.26em] uppercase transition-all duration-500 delay-[300ms] ease-out sm:text-xs ${
               showWelcomeBroadcast
                 ? 'translate-y-0 opacity-100'
                 : 'translate-y-3 opacity-0'

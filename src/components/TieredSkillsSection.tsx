@@ -155,17 +155,23 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
     >
       <div className="studio-wrap relative z-10">
         {/* Consistent Bold Horizontal 01 SKILLS Header */}
-        <HeroChapterHeader
-          english="SKILLS"
-          kanji="技"
-          number="01"
-          meaning="Craft"
-          className="mb-5 sm:mb-6"
-        />
+        <div data-rv="wipe-left" style={{ '--rv-i': 0 } as React.CSSProperties}>
+          <HeroChapterHeader
+            english="SKILLS"
+            kanji="技"
+            number="01"
+            meaning="Craft"
+            className="mb-5 sm:mb-6"
+          />
+        </div>
 
         {/* Single-Line Headline Aligned with Section 03–Matched Sliding Pill Dock */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-          <h2 className="font-display min-w-0 text-[clamp(1.4rem,2.25vw,2.65rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--ink)] lg:whitespace-nowrap">
+          <h2
+            data-rv="wipe-up"
+            style={{ '--rv-i': 1 } as React.CSSProperties}
+            className="font-display min-w-0 text-[clamp(1.4rem,2.25vw,2.65rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--ink)] lg:whitespace-nowrap"
+          >
             AI, Data Science &amp;{' '}
             <em className="font-editorial-italic text-[var(--rose)]">
               Mathematical Toolkit
@@ -174,6 +180,8 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
 
           <div
             ref={dockRef}
+            data-rv="slide-right"
+            style={{ '--rv-i': 2 } as React.CSSProperties}
             className="additional-filter-dock shrink-0 self-start sm:flex-nowrap lg:self-auto"
             role="group"
             aria-label="Filter skill tiers"
@@ -213,7 +221,11 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
         </div>
 
         {/* Clean Unboxed Metadata Row Beneath the Aligned Heading & Tabs */}
-        <p className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15.5px] text-[var(--ink-muted)] sm:text-[16.5px]">
+        <p
+          data-rv="fade"
+          style={{ '--rv-i': 2 } as React.CSSProperties}
+          className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15.5px] text-[var(--ink-muted)] sm:text-[16.5px]"
+        >
           <span className="font-mono-num font-semibold text-[var(--ink)]">
             {totalSkillsCount} skills
           </span>

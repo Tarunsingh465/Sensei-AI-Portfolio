@@ -73,68 +73,93 @@ export const DynamicMetricStrip: React.FC<DynamicMetricStripProps> = ({
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [revealed, setRevealed] = useState(!motionOn);
+  const [settled, setSettled] = useState(!motionOn);
+  const revealedRef = useRef(!motionOn);
   const topStats = stats.slice(0, 4);
 
   useEffect(() => {
     if (!motionOn) {
+      revealedRef.current = true;
       setRevealed(true);
+      setSettled(true);
       return;
     }
 
     const el = sectionRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
+      revealedRef.current = true;
       setRevealed(true);
+      setSettled(true);
       return;
     }
 
-    const checkAndReveal = () => {
+    const evaluate = () => {
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || 800;
-      // Trigger immediately once user scrolls or when comfortably inside the viewport on tall displays
-      const scrolledTrigger = window.scrollY > 24 && rect.top < vh * 0.92;
-      const tallViewportTrigger = rect.top < vh * 0.72;
-      if (scrolledTrigger || tallViewportTrigger) {
-        setRevealed(true);
-        return true;
+
+      if (!revealedRef.current) {
+        const scrolledTrigger = window.scrollY > 24 && rect.top < vh * 0.94;
+        const tallViewportTrigger = rect.top < vh * 0.78 && rect.bottom > 24;
+        if (scrolledTrigger || tallViewportTrigger) {
+          revealedRef.current = true;
+          setRevealed(true);
+          setSettled(false);
+        }
+      } else if (rect.bottom < -96 || rect.top > vh + 96) {
+        revealedRef.current = false;
+        setRevealed(false);
+        setSettled(false);
       }
-      return false;
     };
 
-    if (checkAndReveal()) return;
+    evaluate();
 
     const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting && checkAndReveal()) {
-            observer.disconnect();
-            window.removeEventListener('scroll', onScroll);
-          }
-        }
+      () => {
+        evaluate();
       },
-      { threshold: [0.05, 0.25, 0.5] }
+      { threshold: [0, 0.05, 0.25], rootMargin: '120px 0px 120px 0px' }
     );
 
+    let rafId = 0;
     const onScroll = () => {
-      if (checkAndReveal()) {
-        observer.disconnect();
-        window.removeEventListener('scroll', onScroll);
-      }
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        evaluate();
+      });
     };
 
     observer.observe(el);
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
       observer.disconnect();
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
     };
   }, [motionOn]);
+
+  useEffect(() => {
+    if (!motionOn || !revealed) return;
+    const timer = window.setTimeout(() => setSettled(true), 1100);
+    return () => window.clearTimeout(timer);
+  }, [motionOn, revealed]);
 
   return (
     <section
       ref={sectionRef}
+      data-reveal={revealed ? 'in' : 'out'}
+      data-rv-settled={settled ? 'true' : 'false'}
       aria-label="Key portfolio metrics"
-      className="relative py-8 sm:py-10 lg:py-12"
+      className="rv-stage relative py-8 sm:py-10 lg:py-12"
     >
+      <div
+        aria-hidden="true"
+        data-rv="hairline"
+        className="rv-stage-hairline pointer-events-none absolute top-0 right-0 left-0 z-10 h-[1px] origin-left bg-gradient-to-r from-[var(--rose)] via-[var(--sakura)] to-transparent"
+      />
       <div className="studio-wrap">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
           {topStats.map((st, idx) => {
@@ -147,18 +172,8 @@ export const DynamicMetricStrip: React.FC<DynamicMetricStripProps> = ({
             return (
               <div
                 key={st.label}
-                style={
-                  motionOn
-                    ? ({
-                        opacity: revealed ? 1 : 0,
-                        transform: revealed
-                          ? 'translate3d(0, 0, 0) scale(1)'
-                          : 'translate3d(0, 32px, 0) scale(0.94)',
-                        transition: `opacity 600ms cubic-bezier(0.22, 1, 0.36, 1) ${staggerMs}ms, transform 720ms cubic-bezier(0.22, 1, 0.36, 1) ${staggerMs}ms`,
-                        willChange: revealed ? 'auto' : 'opacity, transform',
-                      } as React.CSSProperties)
-                    : undefined
-                }
+                data-rv="counter-rise"
+                style={{ '--rv-i': idx } as React.CSSProperties}
               >
                 <CursorGlow
                   data-revealed={revealed ? 'true' : 'false'}

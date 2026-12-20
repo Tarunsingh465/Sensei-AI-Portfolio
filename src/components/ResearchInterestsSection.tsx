@@ -159,16 +159,22 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
       <div className="studio-wrap relative z-10">
         <div className="min-w-0 flex-1">
           {/* Renamed Section 05 — RESEARCH */}
-          <HeroChapterHeader
-            english="RESEARCH"
-            kanji="研"
-            number="05"
-            meaning="Research"
-            className="mb-5 sm:mb-6"
-          />
+          <div data-rv="wipe-left" style={{ '--rv-i': 0 } as React.CSSProperties}>
+            <HeroChapterHeader
+              english="RESEARCH"
+              kanji="研"
+              number="05"
+              meaning="Research"
+              className="mb-5 sm:mb-6"
+            />
+          </div>
 
           <div className="flex flex-col gap-4">
-            <h2 className="font-display text-[clamp(1.65rem,2.85vw,2.85rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--ink)] lg:whitespace-nowrap">
+            <h2
+              data-rv="wipe-up"
+              style={{ '--rv-i': 1 } as React.CSSProperties}
+              className="font-display text-[clamp(1.65rem,2.85vw,2.85rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--ink)] lg:whitespace-nowrap"
+            >
               Active Research &amp;{' '}
               <em className="font-editorial-italic text-[var(--rose)]">
                 Mathematical Research
@@ -176,13 +182,21 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
             </h2>
           </div>
 
-          <p className="mt-4 w-full text-[16.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[17.5px]">
+          <p
+            data-rv="fade"
+            style={{ '--rv-i': 2 } as React.CSSProperties}
+            className="mt-4 w-full text-[16.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[17.5px]"
+          >
             {intro}
           </p>
 
           {/* =================================================================
               FULL-WIDTH FEATURED WORKING PAPER SPOTLIGHT — OPTIMIZATION IN ML
              ================================================================= */}
+          <div
+            data-rv="iris-veil"
+            style={{ '--rv-i': 2 } as React.CSSProperties}
+          >
           <div
             onMouseMove={(e) => handleCardMove(e, false)}
             onMouseLeave={(e) => resetCardMove(e, false)}
@@ -213,7 +227,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                 {/* Uniform Interactive Drafting Stage Buttons (Equal by Default, Glow on Hover, Toggle Note on Click) */}
                 <div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {DRAFTING_STAGES.map((stage) => {
+                    {DRAFTING_STAGES.map((stage, sIdx) => {
                       const isSelected = selectedStageStep === stage.step;
                       const isActive = stage.status === 'Active';
                       const isDone = stage.status === 'Complete';
@@ -221,6 +235,8 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                         <button
                           key={stage.step}
                           type="button"
+                          data-rv="rise"
+                          style={{ '--rv-i': sIdx + 2 } as React.CSSProperties}
                           data-active={isSelected ? 'true' : 'false'}
                           aria-pressed={isSelected}
                           onClick={(e) => {
@@ -432,11 +448,16 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
               </div>
             </div>
           </div>
+          </div>
 
           {/* =================================================================
               FULL-WIDTH SYMMETRIC 4-EQUAL-TAB FILTER BAR (NO COUNTER LINE)
              ================================================================= */}
-          <div className="mt-10 w-full">
+          <div
+            data-rv="slide-left"
+            style={{ '--rv-i': 3 } as React.CSSProperties}
+            className="mt-10 w-full"
+          >
             <div
               role="tablist"
               aria-label="Filter research tracks"
@@ -476,7 +497,11 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
       {/* =================================================================
           FULL-WIDTH EDGE-TO-EDGE DEEP-OBSIDIAN SOLAR SYSTEM (8 ORBITS)
          ================================================================= */}
-      <div className="relative z-20 w-full">
+      <div
+        data-rv="depth-settle"
+        style={{ '--rv-i': 4 } as React.CSSProperties}
+        className="relative z-20 w-full"
+      >
         <ResearchOrbitalLab
           interests={interests}
           activeTrack={activeTrack}

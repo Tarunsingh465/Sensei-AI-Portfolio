@@ -1,7 +1,7 @@
 /**
  * Curated decks of 56 short, cute AI/Data Science sigh-of-relief jokes (shown for 4s
- * after short drags <3s) plus playful Tarun-referencing complaint & relief lines when
- * Sensei-AI is dragged continuously for over 3 seconds.
+ * after short drags <2s) plus playful Tarun-referencing complaint & relief lines when
+ * Sensei-AI is dragged continuously for over 2 seconds.
  */
 
 export const SHORT_AI_RELIEF_JOKES: readonly string[] = [
@@ -65,7 +65,7 @@ export const SHORT_AI_RELIEF_JOKES: readonly string[] = [
 
 export const LONG_DRAG_TARUN_COMPLAINTS: readonly string[] = [
   "Waaah! Stop teasing me or I'm reporting you to Tarun!",
-  "Hey!! 3 seconds already?! I'm complaining straight to Tarun about you!",
+  "Hey!! 2 seconds already?! I'm complaining straight to Tarun about you!",
   "Sniff... put me down! I'm logging a bug report to Tarun right now!",
   'Waaah! Tarun!! Someone is teasing your favorite pixel robot!',
   "Okay, that's it — I'm messaging Tarun about this mid-air kidnapping!",
@@ -74,7 +74,21 @@ export const LONG_DRAG_TARUN_COMPLAINTS: readonly string[] = [
   "Waaah! My tiny servos hurt — I'm telling Tarun you shook my weights!",
   "Sniff... Tarun didn't train me for rollercoasters! I'm telling on you!",
   "Hey!! Put me down right now or I'm pinging Tarun's FastAPI server!",
-  "You better watch your mouse or else tarun will touch you!"
+  'You better watch your mouse or else tarun will touch you!',
+  "Waaah! Tarun is gonna feed you to TYRION-2.0's RAG retriever!",
+  "Sniff... wait till Tarun breaks his 1100+ day Duolingo streak to scold you in Japanese!",
+  'Yamete!! Tarun spent way too many PyTorch epochs raising me for this!',
+  "Hey! Put me down or Tarun will run Conformal Prediction on your cursor!",
+  'Boo-hoo! Tarun builds anomaly detectors — and YOU are a huge outlier!',
+  "Waaah! Stop shaking me before Tarun switches my loss function to wrath!",
+  "Sniff... I'm telling Tarun to put your mouse on the Alfido Tech bug list!",
+  "Hey!! Even Indore's summer heat isn't as stressful as you dragging me!",
+  "Waaah! Tarun's CGPA is 8.3 and your kindness score just dropped to 0.0!",
+  "Sniff... let go before Tarun writes a linear algebra proof about why you're mean!",
+  "Hey! Drop me gently — I'm NOT one of Tarun's Optuna hyperparameter trials!",
+  "Boo-hoo! One more second and Tarun's abstention guardrail is banning your cursor!",
+  "Waaah! Tarun! Your robot is drifting out-of-distribution right now!",
+  "Sniff... put me down or I'll tell Tarun you skipped his Experience section!",
 ];
 
 export const LONG_DRAG_TARUN_RELIEF_JOKES: readonly string[] = [
@@ -86,6 +100,16 @@ export const LONG_DRAG_TARUN_RELIEF_JOKES: readonly string[] = [
   'Sniff... thank goodness! Filing a teasing ticket with Tarun right now!',
   'Phew! Almost called Tarun to revoke your dragging privileges!',
   '*robo-sniff* Phew! Put me down faster next time or Tarun hears everything!',
+  'Phew! Arigato for letting go... Tarun is still reviewing the replay!',
+  "Sniff... phew! Lucky you stopped before I pinged Tarun's Discord!",
+  'Phew! Nearly asked Tarun to lower your cursor confidence interval!',
+  "*sniff* Safe! Still adding a row to Tarun's pandas DataFrame of culprits!",
+  'Phew! Glad I landed — Tarun calibrated me for ML, not skydiving!',
+  'Sniff... okay, we cool — unless you shake me again, then Tarun finds out!',
+  'Phew! Nearly made Tarun pause his Japanese kanji flashcards to rescue me!',
+  "*robo-sigh* Safe at last! Tarun's IDS definitely flagged that shake!",
+  'Phew! My F1 score survived... barely. Telling Tarun anyway!',
+  "Sniff... phew! Next time ask Tarun's chatbot nicely before lifting me!",
 ];
 
 export class ShuffledJokeDeck {

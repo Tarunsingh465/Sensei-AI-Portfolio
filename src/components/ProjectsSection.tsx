@@ -11,11 +11,13 @@ import {
   FeaturedProjectsConveyor,
   type GalleryCardMeta,
 } from './FeaturedProjectsConveyor';
+import { ScrollReveal } from './ScrollReveal';
 
 interface ProjectsSectionProps {
   featuredProjects: FeaturedProject[];
   archiveGroups: ArchiveGroup[];
   githubUrl: string;
+  motionOn?: boolean;
   onSelectProject: (project: FeaturedProject) => void;
 }
 
@@ -89,6 +91,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   featuredProjects,
   archiveGroups,
   githubUrl,
+  motionOn = true,
   onSelectProject,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -211,6 +214,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   return (
     <>
       {/* 02. Featured Projects (01–05) — Horizontal Kinetic Expanding Photo Gallery */}
+      <ScrollReveal motionOn={motionOn} variant="elevation-lift">
       <section
         ref={sectionRef}
         id="projects"
@@ -219,48 +223,58 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         <div className="studio-wrap">
           <div className="min-w-0 flex-1">
             {/* Bold Horizontal 02 FEATURED PROJECTS Chapter Header */}
-            <HeroChapterHeader
-              english="FEATURED PROJECTS"
-              kanji="作"
-              number="02"
-              meaning="Works"
-              className="mb-5 sm:mb-6"
-            />
+            <div data-rv="wipe-left" style={{ '--rv-i': 0 } as React.CSSProperties}>
+              <HeroChapterHeader
+                english="FEATURED PROJECTS"
+                kanji="作"
+                number="02"
+                meaning="Works"
+                className="mb-5 sm:mb-6"
+              />
+            </div>
 
             {/* Section Heading + Dynamic Magnetic GitHub Action */}
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <h2 className="t-h1 text-[var(--ink)]">
+              <h2
+                data-rv="wipe-up"
+                style={{ '--rv-i': 1 } as React.CSSProperties}
+                className="t-h1 text-[var(--ink)]"
+              >
                 AI, Machine Learning &amp; Data Science{' '}
                 <em className="font-editorial-italic text-[var(--rose)]">
                   Projects
                 </em>
               </h2>
 
-              <a
-                href={githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onMouseMove={applyMagneticPull}
-                onMouseLeave={resetMagneticPull}
-                className="btn-magnetic-fill btn-magnetic-surface shrink-0 self-start sm:self-auto"
-              >
-                <span>All Repositories on GitHub</span>
-                <span aria-hidden="true" className="magnetic-arrow">
-                  ↗
-                </span>
-              </a>
+              <div data-rv="slide-right" style={{ '--rv-i': 2 } as React.CSSProperties} className="shrink-0 self-start sm:self-auto">
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onMouseMove={applyMagneticPull}
+                  onMouseLeave={resetMagneticPull}
+                  className="btn-magnetic-fill btn-magnetic-surface"
+                >
+                  <span>All Repositories on GitHub</span>
+                  <span aria-hidden="true" className="magnetic-arrow">
+                    ↗
+                  </span>
+                </a>
+              </div>
             </div>
 
             {/* Desktop Continuous Right-to-Left Conveyor (Auto-Opens Center Card, Stops Only On Click) */}
-            <FeaturedProjectsConveyor
-              projects={featuredProjects}
-              metaMap={GALLERY_META}
-              sectionRef={sectionRef}
-              onOpenProject={handleOpenProject}
-              onSelectProjectDirect={onSelectProject}
-              applyMagneticPull={applyMagneticPull}
-              resetMagneticPull={resetMagneticPull}
-            />
+            <div data-rv="scale-lift" style={{ '--rv-i': 2 } as React.CSSProperties}>
+              <FeaturedProjectsConveyor
+                projects={featuredProjects}
+                metaMap={GALLERY_META}
+                sectionRef={sectionRef}
+                onOpenProject={handleOpenProject}
+                onSelectProjectDirect={onSelectProject}
+                applyMagneticPull={applyMagneticPull}
+                resetMagneticPull={resetMagneticPull}
+              />
+            </div>
 
             {/* Mobile & Tablet Clean Expandable Photo Gallery (< lg screens) */}
             <div className="mt-7 flex flex-col gap-3 lg:hidden">
@@ -277,8 +291,12 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 };
 
                 return (
-                  <article
+                  <div
                     key={proj.id}
+                    data-rv={idx % 2 === 0 ? 'slide-left' : 'slide-right'}
+                    style={{ '--rv-i': Math.min(idx + 1, 6) } as React.CSSProperties}
+                  >
+                  <article
                     data-active={isSelected ? 'true' : 'false'}
                     className={`gallery-mobile-card ${meta.accentClass}`}
                   >
@@ -411,14 +429,17 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       </div>
                     )}
                   </article>
+                  </div>
                 );
               })}
             </div>
           </div>
         </div>
       </section>
+      </ScrollReveal>
 
       {/* 03. Additional Projects (06–17) — Zero-Gravity Floating Constellation & Spotlight Modal */}
+      <ScrollReveal motionOn={motionOn} variant="radial-bloom">
       <section
         id="project-archive"
         className="additional-projects-plane studio-sec"
@@ -426,15 +447,21 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         <div className="studio-wrap">
           <div className="min-w-0 flex-1">
             {/* Bold Horizontal 03 ADDITIONAL PROJECTS Chapter Header */}
-            <HeroChapterHeader
-              english="ADDITIONAL PROJECTS"
-              kanji="補"
-              number="03"
-              meaning="More Works"
-              className="mb-5 sm:mb-6"
-            />
+            <div data-rv="wipe-left" style={{ '--rv-i': 0 } as React.CSSProperties}>
+              <HeroChapterHeader
+                english="ADDITIONAL PROJECTS"
+                kanji="補"
+                number="03"
+                meaning="More Works"
+                className="mb-5 sm:mb-6"
+              />
+            </div>
 
-            <h2 className="t-h1 text-[var(--ink)]">
+            <h2
+              data-rv="wipe-up"
+              style={{ '--rv-i': 1 } as React.CSSProperties}
+              className="t-h1 text-[var(--ink)]"
+            >
               12 Additional ML, NLP, Data &amp;{' '}
               <em className="font-editorial-italic text-[var(--rose)]">
                 Backend Projects
@@ -445,6 +472,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             <div className="mt-6 flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
               <div
                 ref={dockRef}
+                data-rv="slide-left"
+                style={{ '--rv-i': 2 } as React.CSSProperties}
                 className="additional-filter-dock"
                 role="group"
                 aria-label="Filter additional projects"
@@ -496,7 +525,11 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 xl:shrink-0">
+              <div
+                data-rv="slide-right"
+                style={{ '--rv-i': 2 } as React.CSSProperties}
+                className="flex flex-wrap items-center gap-2.5 xl:shrink-0"
+              >
                 {(query || selectedGroup !== 'all') && (
                   <button
                     type="button"
@@ -538,29 +571,32 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               </div>
             </div>
 
-            {visibleArchiveProjects.length === 0 ? (
-              <div className="constellation-stage mt-6 py-16 text-center">
-                <p className="t-lead text-[var(--ink)]">
-                  No additional projects match that search.
-                </p>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    triggerNeuronWaveFromEvent(e, 'widget');
-                    setQuery('');
-                    setSelectedGroup('all');
-                  }}
-                  className="additional-filter-btn mt-4 rounded-xl border border-[var(--rose)]/45 bg-[var(--surface-elevated)] text-[var(--rose)]"
-                >
-                  Show all 12 projects
-                </button>
-              </div>
-            ) : (
-              <AdditionalProjectsConstellation projects={visibleArchiveProjects} />
-            )}
+            <div data-rv="bloom" style={{ '--rv-i': 3 } as React.CSSProperties}>
+              {visibleArchiveProjects.length === 0 ? (
+                <div className="constellation-stage mt-6 py-16 text-center">
+                  <p className="t-lead text-[var(--ink)]">
+                    No additional projects match that search.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      triggerNeuronWaveFromEvent(e, 'widget');
+                      setQuery('');
+                      setSelectedGroup('all');
+                    }}
+                    className="additional-filter-btn mt-4 rounded-xl border border-[var(--rose)]/45 bg-[var(--surface-elevated)] text-[var(--rose)]"
+                  >
+                    Show all 12 projects
+                  </button>
+                </div>
+              ) : (
+                <AdditionalProjectsConstellation projects={visibleArchiveProjects} />
+              )}
+            </div>
           </div>
         </div>
       </section>
+      </ScrollReveal>
     </>
   );
 };

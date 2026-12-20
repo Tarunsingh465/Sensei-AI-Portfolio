@@ -1187,7 +1187,7 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
             <label htmlFor="sensei-studio-input" className="sr-only">
               Ask {config.name} a question about Tarun
             </label>
-            <div className="flex items-center gap-2 rounded-xl border border-[#E5B362]/22 bg-[#1D1814] p-1.5 transition-colors focus-within:border-[#E5B362]/70">
+            <div className="flex items-center gap-2 rounded-xl border border-[#E5B362]/24 bg-[#1D1814] p-1.5 transition-all focus-within:border-[#E5B362]/85 focus-within:ring-2 focus-within:ring-[#E5B362]/28">
               <input
                 ref={inputRef}
                 id="sensei-studio-input"
@@ -1197,7 +1197,7 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
                 disabled={isLoading}
                 maxLength={600}
                 placeholder="Ask about projects, AI/ML, or Japan…"
-                className="h-9 min-w-0 flex-1 bg-transparent px-2.5 text-[13.5px] text-[#F6F0E4] placeholder:text-[#8D806E] focus:outline-none disabled:opacity-60"
+                className="sensei-studio-bare-input h-9 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-[13.5px] text-[#F6F0E4] placeholder:text-[#8D806E] focus:outline-none disabled:opacity-60"
               />
               {isLoading ? (
                 <button
@@ -1229,7 +1229,7 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
       {activeTab === 'topics' && (
         <div key="tab-topics" className="sensei-studio-tab-panel flex min-h-0 flex-1 flex-col">
           <div className="shrink-0 border-b border-[#E5B362]/12 px-4 py-3">
-            <div className="flex items-center gap-2 rounded-xl border border-[#E5B362]/20 bg-[#1D1814] px-3 py-2 focus-within:border-[#E5B362]/65">
+            <div className="flex items-center gap-2 rounded-xl border border-[#E5B362]/22 bg-[#1D1814] px-3 py-2 transition-all focus-within:border-[#E5B362]/85 focus-within:ring-2 focus-within:ring-[#E5B362]/28">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#BDB09C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -1240,7 +1240,7 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
                 onChange={(e) => setTopicQuery(e.target.value)}
                 placeholder="Filter topics (RAG, internship, Japan…)"
                 aria-label="Filter Sensei-AI topics"
-                className="min-w-0 flex-1 bg-transparent text-[13px] text-[#F6F0E4] placeholder:text-[#8D806E] focus:outline-none"
+                className="sensei-studio-bare-input min-w-0 flex-1 bg-transparent text-[13px] text-[#F6F0E4] placeholder:text-[#8D806E] focus:outline-none"
               />
               {topicQuery && (
                 <button

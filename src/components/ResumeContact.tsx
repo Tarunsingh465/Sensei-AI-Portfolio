@@ -514,22 +514,32 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
       <div className="studio-wrap relative z-10">
         {/* Centered Symmetric Container */}
         <div className="mx-auto max-w-[820px]">
-          <HeroChapterHeader
-            english="CONNECT"
-            kanji="縁"
-            number="06"
-            meaning="Bond"
-            className="mb-5 sm:mb-6"
-          />
+          <div data-rv="wipe-left" style={{ '--rv-i': 0 } as React.CSSProperties}>
+            <HeroChapterHeader
+              english="CONNECT"
+              kanji="縁"
+              number="06"
+              meaning="Bond"
+              className="mb-5 sm:mb-6"
+            />
+          </div>
 
           <div className="text-center">
-            <h2 className="t-h1 text-[var(--ink)]">
+            <h2
+              data-rv="wipe-up"
+              style={{ '--rv-i': 1 } as React.CSSProperties}
+              className="t-h1 text-[var(--ink)]"
+            >
               Send a Letter or Grab{' '}
               <em className="font-editorial-italic text-[var(--rose)]">
                 My Resume
               </em>
             </h2>
-            <p className="mx-auto mt-3 max-w-2xl text-[16.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[17.5px]">
+            <p
+              data-rv="fade"
+              style={{ '--rv-i': 2 } as React.CSSProperties}
+              className="mx-auto mt-3 max-w-2xl text-[16.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[17.5px]"
+            >
               Open the sealed Japanese envelope below to write a note straight through the Torii Gate, or download {meta.shortName}&apos;s engineering resume.
             </p>
           </div>
@@ -541,7 +551,11 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
              ================================================================= */}
           <div className="mt-10 flex flex-col gap-8">
             {/* 1. JAPANESE-STYLE INTERACTIVE ENVELOPE & LETTER */}
-            <div className="jp-envelope-shell w-full">
+            <div
+              data-rv="letterpress"
+              style={{ '--rv-i': 2 } as React.CSSProperties}
+              className="jp-envelope-shell w-full"
+            >
               {!isEnvelopeOpen ? (
                 <button
                   type="button"
@@ -577,7 +591,11 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
 
                   {/* Centered Hanko Seal + Heading */}
                   <div className="relative z-10 flex flex-col items-center gap-4 pt-3">
-                    <span className="jp-hanko-seal">
+                    <span
+                      data-rv="seal-pop"
+                      style={{ '--rv-i': 3 } as React.CSSProperties}
+                      className="jp-hanko-seal"
+                    >
                       <PixelSakuraSealGlyph size={28} />
                     </span>
 
@@ -838,6 +856,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
             </div>
 
             {/* 2. MINIMAL CENTERED RESUME CARD WITH TWO EQUAL MATCHING BUTTONS */}
+            <div data-rv="scale-lift" style={{ '--rv-i': 4 } as React.CSSProperties}>
             <CursorGlow
               radius={480}
               glowColor="rgba(245, 199, 107, 0.22)"
@@ -888,6 +907,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                 </div>
               </div>
             </CursorGlow>
+            </div>
           </div>
         </div>
       </div>

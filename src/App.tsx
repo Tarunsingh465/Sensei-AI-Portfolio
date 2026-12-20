@@ -531,18 +531,17 @@ export const App: React.FC = () => {
               motionOn={motionOn}
               isDark={isDark}
             />
-            <ScrollReveal motionOn={motionOn} variant="hairline-draw">
+            <ScrollReveal motionOn={motionOn} variant="calm-stage" stickySafe>
               <TieredSkillsSection skillTiers={profile.skillTiers} />
             </ScrollReveal>
-            <ScrollReveal motionOn={motionOn} variant="stagger-rise">
-              <ProjectsSection
-                featuredProjects={profile.featuredProjects}
-                archiveGroups={profile.archiveGroups}
-                githubUrl={profile.meta.github}
-                onSelectProject={handleSelectProject}
-              />
-            </ScrollReveal>
-            <ScrollReveal motionOn={motionOn} variant="hairline-draw">
+            <ProjectsSection
+              featuredProjects={profile.featuredProjects}
+              archiveGroups={profile.archiveGroups}
+              githubUrl={profile.meta.github}
+              motionOn={motionOn}
+              onSelectProject={handleSelectProject}
+            />
+            <ScrollReveal motionOn={motionOn} variant="timeline-stage">
               <ExperienceSection
                 experience={profile.experience}
                 certifications={profile.certifications}
@@ -554,7 +553,7 @@ export const App: React.FC = () => {
                 onAskBotAboutExperience={handleAskBotAboutExperience}
               />
             </ScrollReveal>
-            <ScrollReveal motionOn={motionOn} variant="shoji-slide">
+            <ScrollReveal motionOn={motionOn} variant="observatory-veil">
               <ResearchInterestsSection
                 intro={profile.researchIntro}
                 interests={profile.researchInterests}
@@ -566,7 +565,7 @@ export const App: React.FC = () => {
                 onSelectResearch={handleSelectResearch}
               />
             </ScrollReveal>
-            <ScrollReveal motionOn={motionOn} variant="hairline-draw">
+            <ScrollReveal motionOn={motionOn} variant="letterpress-rise">
               <ResumeContact
                 meta={profile.meta}
                 motionOn={motionOn}
@@ -578,18 +577,20 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      <Footer
-        meta={profile.meta}
-        motionOn={motionOn}
-        fxOn={fxOn}
-        isDark={isDark}
-        sakuraMode={sakuraMode}
-        onChangeSakuraMode={handleChangeSakuraMode}
-        onOpenRecruiterBrief={handleOpenAboutPage}
-        onReplayIntro={handleReplayIntro}
-        onNavigate={handleNavigate}
-        onOpenBot={() => setBotOpen(true)}
-      />
+      <ScrollReveal motionOn={motionOn} variant="footer-wave">
+        <Footer
+          meta={profile.meta}
+          motionOn={motionOn}
+          fxOn={fxOn}
+          isDark={isDark}
+          sakuraMode={sakuraMode}
+          onChangeSakuraMode={handleChangeSakuraMode}
+          onOpenRecruiterBrief={handleOpenAboutPage}
+          onReplayIntro={handleReplayIntro}
+          onNavigate={handleNavigate}
+          onOpenBot={() => setBotOpen(true)}
+        />
+      </ScrollReveal>
 
       {showTopBtn && (
         <button
@@ -637,6 +638,7 @@ export const App: React.FC = () => {
       <SenseiBot
         config={profile.bot}
         motionOn={motionOn}
+        isDark={isDark}
         isOpen={botOpen}
         onSetOpen={setBotOpen}
         externalPrompt={externalBotPrompt}

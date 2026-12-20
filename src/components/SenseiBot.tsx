@@ -31,6 +31,7 @@ type ChatMessage = StudioChatMessage;
 interface SenseiBotProps {
   config: BotConfig;
   motionOn: boolean;
+  isDark?: boolean;
   isOpen: boolean;
   onSetOpen: (open: boolean) => void;
   externalPrompt: string | null;
@@ -48,15 +49,28 @@ const SPRITE_COLORS: Record<string, string> = {
   C: TOKENS.tear,
 };
 
-const LONG_DRAG_TEASE_MS = 3_000;
+const SPRITE_COLORS_DARK: Record<string, string> = {
+  K: '#FFF0F8', // Luminous blush-ivory chassis outline against dark sakura-plum card
+  S: '#FFA6DC', // Bright sakura chassis
+  P: '#FFFFFF', // Crisp starlight eyes
+  B: '#60A5FA', // Bright sky-blue hover/walk accent
+  M: '#34E5A4', // Glowing mint smile
+  C: '#7DD3FC', // Bright cyan tears
+};
+
+const DARK_VISOR_FILL = '#1C1030'; // Deep plum visor so bright white eyes pop sharply
+
+const LONG_DRAG_TEASE_MS = 2_000;
 const RELIEF_CLOUD_HOLD_MS = 4_000;
 
 const PixelRobotSprite: React.FC<{
   frame: SpriteFrame;
   size?: number;
   flipX?: boolean;
-}> = ({ frame, size = 54, flipX = false }) => {
+  isDark?: boolean;
+}> = ({ frame, size = 54, flipX = false, isDark = false }) => {
   const rows = ROBOT_SPRITES[frame];
+  const palette = isDark ? SPRITE_COLORS_DARK : SPRITE_COLORS;
   return (
     <svg
       width={size}
@@ -71,8 +85,14 @@ const PixelRobotSprite: React.FC<{
     >
       {rows.map((row, y) =>
         row.split('').map((ch, x) => {
-          const fill = SPRITE_COLORS[ch];
+          let fill = palette[ch];
           if (!fill) return null;
+          // Keep the inner visor screen and open mouth dark in Dark Mode so only the outer outline turns luminous
+          const isInnerVisor = y >= 4 && y <= 6 && x >= 3 && x <= 8;
+          const isInnerMouth = y === 7 && x >= 4 && x <= 7;
+          if (isDark && ch === 'K' && (isInnerVisor || isInnerMouth)) {
+            fill = DARK_VISOR_FILL;
+          }
           return <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={fill} />;
         })
       )}
@@ -83,6 +103,7 @@ const PixelRobotSprite: React.FC<{
 export const SenseiBot: React.FC<SenseiBotProps> = ({
   config,
   motionOn,
+  isDark = false,
   isOpen,
   onSetOpen,
   externalPrompt,
@@ -217,7 +238,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     return () => window.removeEventListener('resize', clampToViewport);
   }, []);
 
-  // Animate crying teardrops frame-by-frame whenever Sensei-AI is crying (>3s teasing drag)
+  // Animate crying teardrops frame-by-frame whenever Sensei-AI is crying (>2s teasing drag)
   useEffect(() => {
     if (!isCrying) return;
     setSpriteFrame('cryingA');
@@ -381,7 +402,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       setIsDragging(true);
       setIsCrying(false);
       setSpriteFrame('dragged');
-      // No thought cloud during normal short drags (<3s) — only cute protesting robot sounds
+      // No thought cloud during normal short drags (<2s) — only cute protesting robot sounds
       setCloudMessage('');
       if (reactionTimerRef.current) {
         window.clearTimeout(reactionTimerRef.current);
@@ -452,7 +473,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       });
 
       if (wasLongDrag) {
-        // Keep crying sniffle briefly after long >3s tease, then dry tears into happy face
+        // Keep crying sniffle briefly after long >2s tease, then dry tears into happy face
         setCloudMessage(longReliefDeckRef.current.next());
         if (sniffleTimerRef.current) window.clearTimeout(sniffleTimerRef.current);
         sniffleTimerRef.current = window.setTimeout(() => {
@@ -717,7 +738,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
           }}
           className="fixed top-0 left-0 z-[75] select-none will-change-transform"
         >
-          {/* Seamless Fluffy Thought Cloud: 4s Sigh-of-Relief Jokes on Drop OR >3s Crying Tarun Complaint */}
+          {/* Seamless Fluffy Thought Cloud: 4s Sigh-of-Relief Jokes on Drop OR >2s Crying Tarun Complaint */}
           {showThoughtCloud ? (
             <div
               role="status"
@@ -871,15 +892,15 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               onMouseLeave={() => setIsHovered(false)}
               aria-label={`Open or drag ${config.name}, Tarun's AI portfolio guide`}
               title="Click to chat, or drag me anywhere!"
-              className={`group relative flex h-[64px] w-[64px] touch-none items-center justify-center rounded-2xl border-2 border-[var(--border-strong)] p-1.5 transition-transform duration-150 sm:h-[68px] sm:w-[68px] ${
+              className={`group relative flex h-[64px] w-[64px] touch-none items-center justify-center rounded-2xl border-2 p-1.5 transition-all duration-150 sm:h-[68px] sm:w-[68px] ${
                 isCrying
-                  ? 'scale-110 border-[#5CC8FF] bg-[#DBEAFE] shadow-[6px_6px_0_#2370E8] dark:bg-[#17284B]'
+                  ? 'scale-110 border-[#5CC8FF] bg-[#DBEAFE] shadow-[6px_6px_0_#2370E8,0_0_20px_rgba(92,200,255,0.45)] dark:border-[#9BE2FF] dark:bg-gradient-to-br dark:from-[#285596] dark:to-[#3C78C4]'
                   : isDragging
-                    ? 'scale-110 bg-[#FFD6EE] shadow-[7px_7px_0_var(--shadow-ink)] dark:bg-[#35224A]'
-                    : 'bg-[var(--surface)] shadow-[4px_4px_0_var(--shadow-ink)] hover:scale-105 hover:bg-[var(--sodium-soft)] hover:shadow-[4px_4px_0_#FF9AD5]'
+                    ? 'scale-110 border-[#FF9AD5] bg-[#FFD6EE] shadow-[7px_7px_0_var(--shadow-ink)] dark:border-[#FFF0F8] dark:bg-gradient-to-br dark:from-[#9A52B2] dark:to-[#E27EC0] dark:shadow-[6px_6px_0_#FF9AD5,0_0_28px_rgba(255,154,213,0.62)]'
+                    : 'border-[var(--border-strong)] bg-[var(--surface)] shadow-[4px_4px_0_var(--shadow-ink)] hover:scale-105 hover:bg-[var(--sodium-soft)] hover:shadow-[4px_4px_0_#FF9AD5] dark:border-[#FFC2E4] dark:bg-gradient-to-br dark:from-[#7A3F8E] dark:via-[#9E4E9A] dark:to-[#C866A8] dark:shadow-[4px_4px_0_#FF9AD5,0_0_24px_rgba(255,154,213,0.48)] dark:hover:border-[#FFF0F8] dark:hover:from-[#8C4BA2] dark:hover:via-[#B55EAE] dark:hover:to-[#DA78BA] dark:hover:shadow-[5px_5px_0_#FFE4F3,0_0_30px_rgba(255,170,220,0.6)]'
               }`}
             >
-              {/* Animated sparkling pixel teardrops overflowing while crying (>3s drag) */}
+              {/* Animated sparkling pixel teardrops overflowing while crying (>2s drag) */}
               {isCrying && (
                 <>
                   <span
@@ -894,7 +915,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
                 </>
               )}
               <div className={isDragging || isCrying ? 'bot-drag-wiggle' : roamingEnabled ? 'bot-bob' : ''}>
-                <PixelRobotSprite frame={spriteFrame} size={46} flipX={facingLeft} />
+                <PixelRobotSprite frame={spriteFrame} size={46} flipX={facingLeft} isDark={isDark} />
               </div>
               <span className="sr-only">Chat with or drag {config.name}</span>
             </button>
@@ -904,7 +925,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               onClick={handleQuickCycleSound}
               aria-label={`Cycle Sensei-AI sound volume (currently ${soundLevel})`}
               title="Click to cycle sound: Mute / Low / Med / High"
-              className="mt-1.5 rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)] px-2 py-0.5 text-xs font-extrabold text-[#0B1020] shadow-[2px_2px_0_var(--shadow-ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[var(--sakura)]"
+              className="mt-1.5 rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)] px-2 py-0.5 text-xs font-extrabold text-[#0B1020] shadow-[2px_2px_0_var(--shadow-ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[#FFE4F3] dark:shadow-[2px_2px_0_#3B1E4A]"
             >
               {soundShortLabel}
             </button>
