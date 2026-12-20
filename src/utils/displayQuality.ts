@@ -1,3 +1,5 @@
+import { getPerformanceTier } from './performanceTier';
+
 export type DisplayQualityTier = 'mobile-1080p' | 'desktop-2k' | 'studio-4k';
 
 export interface DisplayQualityProfile {
@@ -14,31 +16,14 @@ export interface DisplayQualityProfile {
   grainAlpha: number;
 }
 
-function detectSoftwareGpu(): boolean {
-  if (typeof document === 'undefined') return false;
-  try {
-    const canvas = document.createElement('canvas');
-    const gl =
-      (canvas.getContext('webgl2') as WebGL2RenderingContext | null) ||
-      (canvas.getContext('webgl') as WebGLRenderingContext | null);
-    if (!gl) return true;
-    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-    if (!dbg) return false;
-    const renderer = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(renderer);
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Automatically profiles the visitor's physical display resolution, pixel density,
- * CPU/memory headroom, and hardware GPU acceleration to deliver the sharpest possible
- * upscaled master and lifelike visual richness without cluttering the UI.
+ * CPU/memory headroom, and adaptive performance tier to deliver the sharpest possible
+ * master and lifelike visual richness without cluttering the UI.
  *
- * - Compact mobile phones: Upscaled 1080p CAS WebP master (fast decode + razor crisp)
- * - Standard desktop / 1080p displays (Default): Supersampled 2K (2560x1440) CAS WebP master
- * - High-DPI / Retina / 2K / 4K monitors: Full 4K UHD (3840x2160) CAS WebP studio master
+ * - Lite hardware / Save-Data / Reduced-Motion: Crisp 1080p WebP + lean particle/VFX budget
+ * - Balanced mid-range hardware: Softened DPR (1.5x) & moderate particle density, no heavy film grain
+ * - Full capable systems: 100% untouched maximum 2K/4K fidelity & cinematic atmosphere
  */
 export function resolveDisplayQualityProfile(): DisplayQualityProfile {
   if (typeof window === 'undefined') {
@@ -67,14 +52,43 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
     typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
   const isCompactMobile = vw < 768 && (isCoarsePointer || sw < 820);
 
-  const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-  const memGb =
-    typeof navigator !== 'undefined' && 'deviceMemory' in navigator
-      ? Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8)
-      : 8;
-  const isSoftwareGpu = detectSoftwareGpu();
+  const perfTier = getPerformanceTier();
 
-  // Compact mobile gets dedicated crisp upscaled 1080p WebP for instant load & smooth touch walk
+  // Low-end hardware / software GPU / Save-Data / Reduced-Motion: fast 1080p WebP + silky-smooth budget
+  if (perfTier === 'lite') {
+    return {
+      tier: 'mobile-1080p',
+      maxDpr: 1,
+      petalCount: isCompactMobile ? 34 : 46,
+      minPetalCount: 22,
+      rayCount: 2,
+      birdCount: 4,
+      dustCount: 12,
+      mistLayers: 1,
+      canopyShimmerStrength: 0.04,
+      archwayHalation: false,
+      grainAlpha: 0,
+    };
+  }
+
+  // Mid-range laptops / integrated GPUs: sharp 2K/1080p with capped DPR & lean overdraw
+  if (perfTier === 'balanced') {
+    return {
+      tier: isCompactMobile ? 'mobile-1080p' : 'desktop-2k',
+      maxDpr: Math.min(dpr, 1.5),
+      petalCount: isCompactMobile ? 68 : 108,
+      minPetalCount: 48,
+      rayCount: 3,
+      birdCount: 6,
+      dustCount: 22,
+      mistLayers: 2,
+      canopyShimmerStrength: 0.06,
+      archwayHalation: true,
+      grainAlpha: 0,
+    };
+  }
+
+  // Compact mobile on capable hardware gets dedicated crisp upscaled 1080p WebP
   if (isCompactMobile) {
     return {
       tier: 'mobile-1080p',
@@ -92,11 +106,7 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
   }
 
   // 2K / Retina / 4K monitors with real GPU headroom unlock the full 4K UHD studio master
-  const qualifiesFor4k =
-    !isSoftwareGpu &&
-    cores >= 4 &&
-    memGb >= 4 &&
-    (physicalMaxDim >= 2200 || (dpr >= 1.75 && vw >= 1180));
+  const qualifiesFor4k = physicalMaxDim >= 2200 || (dpr >= 1.75 && vw >= 1180);
 
   if (qualifiesFor4k) {
     return {
@@ -114,15 +124,15 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
     };
   }
 
-  // Supersampled 2K (2560x1440) WebP is the enhanced ultra-sharp default for every standard desktop & 1080p screen
+  // Supersampled 2K (2560x1440) WebP is the enhanced ultra-sharp default for every capable desktop
   return {
     tier: 'desktop-2k',
     maxDpr: Math.min(dpr, 2.5),
-    petalCount: isSoftwareGpu ? 175 : 245,
+    petalCount: 245,
     minPetalCount: 120,
     rayCount: 4,
     birdCount: 8,
-    dustCount: isSoftwareGpu ? 32 : 46,
+    dustCount: 46,
     mistLayers: 3,
     canopyShimmerStrength: 0.09,
     archwayHalation: true,

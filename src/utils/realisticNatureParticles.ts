@@ -238,7 +238,8 @@ export function drawRealisticPetal(
   isDark: boolean,
   alpha: number,
   isBokeh: boolean,
-  lightExposure = 0.75
+  lightExposure = 0.75,
+  simpleRender = false
 ) {
   const palette = isDark ? PETAL_MOONLIT_DARK : PETAL_SUNLIT_LIGHT;
   const tone = palette[toneIndex % palette.length];
@@ -247,7 +248,9 @@ export function drawRealisticPetal(
   ctx.scale(1, Math.max(0.24, Math.abs(flipScale)));
   ctx.globalAlpha = alpha * (0.78 + lightExposure * 0.22);
 
-  if (isBokeh) {
+  if (simpleRender) {
+    ctx.fillStyle = isBokeh ? tone.mid : tone.top === '#FFFFFF' ? tone.mid : tone.top;
+  } else if (isBokeh) {
     const grad = ctx.createRadialGradient(0, 0, size * 0.08, 0, 0, size * 1.15);
     grad.addColorStop(0, tone.top);
     grad.addColorStop(0.55, tone.mid);
@@ -284,7 +287,7 @@ export function drawRealisticPetal(
   ctx.closePath();
   ctx.fill();
 
-  if (!isBokeh) {
+  if (!isBokeh && !simpleRender) {
     // Delicate central botanical petal crease
     ctx.strokeStyle = tone.vein;
     ctx.lineWidth = Math.max(0.55, size * 0.08);
@@ -316,7 +319,8 @@ export function drawRealisticBlossom(
   toneIndex: number,
   isDark: boolean,
   alpha: number,
-  isBokeh: boolean
+  isBokeh: boolean,
+  simpleRender = false
 ) {
   const palette = isDark ? PETAL_MOONLIT_DARK : PETAL_SUNLIT_LIGHT;
   const tone = palette[toneIndex % palette.length];
@@ -329,11 +333,15 @@ export function drawRealisticBlossom(
   for (let i = 0; i < 5; i += 1) {
     ctx.save();
     ctx.rotate((i * Math.PI * 2) / 5);
-    const grad = ctx.createLinearGradient(0, 0, 0, -r * 1.45);
-    grad.addColorStop(0, tone.tip);
-    grad.addColorStop(0.55, tone.mid);
-    grad.addColorStop(1, tone.top);
-    ctx.fillStyle = grad;
+    if (simpleRender) {
+      ctx.fillStyle = tone.mid;
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 0, -r * 1.45);
+      grad.addColorStop(0, tone.tip);
+      grad.addColorStop(0.55, tone.mid);
+      grad.addColorStop(1, tone.top);
+      ctx.fillStyle = grad;
+    }
 
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -375,7 +383,8 @@ export function drawRealisticLeaf(
   toneIndex: number,
   isDark: boolean,
   alpha: number,
-  isBokeh: boolean
+  isBokeh: boolean,
+  simpleRender = false
 ) {
   const palette = isDark ? LEAF_PALETTES_DARK : LEAF_PALETTES_LIGHT;
   const tone = palette[toneIndex % palette.length];
@@ -384,11 +393,15 @@ export function drawRealisticLeaf(
   ctx.scale(1, Math.max(0.28, Math.abs(flipScale)));
   ctx.globalAlpha = alpha;
 
-  const grad = ctx.createLinearGradient(-size, -size * 0.4, size, size * 0.4);
-  grad.addColorStop(0, tone.tip);
-  grad.addColorStop(0.52, tone.mid);
-  grad.addColorStop(1, tone.top);
-  ctx.fillStyle = grad;
+  if (simpleRender) {
+    ctx.fillStyle = tone.mid;
+  } else {
+    const grad = ctx.createLinearGradient(-size, -size * 0.4, size, size * 0.4);
+    grad.addColorStop(0, tone.tip);
+    grad.addColorStop(0.52, tone.mid);
+    grad.addColorStop(1, tone.top);
+    ctx.fillStyle = grad;
+  }
 
   ctx.beginPath();
   ctx.moveTo(-size * 1.05, 0);
@@ -411,7 +424,7 @@ export function drawRealisticLeaf(
   ctx.closePath();
   ctx.fill();
 
-  if (!isBokeh) {
+  if (!isBokeh && !simpleRender) {
     // Midrib and delicate lateral veins
     ctx.strokeStyle = tone.vein;
     ctx.lineWidth = Math.max(0.6, size * 0.085);
@@ -446,23 +459,31 @@ export function drawRealisticSnowflake(
   kind: 'snow-crystal' | 'snow-powder',
   twinkle: number,
   alpha: number,
-  isBokeh: boolean
+  isBokeh: boolean,
+  simpleRender = false
 ) {
   ctx.save();
   ctx.globalAlpha = alpha * (0.74 + twinkle * 0.26);
 
-  // Soft luminous ice halo
-  const haloR = isBokeh ? size * 1.55 : kind === 'snow-powder' ? size * 1.15 : size * 1.25;
-  const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, haloR);
-  halo.addColorStop(0, `rgba(255, 255, 255, ${(kind === 'snow-powder' ? 0.92 : 0.72 * twinkle).toFixed(3)})`);
-  halo.addColorStop(0.45, `rgba(224, 242, 255, ${(kind === 'snow-powder' ? 0.55 : 0.34 * twinkle).toFixed(3)})`);
-  halo.addColorStop(1, 'rgba(210, 234, 255, 0)');
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(0, 0, haloR, 0, Math.PI * 2);
-  ctx.fill();
+  if (simpleRender) {
+    ctx.fillStyle = kind === 'snow-powder' ? 'rgba(255,255,255,0.88)' : 'rgba(235,246,255,0.82)';
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.2, size * (isBokeh ? 0.9 : 0.52)), 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Soft luminous ice halo
+    const haloR = isBokeh ? size * 1.55 : kind === 'snow-powder' ? size * 1.15 : size * 1.25;
+    const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, haloR);
+    halo.addColorStop(0, `rgba(255, 255, 255, ${(kind === 'snow-powder' ? 0.92 : 0.72 * twinkle).toFixed(3)})`);
+    halo.addColorStop(0.45, `rgba(224, 242, 255, ${(kind === 'snow-powder' ? 0.55 : 0.34 * twinkle).toFixed(3)})`);
+    halo.addColorStop(1, 'rgba(210, 234, 255, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  if (kind === 'snow-crystal' && !isBokeh) {
+  if (kind === 'snow-crystal' && !isBokeh && !simpleRender) {
     const arm = size * 0.92;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
     ctx.lineWidth = Math.max(0.75, size * 0.14);
@@ -500,7 +521,8 @@ export function drawRealisticNatureParticle(
   px: number,
   py: number,
   isDark: boolean,
-  lightExposure = 0.75
+  lightExposure = 0.75,
+  simpleRender = false
 ) {
   ctx.save();
   ctx.translate(px, py);
@@ -509,13 +531,13 @@ export function drawRealisticNatureParticle(
   if (p.kind === 'snow-crystal' || p.kind === 'snow-powder') {
     if (p.kind === 'snow-crystal') ctx.rotate(p.rot * 0.55);
     const twinkle = 0.62 + 0.38 * Math.sin(p.twinklePhase);
-    drawRealisticSnowflake(ctx, p.size, p.kind, twinkle, p.alpha, isBokeh);
+    drawRealisticSnowflake(ctx, p.size, p.kind, twinkle, p.alpha, isBokeh, simpleRender);
   } else if (p.kind === 'leaf') {
     ctx.rotate(p.rot);
-    drawRealisticLeaf(ctx, p.size, Math.cos(p.flipPhase), p.toneIndex, isDark, p.alpha, isBokeh);
+    drawRealisticLeaf(ctx, p.size, Math.cos(p.flipPhase), p.toneIndex, isDark, p.alpha, isBokeh, simpleRender);
   } else if (p.kind === 'blossom') {
     ctx.rotate(p.rot);
-    drawRealisticBlossom(ctx, p.size, Math.cos(p.flipPhase * 0.65), p.toneIndex, isDark, p.alpha, isBokeh);
+    drawRealisticBlossom(ctx, p.size, Math.cos(p.flipPhase * 0.65), p.toneIndex, isDark, p.alpha, isBokeh, simpleRender);
   } else {
     ctx.rotate(p.rot);
     drawRealisticPetal(
@@ -526,7 +548,8 @@ export function drawRealisticNatureParticle(
       isDark,
       p.alpha,
       isBokeh,
-      lightExposure
+      lightExposure,
+      simpleRender
     );
   }
 
@@ -626,7 +649,8 @@ export function stepAndDrawSakuraSwirlBurst(
   cx: number,
   cy: number,
   dt: number,
-  isDark: boolean
+  isDark: boolean,
+  simpleRender = false
 ): boolean {
   let anyAlive = false;
   for (let i = 0; i < burst.length; i += 1) {
@@ -654,13 +678,13 @@ export function stepAndDrawSakuraSwirlBurst(
     ctx.translate(x, y);
     ctx.rotate(b.rot);
     if (b.kind === 'snow-crystal') {
-      drawRealisticSnowflake(ctx, b.size, 'snow-crystal', 0.92, alpha, false);
+      drawRealisticSnowflake(ctx, b.size, 'snow-crystal', 0.92, alpha, false, simpleRender);
     } else if (b.kind === 'leaf') {
-      drawRealisticLeaf(ctx, b.size, Math.cos(b.flipPhase), b.toneIndex, isDark, alpha, false);
+      drawRealisticLeaf(ctx, b.size, Math.cos(b.flipPhase), b.toneIndex, isDark, alpha, false, simpleRender);
     } else if (b.kind === 'blossom') {
-      drawRealisticBlossom(ctx, b.size, Math.cos(b.flipPhase * 0.7), b.toneIndex, isDark, alpha, false);
+      drawRealisticBlossom(ctx, b.size, Math.cos(b.flipPhase * 0.7), b.toneIndex, isDark, alpha, false, simpleRender);
     } else {
-      drawRealisticPetal(ctx, b.size, Math.cos(b.flipPhase), b.toneIndex, isDark, alpha, false, 0.95);
+      drawRealisticPetal(ctx, b.size, Math.cos(b.flipPhase), b.toneIndex, isDark, alpha, false, 0.95, simpleRender);
     }
     ctx.restore();
   }

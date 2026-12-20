@@ -6278,3 +6278,22 @@ html[data-perf-tier='lite'] .washi-letter-card[data-lit='true'] {
   transform: translate3d(0, -4px, 0);
 }
 
+/* Front Torii Gate intro HUD: keep crystal-clear dark glass feel without heavy blur cost on low-end GPUs */
+html[data-perf-tier='balanced'] [data-torii-intro='true'] .backdrop-blur-md {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+html[data-perf-tier='lite'] [data-torii-intro='true'] .backdrop-blur-md {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-perf-tier='lite'] [data-torii-intro='true'] .animate-bounce {
+  animation: none !important;
+}
+
+html[data-perf-tier='lite'] [data-torii-intro='true'] .btn-shimmer-sweep::before,
+html[data-perf-tier='lite'] [data-torii-intro='true'] .btn-shimmer-sweep::after {
+  animation: none !important;
+}

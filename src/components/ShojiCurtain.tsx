@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getPerformanceTier } from '../utils/performanceTier';
 
 interface ShojiCurtainProps {
   /** Incremented whenever the Torii gate completes or on fresh entrance */
@@ -56,6 +57,8 @@ export const ShojiCurtain: React.FC<ShojiCurtainProps> = ({
   if (phase === 'done' || phase === 'idle') return null;
 
   const isOpen = phase === 'opening';
+  const perfTier = getPerformanceTier();
+  const panelBlur = perfTier === 'lite' ? 'none' : perfTier === 'balanced' ? 'blur(6px)' : 'blur(12px)';
 
   const panelBg = isDark
     ? 'linear-gradient(135deg, rgba(11, 16, 32, 0.96) 0%, rgba(19, 28, 51, 0.94) 55%, rgba(25, 36, 66, 0.92) 100%)'
@@ -79,7 +82,8 @@ export const ShojiCurtain: React.FC<ShojiCurtainProps> = ({
         className="absolute inset-y-0 left-0 w-1/2 will-change-transform"
         style={{
           background: panelBg,
-          backdropFilter: 'blur(12px)',
+          backdropFilter: panelBlur,
+          WebkitBackdropFilter: panelBlur,
           borderRight: `1.5px solid ${frameBorder}`,
           transform: isOpen ? 'translate3d(-104%, 0, 0)' : 'translate3d(0, 0, 0)',
           transition: 'transform 880ms cubic-bezier(0.22, 1, 0.36, 1)',
@@ -104,7 +108,8 @@ export const ShojiCurtain: React.FC<ShojiCurtainProps> = ({
         className="absolute inset-y-0 right-0 w-1/2 will-change-transform"
         style={{
           background: panelBg,
-          backdropFilter: 'blur(12px)',
+          backdropFilter: panelBlur,
+          WebkitBackdropFilter: panelBlur,
           borderLeft: `1.5px solid ${frameBorder}`,
           transform: isOpen ? 'translate3d(104%, 0, 0)' : 'translate3d(0, 0, 0)',
           transition: 'transform 880ms cubic-bezier(0.22, 1, 0.36, 1)',

@@ -9,6 +9,11 @@ import {
   type DisplayQualityTier,
 } from '../utils/displayQuality';
 import {
+  getPerformanceTier,
+  subscribePerformanceTier,
+  type PerfTier,
+} from '../utils/performanceTier';
+import {
   loadSavedSoundLevel,
   playEnvelopeOpen,
   unlockAudioOnGesture,
@@ -121,20 +126,26 @@ const PhotographicSakuraBough: React.FC<{
   side: 'left' | 'right';
   isDark: boolean;
   isDepthLayer?: boolean;
-}> = ({ side, isDark, isDepthLayer = false }) => {
+  isLite?: boolean;
+}> = ({ side, isDark, isDepthLayer = false, isLite = false }) => {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const src = side === 'left' ? sakuraBoughLeftImg : sakuraBoughRightImg;
 
   if (failed) return null;
 
-  const toneFilter = isDepthLayer
+  // Skip costly per-frame blur/drop-shadow filters strictly on lite hardware
+  const toneFilter = isLite
     ? isDark
-      ? 'brightness(0.74) contrast(1.02) saturate(0.95) blur(2px)'
-      : 'brightness(0.96) contrast(0.98) saturate(1.02) blur(1.8px)'
-    : isDark
-      ? 'brightness(0.86) contrast(1.06) saturate(1.06) drop-shadow(0 18px 26px rgba(6, 8, 22, 0.5))'
-      : 'brightness(1.04) contrast(1.04) saturate(1.08) drop-shadow(0 16px 24px rgba(32, 16, 22, 0.28))';
+      ? 'brightness(0.86)'
+      : 'brightness(1.02)'
+    : isDepthLayer
+      ? isDark
+        ? 'brightness(0.74) contrast(1.02) saturate(0.95) blur(2px)'
+        : 'brightness(0.96) contrast(0.98) saturate(1.02) blur(1.8px)'
+      : isDark
+        ? 'brightness(0.86) contrast(1.06) saturate(1.06) drop-shadow(0 18px 26px rgba(6, 8, 22, 0.5))'
+        : 'brightness(1.04) contrast(1.04) saturate(1.08) drop-shadow(0 16px 24px rgba(32, 16, 22, 0.28))';
 
   return (
     <img
@@ -168,6 +179,11 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
   const isDarkRef = useRef<boolean>(isDark);
   isDarkRef.current = isDark;
+
+  const [perfTier, setPerfTier] = useState<PerfTier>(() => getPerformanceTier());
+  const isLiteTier = perfTier === 'lite';
+
+  useEffect(() => subscribePerformanceTier((next) => setPerfTier(next)), []);
 
   const qualityProfile = useMemo(() => resolveDisplayQualityProfile(), []);
   const masterSrc = FRONT_GATE_TORII_MASTERS[qualityProfile.tier];
@@ -502,7 +518,20 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, qualityProfile.maxDpr);
+    let activeTier: PerfTier = getPerformanceTier();
+    let isLite = activeTier === 'lite';
+    let isBalanced = activeTier === 'balanced';
+    let leanFallback = false;
+    let burstCanvasDirty = false;
+    let lastVfxDrawAt = 0;
+
+    const getEffectiveMaxDpr = () => {
+      if (isLite || leanFallback) return 1;
+      if (isBalanced) return Math.min(qualityProfile.maxDpr, 1.5);
+      return qualityProfile.maxDpr;
+    };
+
+    let dpr = Math.min(window.devicePixelRatio || 1, getEffectiveMaxDpr());
 
     let natureConfig: NatureSpawnConfig;
     let naturePool: RealisticNatureParticle[] = [];
@@ -512,8 +541,10 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     let lastDarkSnapshot = isDarkRef.current;
 
     const buildIntroNatureConfig = (w: number, h: number, darkNow: boolean): NatureSpawnConfig => {
+      const tierCap = isLite || leanFallback ? 42 : isBalanced ? 104 : 260;
+      const tierMin = isLite || leanFallback ? 20 : isBalanced ? 44 : 112;
       const base = Math.round(qualityProfile.petalCount * 0.92);
-      const totalCount = clamp(darkNow ? Math.round(base * 1.16) : base, 112, 260);
+      const totalCount = clamp(darkNow ? Math.round(base * 1.14) : base, tierMin, tierCap);
       return {
         width: w,
         height: h,
@@ -525,14 +556,14 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         windDir: 1,
         sizeScale: 1.05,
         alphaScale: darkNow ? 0.94 : 0.9,
-        enableBokeh: true,
+        enableBokeh: !(isLite || leanFallback),
       };
     };
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, qualityProfile.maxDpr);
+      dpr = Math.min(window.devicePixelRatio || 1, getEffectiveMaxDpr());
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -545,36 +576,69 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       burstCanvas.style.width = `${width}px`;
       burstCanvas.style.height = `${height}px`;
       burstCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      burstCanvasDirty = false;
 
       natureConfig = buildIntroNatureConfig(width, height, isDarkRef.current);
       naturePool = createStratifiedNaturePool(natureConfig);
-      flockBirds = createKyotoBirdFlocks(width, height, Math.max(9, qualityProfile.birdCount + 2));
+      flockBirds = createKyotoBirdFlocks(
+        width,
+        height,
+        isLite || leanFallback ? Math.min(4, qualityProfile.birdCount) : Math.max(8, qualityProfile.birdCount + 1)
+      );
     };
     resize();
 
+    // Set clean static grading filter on lite/balanced so the browser never recomposites a full-screen filter 60x/s
+    if ((isLite || isBalanced) && exposureImgRef.current) {
+      exposureImgRef.current.style.filter = 'contrast(1.05) saturate(1.14)';
+    }
+
     triggerSwirlBurstRef.current = () => {
-      const nextWave = createSakuraSwirlBurst(swirlBurst.length > 0 ? 52 : 96, isDarkRef.current);
-      swirlBurst = swirlBurst.length > 165 ? nextWave : [...swirlBurst, ...nextWave];
+      const firstCount = isLite || leanFallback ? 32 : isBalanced ? 62 : 96;
+      const followCount = isLite || leanFallback ? 18 : isBalanced ? 34 : 52;
+      const maxSwirl = isLite || leanFallback ? 52 : isBalanced ? 96 : 165;
+      const nextWave = createSakuraSwirlBurst(
+        swirlBurst.length > 0 ? followCount : firstCount,
+        isDarkRef.current
+      );
+      swirlBurst = swirlBurst.length > maxSwirl ? nextWave : [...swirlBurst, ...nextWave];
+      burstCanvasDirty = true;
     };
 
-    // Subtle 35mm cinema grain tile
-    const grainTile = document.createElement('canvas');
-    grainTile.width = 128;
-    grainTile.height = 128;
-    const gCtx = grainTile.getContext('2d');
+    // Subtle 35mm cinema grain tile (strictly on full tier for maximum clarity & zero overdraw on low-end GPUs)
     let grainPattern: CanvasPattern | null = null;
-    if (gCtx) {
-      const imgData = gCtx.createImageData(128, 128);
-      for (let i = 0; i < imgData.data.length; i += 4) {
-        const v = Math.floor(118 + Math.random() * 40);
-        imgData.data[i] = v;
-        imgData.data[i + 1] = v - 2;
-        imgData.data[i + 2] = v - 4;
-        imgData.data[i + 3] = Math.min(9, qualityProfile.grainAlpha);
+    if (qualityProfile.grainAlpha > 0 && !isLite && !isBalanced) {
+      const grainTile = document.createElement('canvas');
+      grainTile.width = 128;
+      grainTile.height = 128;
+      const gCtx = grainTile.getContext('2d');
+      if (gCtx) {
+        const imgData = gCtx.createImageData(128, 128);
+        for (let i = 0; i < imgData.data.length; i += 4) {
+          const v = Math.floor(118 + Math.random() * 40);
+          imgData.data[i] = v;
+          imgData.data[i + 1] = v - 2;
+          imgData.data[i + 2] = v - 4;
+          imgData.data[i + 3] = Math.min(9, qualityProfile.grainAlpha);
+        }
+        gCtx.putImageData(imgData, 0, 0);
+        grainPattern = ctx.createPattern(grainTile, 'repeat');
       }
-      gCtx.putImageData(imgData, 0, 0);
-      grainPattern = ctx.createPattern(grainTile, 'repeat');
     }
+
+    // Dynamically adjust internal buffers if the hardware watchdog drops tier mid-walk (preserves walk progress!)
+    const unsubTier = subscribePerformanceTier((nextTier) => {
+      activeTier = nextTier;
+      isLite = nextTier === 'lite';
+      isBalanced = nextTier === 'balanced';
+      if (isLite || isBalanced) {
+        grainPattern = null;
+        if (exposureImgRef.current) {
+          exposureImgRef.current.style.filter = 'contrast(1.05) saturate(1.14)';
+        }
+      }
+      resize();
+    });
 
     // Komorebi (木漏れ日) organic sun-dappled canopy light patches swaying with overhead boughs
     const komorebiPatches: KomorebiPatch[] = [
@@ -853,10 +917,16 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     window.addEventListener('resize', resize);
 
     let rafId = 0;
+    let isDisposed = false;
     let lastTime = performance.now();
     let elapsed = 0;
+    let slowFrameStrikes = 0;
 
     const tick = (now: number) => {
+      if (isDisposed || document.hidden) {
+        rafId = 0;
+        return;
+      }
       const rawDtMs = now - lastTime;
       const dt = Math.min(rawDtMs / 1000, 0.05);
       lastTime = now;
@@ -869,13 +939,29 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         naturePool = createStratifiedNaturePool(natureConfig);
       }
 
-      if (rawDtMs > 0 && rawDtMs < 120) {
-        rollingFrameMs = rollingFrameMs * 0.92 + rawDtMs * 0.08;
+      if (rawDtMs > 0 && rawDtMs < 140) {
+        rollingFrameMs = rollingFrameMs * 0.9 + rawDtMs * 0.1;
         guardCheckCounter += 1;
-        if (guardCheckCounter >= 50) {
+        if (guardCheckCounter >= 32) {
           guardCheckCounter = 0;
-          if (rollingFrameMs > 24 && naturePool.length > 90) {
-            naturePool.length = Math.max(90, naturePool.length - 16);
+          if (rollingFrameMs > 28) {
+            slowFrameStrikes += 1;
+            const floorLen = Math.max(20, qualityProfile.minPetalCount);
+            if (naturePool.length > floorLen) {
+              naturePool.length = Math.max(floorLen, Math.round(naturePool.length * 0.72));
+            }
+            if (slowFrameStrikes >= 2 && !leanFallback) {
+              leanFallback = true;
+              grainPattern = null;
+              if (exposureImgRef.current) {
+                exposureImgRef.current.style.filter = 'contrast(1.05) saturate(1.14)';
+              }
+              if (dpr > 1) {
+                resize();
+              }
+            }
+          } else {
+            slowFrameStrikes = Math.max(0, slowFrameStrikes - 1);
           }
         }
       }
@@ -1000,10 +1086,16 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       const uphillLiftY = currentProgress * 22 - 4;
       const dollyTy = -lookY * 11 + walkBobY + gimbalY + uphillLiftY;
 
+      const useLeanFx = isLite || leanFallback;
+
       if (stageRef.current) {
-        stageRef.current.style.transform = `perspective(1350px) rotateY(${(-lookX * 2.2).toFixed(
-          3
-        )}deg) rotateX(${(lookY * 1.4).toFixed(3)}deg) rotateZ(${walkRoll.toFixed(3)}deg)`;
+        if (useLeanFx) {
+          stageRef.current.style.transform = 'none';
+        } else {
+          stageRef.current.style.transform = `perspective(1350px) rotateY(${(-lookX * 2.2).toFixed(
+            3
+          )}deg) rotateX(${(lookY * 1.4).toFixed(3)}deg) rotateZ(${walkRoll.toFixed(3)}deg)`;
+        }
       }
 
       if (dollyLayerRef.current) {
@@ -1013,14 +1105,14 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       }
 
       // Vibrant Real-World Exposure & Natural Daylight Grading
-      const canopyDapple = Math.sin(elapsed * 0.85) * 0.014;
-      const expLift =
-        1 +
-        smoothstep(0.45, 1.0, currentProgress) * 0.14 +
-        portalZoomBoost * 0.16 +
-        canopyDapple;
-
-      if (exposureImgRef.current) {
+      // Per-frame filter recompositing only runs on full tier so low-end/mid GPUs stay locked at 60fps
+      if (!useLeanFx && !isBalanced && exposureImgRef.current) {
+        const canopyDapple = Math.sin(elapsed * 0.85) * 0.014;
+        const expLift =
+          1 +
+          smoothstep(0.45, 1.0, currentProgress) * 0.14 +
+          portalZoomBoost * 0.16 +
+          canopyDapple;
         exposureImgRef.current.style.filter = `brightness(${expLift.toFixed(3)}) contrast(1.05) saturate(1.14)`;
       }
 
@@ -1047,15 +1139,13 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       if (leftBoughRef.current) {
         const bx = -boughPart * width * 0.28 - lookX * 28 + gustWave * 7;
         const by = -boughPart * height * 0.14 - lookY * 14 + walkBobY * 1.65 + leftLift;
-        leftBoughRef.current.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(
-          1
-        )}px, 0) scale(${boughScale.toFixed(3)}) rotate(${leftPrimarySway.toFixed(
-          2
-        )}deg) skewX(${leftTipFlex.toFixed(2)}deg)`;
+        leftBoughRef.current.style.transform = useLeanFx
+          ? `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) scale(${boughScale.toFixed(3)}) rotate(${leftPrimarySway.toFixed(2)}deg)`
+          : `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) scale(${boughScale.toFixed(3)}) rotate(${leftPrimarySway.toFixed(2)}deg) skewX(${leftTipFlex.toFixed(2)}deg)`;
         leftBoughRef.current.style.opacity = boughOpacity.toFixed(3);
       }
 
-      if (leftDepthBoughRef.current) {
+      if (leftDepthBoughRef.current && !useLeanFx) {
         const depthSway =
           Math.sin(elapsed * 0.78 + 0.95) * 1.65 * windSurge + gustWave * 2.0;
         const bx = -boughPart * width * 0.19 - lookX * 17 + gustWave * 4.5;
@@ -1076,15 +1166,13 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       if (rightBoughRef.current) {
         const bx = boughPart * width * 0.28 - lookX * 28 + gustWave * 6;
         const by = -boughPart * height * 0.14 - lookY * 14 + walkBobY * 1.65 + rightLift;
-        rightBoughRef.current.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(
-          1
-        )}px, 0) scale(${boughScale.toFixed(3)}) rotate(${rightPrimarySway.toFixed(
-          2
-        )}deg) skewX(${rightTipFlex.toFixed(2)}deg)`;
+        rightBoughRef.current.style.transform = useLeanFx
+          ? `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) scale(${boughScale.toFixed(3)}) rotate(${rightPrimarySway.toFixed(2)}deg)`
+          : `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) scale(${boughScale.toFixed(3)}) rotate(${rightPrimarySway.toFixed(2)}deg) skewX(${rightTipFlex.toFixed(2)}deg)`;
         rightBoughRef.current.style.opacity = boughOpacity.toFixed(3);
       }
 
-      if (rightDepthBoughRef.current) {
+      if (rightDepthBoughRef.current && !useLeanFx) {
         const depthSway =
           -Math.sin(elapsed * 0.74 + 2.2) * 1.6 * windSurge + gustWave * 1.8;
         const bx = boughPart * width * 0.19 - lookX * 17 + gustWave * 4;
@@ -1096,13 +1184,14 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       }
 
       // Shed realistic sakura petals directly from the swaying upper photographic boughs during breeze gusts
+      const maxBranchShed = useLeanFx ? 10 : isBalanced ? 20 : 34;
       shedCooldown -= dt;
       if (
         phaseRef.current === 'walking' &&
         boughOpacity > 0.35 &&
         windSurge > 1.22 &&
         shedCooldown <= 0 &&
-        branchShedPetals.length < 34
+        branchShedPetals.length < maxBranchShed
       ) {
         shedCooldown = 0.14 + Math.random() * 0.18;
         const fromLeft = Math.random() < 0.52;
@@ -1134,233 +1223,272 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         archwayGlowRef.current.style.opacity = `${clamp(glowAmt, 0, 1).toFixed(4)}`;
       }
 
-      // 3. Live 60 FPS Kyoto Atmosphere & Evenly Spread Realistic Botanical Particles Canvas
-      ctx.clearRect(0, 0, width, height);
-
-      // A. Drifting Valley Mist Wisps
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      for (let i = 0; i < mistWisps.length; i += 1) {
-        const m = mistWisps[i];
-        m.x += m.vx * (0.65 + windSurge * 0.35) * dt;
-        if (m.x > width * 0.86) m.x = width * 0.14;
-        if (m.x < width * 0.14) m.x = width * 0.86;
-
-        const mx = m.x - lookX * 14;
-        const my = m.y + Math.sin(elapsed * 0.45 + m.phase) * 7 - lookY * 7;
-        const pulse = 0.75 + 0.25 * Math.sin(elapsed * 0.6 + m.phase);
-        ctx.save();
-        ctx.translate(mx, my);
-        ctx.scale(1, m.ry / Math.max(1, m.rx));
-        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, m.rx);
-        grad.addColorStop(0, `rgba(255, 245, 226, ${(m.alpha * pulse).toFixed(3)})`);
-        grad.addColorStop(0.55, `rgba(255, 222, 210, ${(m.alpha * 0.48 * pulse).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(255, 215, 204, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, m.rx, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // B. Golden Sunbeams Streaming Through the Cherry Canopy
-      const lightOriginX = width * 0.5 - lookX * 24;
-      const lightOriginY = height * 0.06 - lookY * 12;
-      const rayPulse = 0.86 + Math.sin(elapsed * 0.72) * 0.14;
-
-      for (let i = 0; i < activeRays.length; i += 1) {
-        const r = activeRays[i];
-        const driftAngle = r.angle + Math.sin(elapsed * 0.32 + i * 1.9) * 0.028 * windSurge;
-        const len = height * r.lenMul;
-        const x1 = lightOriginX + Math.sin(driftAngle - r.spread) * len;
-        const y1 = lightOriginY + Math.cos(driftAngle - r.spread) * len;
-        const x2 = lightOriginX + Math.sin(driftAngle + r.spread) * len;
-        const y2 = lightOriginY + Math.cos(driftAngle + r.spread) * len;
-
-        const grad = ctx.createLinearGradient(
-          lightOriginX,
-          lightOriginY,
-          (x1 + x2) * 0.5,
-          (y1 + y2) * 0.5
-        );
-        grad.addColorStop(0, `rgba(255, 245, 214, ${(r.alpha * 1.48 * rayPulse).toFixed(4)})`);
-        grad.addColorStop(0.48, `rgba(255, 218, 194, ${(r.alpha * 0.68 * rayPulse).toFixed(4)})`);
-        grad.addColorStop(1, 'rgba(255, 198, 208, 0)');
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(lightOriginX, lightOriginY);
-        ctx.lineTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      if (qualityProfile.archwayHalation) {
-        const hx = width * 0.5 - lookX * 16;
-        const hy = height * 0.46 - lookY * 10;
-        const hRad = Math.min(width, height) * (0.26 + currentProgress * 0.16);
-        const hAlpha = (0.08 + currentProgress * 0.11) * rayPulse;
-        const hGrad = ctx.createRadialGradient(hx, hy, 0, hx, hy, hRad);
-        hGrad.addColorStop(0, `rgba(255, 248, 228, ${hAlpha.toFixed(4)})`);
-        hGrad.addColorStop(0.55, `rgba(255, 212, 206, ${(hAlpha * 0.48).toFixed(4)})`);
-        hGrad.addColorStop(1, 'rgba(255, 198, 212, 0)');
-        ctx.fillStyle = hGrad;
-        ctx.beginPath();
-        ctx.arc(hx, hy, hRad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      // B2. Komorebi (木漏れ日) Sun-Dappled Canopy Light Patches Swaying With Overhead Branches
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      const komorebiStrength = darkNow ? 0.42 : 1.0;
-      for (let i = 0; i < komorebiPatches.length; i += 1) {
-        const k = komorebiPatches[i];
-        const kx =
-          width * k.xRatio +
-          Math.sin(elapsed * k.speed + k.phase) * 24 * windSurge -
-          lookX * 20;
-        const ky =
-          height * k.yRatio +
-          Math.cos(elapsed * k.speed * 0.8 + k.phase) * 14 * windSurge -
-          lookY * 12;
-        const flicker = 0.68 + 0.32 * Math.sin(elapsed * (1.2 + i * 0.19) + k.phase);
-        const alpha = k.alpha * flicker * komorebiStrength;
-
-        ctx.save();
-        ctx.translate(kx, ky);
-        ctx.rotate(k.angle + Math.sin(elapsed * 0.55 + k.phase) * 0.08 * windSurge);
-        ctx.scale(1, k.ry / Math.max(1, k.rx));
-        const kGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, k.rx);
-        kGrad.addColorStop(0, `rgba(255, 248, 224, ${alpha.toFixed(4)})`);
-        kGrad.addColorStop(0.5, `rgba(255, 226, 206, ${(alpha * 0.48).toFixed(4)})`);
-        kGrad.addColorStop(1, 'rgba(255, 210, 216, 0)');
-        ctx.fillStyle = kGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, k.rx, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
-
-      // C. Photorealistic Flocking White Kyoto Doves & Japanese Barn Swallows
-      stepKyotoBirdFlocks(flockBirds, dt, elapsed, width, height, windSurge);
-      for (let i = 0; i < flockBirds.length; i += 1) {
-        const bird = flockBirds[i];
-        const parallax = bird.depth === 0 ? 8 : bird.depth === 1 ? 15 : 23;
-        const bx = bird.x - lookX * parallax;
-        const by = bird.y - lookY * (parallax * 0.55);
-        drawRealisticFlockBird(ctx, bird, bx, by, darkNow);
-      }
-
-      // D. Floating Golden Pollen Motes
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      for (let i = 0; i < motes.length; i += 1) {
-        const m = motes[i];
-        m.x += (m.vx + Math.sin(elapsed * 0.7 + m.phase) * 5.6 * windSurge) * dt;
-        m.y += m.vy * dt;
-        if (m.y < -12) {
-          m.y = height + 12;
-          m.x = Math.random() * width;
-        }
-        if (m.x < -12) m.x = width + 12;
-        if (m.x > width + 12) m.x = -12;
-
-        const shimmer = 0.48 + 0.52 * Math.sin(elapsed * 1.9 + m.phase);
-        const mx = m.x - lookX * 18;
-        const my = m.y - lookY * 11;
-        const rad = m.radius * 2.8;
-        const grad = ctx.createRadialGradient(mx, my, 0, mx, my, rad);
-        grad.addColorStop(0, `rgba(255, 246, 220, ${(m.alpha * shimmer).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(255, 224, 186, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(mx, my, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      // E. Evenly Spread Multi-Depth Realistic Sakura Petals, 5-Petal Blossoms, Emerald Leaves (+ Snowfall in Dark Mode)
+      // 3. Live Kyoto Atmosphere & Realistic Botanical Particles Canvas
+      // Keep camera/walk transforms locked at native 60fps while gently pacing the heavy atmosphere canvas to ~30fps on lite hardware
+      const vfxIntervalMs = useLeanFx ? 32 : 0;
+      const shouldDrawVfx = vfxIntervalMs === 0 || now - lastVfxDrawAt >= vfxIntervalMs;
+      const vfxDt = vfxIntervalMs === 0 ? dt : Math.min((now - (lastVfxDrawAt || now)) / 1000, 0.08);
       const walkWind = 1 + walkEnergy * 1.15;
-      stepNaturePool(naturePool, dt, elapsed, natureConfig, windSurge, walkWind);
-      for (let i = 0; i < naturePool.length; i += 1) {
-        const p = naturePool[i];
-        const parallaxMul = p.depth === 0 ? 8 : p.depth === 1 ? 18 : 34;
-        const px = p.x - lookX * parallaxMul;
-        const py = p.y - lookY * (parallaxMul * 0.65);
 
-        const distFromAxis = Math.abs(px / Math.max(1, width) - 0.5);
-        const heightLight = 1 - clamp(py / Math.max(1, height), 0, 1) * 0.35;
-        const lightExposure = clamp((1 - distFromAxis * 1.8) * heightLight + 0.24, 0.25, 1);
+      if (shouldDrawVfx) {
+        lastVfxDrawAt = now;
+        ctx.clearRect(0, 0, width, height);
 
-        drawRealisticNatureParticle(ctx, p, px, py, darkNow, lightExposure);
-      }
-
-      // E2. Gust-Shed Petals Drifting Directly Off the Swaying Photographic Sakura Branches
-      for (let i = branchShedPetals.length - 1; i >= 0; i -= 1) {
-        const sp = branchShedPetals[i];
-        sp.life += dt;
-        if (sp.life >= sp.maxLife || sp.y > height + 40 || sp.x > width + 50) {
-          branchShedPetals.splice(i, 1);
-          continue;
-        }
-        sp.x += (sp.vx * (0.72 + windSurge * 0.45) + Math.sin(elapsed * 2.1 + sp.flipPhase) * 18) * dt;
-        sp.y += sp.vy * (0.85 + windSurge * 0.18) * dt;
-        sp.rot += sp.vRot * dt;
-        sp.flipPhase += sp.flipSpeed * dt;
-
-        const lifeProg = sp.life / sp.maxLife;
-        const spAlpha = clamp(lifeProg / 0.1, 0, 1) * clamp((1 - lifeProg) / 0.25, 0, 1) * 0.94;
-        const px = sp.x - lookX * 26;
-        const py = sp.y - lookY * 14;
-
+        // A. Drifting Valley Mist Wisps
         ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(sp.rot);
-        if (sp.isBlossom) {
-          drawRealisticBlossom(ctx, sp.size, Math.cos(sp.flipPhase * 0.7), sp.toneIndex, darkNow, spAlpha, false);
-        } else {
-          drawRealisticPetal(ctx, sp.size, Math.cos(sp.flipPhase), sp.toneIndex, darkNow, spAlpha, false, 0.92);
+        ctx.globalCompositeOperation = 'screen';
+        for (let i = 0; i < mistWisps.length; i += 1) {
+          const m = mistWisps[i];
+          m.x += m.vx * (0.65 + windSurge * 0.35) * vfxDt;
+          if (m.x > width * 0.86) m.x = width * 0.14;
+          if (m.x < width * 0.14) m.x = width * 0.86;
+
+          const mx = m.x - lookX * 14;
+          const my = m.y + Math.sin(elapsed * 0.45 + m.phase) * 7 - lookY * 7;
+          const pulse = 0.75 + 0.25 * Math.sin(elapsed * 0.6 + m.phase);
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.scale(1, m.ry / Math.max(1, m.rx));
+          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, m.rx);
+          grad.addColorStop(0, `rgba(255, 245, 226, ${(m.alpha * pulse).toFixed(3)})`);
+          grad.addColorStop(0.55, `rgba(255, 222, 210, ${(m.alpha * 0.48 * pulse).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 215, 204, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, m.rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // B. Golden Sunbeams Streaming Through the Cherry Canopy
+        const lightOriginX = width * 0.5 - lookX * 24;
+        const lightOriginY = height * 0.06 - lookY * 12;
+        const rayPulse = 0.86 + Math.sin(elapsed * 0.72) * 0.14;
+
+        for (let i = 0; i < activeRays.length; i += 1) {
+          const r = activeRays[i];
+          const driftAngle = r.angle + Math.sin(elapsed * 0.32 + i * 1.9) * 0.028 * windSurge;
+          const len = height * r.lenMul;
+          const x1 = lightOriginX + Math.sin(driftAngle - r.spread) * len;
+          const y1 = lightOriginY + Math.cos(driftAngle - r.spread) * len;
+          const x2 = lightOriginX + Math.sin(driftAngle + r.spread) * len;
+          const y2 = lightOriginY + Math.cos(driftAngle + r.spread) * len;
+
+          const grad = ctx.createLinearGradient(
+            lightOriginX,
+            lightOriginY,
+            (x1 + x2) * 0.5,
+            (y1 + y2) * 0.5
+          );
+          grad.addColorStop(0, `rgba(255, 245, 214, ${(r.alpha * 1.48 * rayPulse).toFixed(4)})`);
+          grad.addColorStop(0.48, `rgba(255, 218, 194, ${(r.alpha * 0.68 * rayPulse).toFixed(4)})`);
+          grad.addColorStop(1, 'rgba(255, 198, 208, 0)');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(lightOriginX, lightOriginY);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        if (qualityProfile.archwayHalation && !useLeanFx) {
+          const hx = width * 0.5 - lookX * 16;
+          const hy = height * 0.46 - lookY * 10;
+          const hRad = Math.min(width, height) * (0.26 + currentProgress * 0.16);
+          const hAlpha = (0.08 + currentProgress * 0.11) * rayPulse;
+          const hGrad = ctx.createRadialGradient(hx, hy, 0, hx, hy, hRad);
+          hGrad.addColorStop(0, `rgba(255, 248, 228, ${hAlpha.toFixed(4)})`);
+          hGrad.addColorStop(0.55, `rgba(255, 212, 206, ${(hAlpha * 0.48).toFixed(4)})`);
+          hGrad.addColorStop(1, 'rgba(255, 198, 212, 0)');
+          ctx.fillStyle = hGrad;
+          ctx.beginPath();
+          ctx.arc(hx, hy, hRad, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.restore();
-      }
 
-      // F. Subtle Fine 35mm Cinema Grain
-      if (grainPattern) {
+        // B2. Komorebi (木漏れ日) Sun-Dappled Canopy Light Patches (halved on balanced, skipped on lite)
+        if (!useLeanFx) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const komorebiStrength = darkNow ? 0.42 : 1.0;
+          const kCount = isBalanced ? Math.ceil(komorebiPatches.length / 2) : komorebiPatches.length;
+          for (let i = 0; i < kCount; i += 1) {
+            const k = komorebiPatches[i];
+            const kx =
+              width * k.xRatio +
+              Math.sin(elapsed * k.speed + k.phase) * 24 * windSurge -
+              lookX * 20;
+            const ky =
+              height * k.yRatio +
+              Math.cos(elapsed * k.speed * 0.8 + k.phase) * 14 * windSurge -
+              lookY * 12;
+            const flicker = 0.68 + 0.32 * Math.sin(elapsed * (1.2 + i * 0.19) + k.phase);
+            const alpha = k.alpha * flicker * komorebiStrength;
+
+            ctx.save();
+            ctx.translate(kx, ky);
+            ctx.rotate(k.angle + Math.sin(elapsed * 0.55 + k.phase) * 0.08 * windSurge);
+            ctx.scale(1, k.ry / Math.max(1, k.rx));
+            const kGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, k.rx);
+            kGrad.addColorStop(0, `rgba(255, 248, 224, ${alpha.toFixed(4)})`);
+            kGrad.addColorStop(0.5, `rgba(255, 226, 206, ${(alpha * 0.48).toFixed(4)})`);
+            kGrad.addColorStop(1, 'rgba(255, 210, 216, 0)');
+            ctx.fillStyle = kGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, k.rx, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        // C. Photorealistic Flocking White Kyoto Doves & Japanese Barn Swallows
+        stepKyotoBirdFlocks(flockBirds, vfxDt, elapsed, width, height, windSurge);
+        for (let i = 0; i < flockBirds.length; i += 1) {
+          const bird = flockBirds[i];
+          const parallax = bird.depth === 0 ? 8 : bird.depth === 1 ? 15 : 23;
+          const bx = bird.x - lookX * parallax;
+          const by = bird.y - lookY * (parallax * 0.55);
+          drawRealisticFlockBird(ctx, bird, bx, by, darkNow);
+        }
+
+        // D. Floating Golden Pollen Motes (soft circles on lite to skip radial gradient churn)
         ctx.save();
-        const gx = ((elapsed * 185) % 128) | 0;
-        const gy = ((elapsed * 130) % 128) | 0;
-        ctx.translate(-gx, -gy);
-        ctx.fillStyle = grainPattern;
-        ctx.fillRect(gx, gy, width + 128, height + 128);
+        ctx.globalCompositeOperation = 'screen';
+        for (let i = 0; i < motes.length; i += 1) {
+          const m = motes[i];
+          m.x += (m.vx + Math.sin(elapsed * 0.7 + m.phase) * 5.6 * windSurge) * vfxDt;
+          m.y += m.vy * vfxDt;
+          if (m.y < -12) {
+            m.y = height + 12;
+            m.x = Math.random() * width;
+          }
+          if (m.x < -12) m.x = width + 12;
+          if (m.x > width + 12) m.x = -12;
+
+          const shimmer = 0.48 + 0.52 * Math.sin(elapsed * 1.9 + m.phase);
+          const mx = m.x - lookX * 18;
+          const my = m.y - lookY * 11;
+          if (useLeanFx) {
+            ctx.fillStyle = `rgba(255, 244, 214, ${(m.alpha * shimmer * 0.85).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(mx, my, m.radius * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const rad = m.radius * 2.8;
+            const grad = ctx.createRadialGradient(mx, my, 0, mx, my, rad);
+            grad.addColorStop(0, `rgba(255, 246, 220, ${(m.alpha * shimmer).toFixed(3)})`);
+            grad.addColorStop(1, 'rgba(255, 224, 186, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(mx, my, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         ctx.restore();
+
+        // E. Evenly Spread Multi-Depth Realistic Sakura Petals, 5-Petal Blossoms, Emerald Leaves (+ Snowfall in Dark Mode)
+        stepNaturePool(naturePool, vfxDt, elapsed, natureConfig, windSurge, walkWind);
+        for (let i = 0; i < naturePool.length; i += 1) {
+          const p = naturePool[i];
+          const parallaxMul = p.depth === 0 ? 8 : p.depth === 1 ? 18 : 34;
+          const px = p.x - lookX * parallaxMul;
+          const py = p.y - lookY * (parallaxMul * 0.65);
+
+          const distFromAxis = Math.abs(px / Math.max(1, width) - 0.5);
+          const heightLight = 1 - clamp(py / Math.max(1, height), 0, 1) * 0.35;
+          const lightExposure = clamp((1 - distFromAxis * 1.8) * heightLight + 0.24, 0.25, 1);
+
+          drawRealisticNatureParticle(ctx, p, px, py, darkNow, lightExposure, useLeanFx);
+        }
+
+        // E2. Gust-Shed Petals Drifting Directly Off the Swaying Photographic Sakura Branches
+        for (let i = branchShedPetals.length - 1; i >= 0; i -= 1) {
+          const sp = branchShedPetals[i];
+          sp.life += vfxDt;
+          if (sp.life >= sp.maxLife || sp.y > height + 40 || sp.x > width + 50) {
+            branchShedPetals.splice(i, 1);
+            continue;
+          }
+          sp.x += (sp.vx * (0.72 + windSurge * 0.45) + Math.sin(elapsed * 2.1 + sp.flipPhase) * 18) * vfxDt;
+          sp.y += sp.vy * (0.85 + windSurge * 0.18) * vfxDt;
+          sp.rot += sp.vRot * vfxDt;
+          sp.flipPhase += sp.flipSpeed * vfxDt;
+
+          const lifeProg = sp.life / sp.maxLife;
+          const spAlpha = clamp(lifeProg / 0.1, 0, 1) * clamp((1 - lifeProg) / 0.25, 0, 1) * 0.94;
+          const px = sp.x - lookX * 26;
+          const py = sp.y - lookY * 14;
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(sp.rot);
+          if (sp.isBlossom) {
+            drawRealisticBlossom(ctx, sp.size, Math.cos(sp.flipPhase * 0.7), sp.toneIndex, darkNow, spAlpha, false, useLeanFx);
+          } else {
+            drawRealisticPetal(ctx, sp.size, Math.cos(sp.flipPhase), sp.toneIndex, darkNow, spAlpha, false, 0.92, useLeanFx);
+          }
+          ctx.restore();
+        }
+
+        // F. Subtle Fine 35mm Cinema Grain (full tier only)
+        if (grainPattern) {
+          ctx.save();
+          const gx = ((elapsed * 185) % 128) | 0;
+          const gy = ((elapsed * 130) % 128) | 0;
+          ctx.translate(-gx, -gy);
+          ctx.fillStyle = grainPattern;
+          ctx.fillRect(gx, gy, width + 128, height + 128);
+          ctx.restore();
+        }
       }
 
-      // G. Foreground Portal 360-Degree Swirling Sakura Vortex Burst
-      burstCtx.clearRect(0, 0, width, height);
+      // G. Foreground Portal 360-Degree Swirling Sakura Vortex Burst (only clear canvas when active!)
       if (swirlBurst.length > 0) {
+        burstCtx.clearRect(0, 0, width, height);
         const alive = stepAndDrawSakuraSwirlBurst(
           burstCtx,
           swirlBurst,
           width * 0.5,
           height * 0.5,
           dt,
-          darkNow
+          darkNow,
+          useLeanFx
         );
         if (!alive) {
           swirlBurst = [];
+          burstCanvasDirty = true;
         }
+      } else if (burstCanvasDirty) {
+        burstCtx.clearRect(0, 0, width, height);
+        burstCanvasDirty = false;
       }
 
       rafId = window.requestAnimationFrame(tick);
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!isDisposed && !rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
+      isDisposed = true;
+      unsubTier();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
@@ -1415,6 +1543,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
   return (
     <div
       ref={rootContainerRef}
+      data-torii-intro="true"
       role="dialog"
       aria-modal="true"
       aria-label="Kyoto Mountain Torii Gate Entrance"
@@ -1455,23 +1584,27 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </div>
         </div>
 
-        {/* Soft Deeper Secondary Overhanging Sakura Boughs for Real Camera Depth-of-Field */}
-        <div
-          ref={leftDepthBoughRef}
-          style={{ transformOrigin: '2% 2%' }}
-          className="pointer-events-none absolute -top-6 -left-10 z-[3] h-[34vh] w-[48vw] max-w-[560px] opacity-45 will-change-transform sm:h-[42vh] sm:w-[39vw]"
-        >
-          <PhotographicSakuraBough side="left" isDark={isDark} isDepthLayer />
-        </div>
-        <div
-          ref={rightDepthBoughRef}
-          style={{ transformOrigin: '98% 2%' }}
-          className="pointer-events-none absolute -top-6 -right-10 z-[3] h-[34vh] w-[48vw] max-w-[560px] opacity-45 will-change-transform sm:h-[42vh] sm:w-[39vw]"
-        >
-          <PhotographicSakuraBough side="right" isDark={isDark} isDepthLayer />
-        </div>
+        {/* Soft Deeper Secondary Overhanging Sakura Boughs for Real Camera Depth-of-Field (skipped on lite) */}
+        {!isLiteTier && (
+          <>
+            <div
+              ref={leftDepthBoughRef}
+              style={{ transformOrigin: '2% 2%' }}
+              className="pointer-events-none absolute -top-6 -left-10 z-[3] h-[34vh] w-[48vw] max-w-[560px] opacity-45 will-change-transform sm:h-[42vh] sm:w-[39vw]"
+            >
+              <PhotographicSakuraBough side="left" isDark={isDark} isDepthLayer />
+            </div>
+            <div
+              ref={rightDepthBoughRef}
+              style={{ transformOrigin: '98% 2%' }}
+              className="pointer-events-none absolute -top-6 -right-10 z-[3] h-[34vh] w-[48vw] max-w-[560px] opacity-45 will-change-transform sm:h-[42vh] sm:w-[39vw]"
+            >
+              <PhotographicSakuraBough side="right" isDark={isDark} isDepthLayer />
+            </div>
+          </>
+        )}
 
-        {/* Live 60 FPS Kyoto Atmospheric, Flocking Doves & Swallows, Komorebi, Sakura & Dark-Mode Snow */}
+        {/* Live Kyoto Atmospheric, Flocking Doves & Swallows, Komorebi, Sakura & Dark-Mode Snow */}
         <canvas
           ref={vfxCanvasRef}
           className="pointer-events-none absolute inset-0 z-[5] h-full w-full"
@@ -1483,14 +1616,14 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           style={{ transformOrigin: '3% 3%' }}
           className="pointer-events-none absolute -top-4 -left-5 z-[6] h-[32vh] w-[46vw] max-w-[540px] will-change-transform sm:h-[40vh] sm:w-[37vw]"
         >
-          <PhotographicSakuraBough side="left" isDark={isDark} />
+          <PhotographicSakuraBough side="left" isDark={isDark} isLite={isLiteTier} />
         </div>
         <div
           ref={rightBoughRef}
           style={{ transformOrigin: '97% 3%' }}
           className="pointer-events-none absolute -top-4 -right-5 z-[6] h-[32vh] w-[46vw] max-w-[540px] will-change-transform sm:h-[40vh] sm:w-[37vw]"
         >
-          <PhotographicSakuraBough side="right" isDark={isDark} />
+          <PhotographicSakuraBough side="right" isDark={isDark} isLite={isLiteTier} />
         </div>
 
         {/* Summit Torii Gate Archway Light Bloom */}

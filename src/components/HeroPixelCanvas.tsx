@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { layoutBitmapText, TOKENS } from '../data/glyphs';
 import { triggerNeuronWaveFromEvent } from '../utils/neuronWave';
+import { getAdaptiveDpr, subscribePerformanceTier } from '../utils/performanceTier';
 
 interface HeroPixelCanvasProps {
   wordmark: string;
@@ -52,6 +53,9 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
     if (!ctx) return;
 
     let rafId = 0;
+    let resizeRafId = 0;
+    let cachedW = 1;
+    let cachedH = 1;
 
     const baseFill = isDark ? '#F6F2F8' : TOKENS.ink;
     const baseShadow = isDark ? '#A8328E' : TOKENS.sodium;
@@ -62,19 +66,25 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getAdaptiveDpr(2);
       const w = Math.max(1, Math.round(rect.width));
       const h = Math.max(1, Math.round(rect.height));
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
+      cachedW = w;
+      cachedH = h;
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      return { w, h };
     };
 
+    resize();
+
     const draw = (now: number) => {
-      const { w, h } = resize();
+      const w = cachedW;
+      const h = cachedH;
       ctx.clearRect(0, 0, w, h);
 
       // Extra vertical headroom inside canvas for crisp pixel-wave hop & sakura shadow offset
@@ -241,14 +251,27 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
     }
 
     kick();
-    const ro = new ResizeObserver(() => kick());
+    const ro = new ResizeObserver(() => {
+      if (resizeRafId) return;
+      resizeRafId = window.requestAnimationFrame(() => {
+        resizeRafId = 0;
+        resize();
+        kick();
+      });
+    });
     ro.observe(canvas);
+    const unsubTier = subscribePerformanceTier(() => {
+      resize();
+      kick();
+    });
     canvas.addEventListener('pointermove', onMove, { passive: true });
     canvas.addEventListener('pointerleave', onLeave);
     canvas.addEventListener('pointerdown', onClick);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeRafId) window.cancelAnimationFrame(resizeRafId);
+      unsubTier();
       ro.disconnect();
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerleave', onLeave);
