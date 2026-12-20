@@ -29,7 +29,7 @@ function getRowAccentPair(id: string) {
   return { darkHex, glowHex, lightHex };
 }
 
-function getSignatureTools(cat: SkillCategory): string[] {
+function getSignatureTools(cat: SkillCategory, maxCount = 6): string[] {
   const preferred =
     cat.groups.find((g) => {
       const h = g.heading.toLowerCase();
@@ -42,12 +42,28 @@ function getSignatureTools(cat: SkillCategory): string[] {
         h.includes('gradient')
       );
     }) ?? cat.groups[0];
-  return (preferred?.items ?? []).slice(0, 3);
+
+  const orderedGroups = preferred
+    ? [preferred, ...cat.groups.filter((g) => g !== preferred)]
+    : cat.groups;
+
+  const picked: string[] = [];
+  const seen = new Set<string>();
+  for (const grp of orderedGroups) {
+    for (const item of grp.items) {
+      if (seen.has(item)) continue;
+      seen.add(item);
+      picked.push(item);
+      if (picked.length >= maxCount) return picked;
+    }
+  }
+  return picked;
 }
 
 interface RightPreviewColumnProps {
   category: SkillCategory;
   isOpenInLedger: boolean;
+  anyExpanded: boolean;
   isInView: boolean;
   reducedMotion: boolean;
   onOpenFromPreview: (id: string) => void;
@@ -56,6 +72,7 @@ interface RightPreviewColumnProps {
 const RightPreviewColumn: React.FC<RightPreviewColumnProps> = ({
   category,
   isOpenInLedger,
+  anyExpanded,
   isInView,
   reducedMotion,
   onOpenFromPreview,
@@ -63,12 +80,12 @@ const RightPreviewColumn: React.FC<RightPreviewColumnProps> = ({
   const meta = DOMAIN_NEURAL_META[category.id] ?? DOMAIN_NEURAL_META['ai-ml'];
   const { darkHex, glowHex, lightHex } = getRowAccentPair(category.id);
   const totalSkills = category.groups.reduce((s, g) => s + g.items.length, 0);
-  const signatureTools = getSignatureTools(category);
+  const signatureTools = getSignatureTools(category, 6);
 
   return (
     <aside
       aria-label={`Preview of ${category.title}`}
-      className="editorial-preview-col sticky top-24 hidden self-start lg:block"
+      className="editorial-preview-col hidden lg:flex lg:h-full lg:flex-col lg:self-stretch"
       style={
         {
           '--ed-accent-light': lightHex,
@@ -77,31 +94,38 @@ const RightPreviewColumn: React.FC<RightPreviewColumnProps> = ({
         } as React.CSSProperties
       }
     >
-      <div key={category.id} className="editorial-preview-fade">
-        {/* Top Editorial Index & Quiet Tier Metadata */}
-        <div className="flex items-baseline justify-between gap-4 border-b border-[var(--ed-hairline)] pb-3.5">
-          <span className="font-display text-5xl font-light tracking-[-0.04em] text-[var(--ed-accent)] leading-none">
+      <div
+        key={category.id}
+        className={`editorial-preview-fade flex flex-col ${
+          anyExpanded
+            ? 'lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)]'
+            : 'flex-1'
+        }`}
+      >
+        {/* Top Editorial Index & Crisp Enlarged Tier Metadata */}
+        <div className="flex items-baseline justify-between gap-4 border-b border-[var(--ed-hairline)] pb-4">
+          <span className="font-display text-6xl font-light tracking-[-0.04em] text-[var(--ed-accent)] leading-none">
             {category.number}
           </span>
-          <span className="font-mono-num text-[11px] font-medium tracking-[0.11em] text-[var(--ink-muted)] uppercase">
+          <span className="font-mono-num text-[14.5px] font-semibold tracking-[0.09em] text-[var(--ink-muted)] uppercase">
             {category.badge} · {totalSkills} skills
           </span>
         </div>
 
-        {/* Minimalist Visual Media Plate (Art-Book Framing) */}
-        <div className="mt-5 overflow-hidden rounded-xl border border-[var(--ed-hairline)] bg-[#070512] shadow-[0_18px_40px_-24px_rgba(12,4,24,0.42)]">
-          <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2">
+        {/* Enlarged Full-Width Visual Media Plate (Dynamic Height, Crisp DPR) */}
+        <div className="mt-5 flex min-h-[265px] flex-1 flex-col overflow-hidden rounded-xl border border-[var(--ed-hairline)] bg-[#070512] shadow-[0_20px_48px_-24px_rgba(12,4,24,0.46)] lg:max-h-[420px]">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
             <span
-              className="font-mono-num text-[10px] font-semibold tracking-[0.12em] uppercase"
+              className="font-mono-num text-[12.5px] font-semibold tracking-[0.11em] uppercase"
               style={{ color: meta.glowColor }}
             >
               {meta.simTitle}
             </span>
-            <span className="font-mono-num text-[10px] text-slate-300/65">
+            <span className="font-mono-num text-[12.5px] text-slate-300/75">
               {meta.roleTag}
             </span>
           </div>
-          <div className="h-[158px] w-full">
+          <div className="min-h-[225px] w-full flex-1">
             <DomainSimCanvas
               domainId={category.id}
               paused={reducedMotion}
@@ -111,24 +135,30 @@ const RightPreviewColumn: React.FC<RightPreviewColumnProps> = ({
           </div>
         </div>
 
-        {/* Honest Domain Title & Summary */}
-        <h3 className="font-display mt-5 text-[22px] leading-[1.18] font-medium tracking-[-0.02em] text-[var(--ink)]">
+        {/* Honest Domain Title & Readable Summary */}
+        <h3 className="font-display mt-5 text-[27px] leading-[1.15] font-medium tracking-[-0.02em] text-[var(--ink)]">
           {category.title}
         </h3>
-        <p className="mt-2.5 text-[13.5px] leading-[1.64] text-[var(--ink-muted)]">
+        <p className="mt-2.5 text-[15px] leading-[1.64] text-[var(--ink-muted)]">
           {category.summary}
         </p>
 
-        {/* Top 3 Signature Tools — Clean Hairline Rows (Zero Pill Clutter) */}
+        {/* Expanded 2-Column Key Focus Tools (Up to 6 Items, Clean Hairline Rows) */}
         <div className="mt-5 border-t border-[var(--ed-hairline)]">
-          <p className="pt-3 pb-1.5 font-mono-num text-[10.5px] font-semibold tracking-[0.11em] text-[var(--ed-accent)] uppercase">
-            Key Focus
-          </p>
-          <ul className="divide-y divide-[var(--ed-hairline)]">
+          <div className="flex items-baseline justify-between gap-3 pt-3.5 pb-2">
+            <p className="font-mono-num text-[13px] font-semibold tracking-[0.1em] text-[var(--ed-accent)] uppercase">
+              Key Focus
+            </p>
+            <span className="font-mono-num text-[13px] text-[var(--ink-muted)]">
+              {category.groups.length} groups · {totalSkills} total
+            </span>
+          </div>
+          <ul className="grid grid-cols-2 gap-x-6 border-t border-[var(--ed-hairline)]">
             {signatureTools.map((tool) => (
               <li
                 key={tool}
-                className="py-2 text-[13px] font-medium text-[var(--ink)]/90"
+                className="truncate border-b border-[var(--ed-hairline)] py-2.5 text-[14.5px] font-medium text-[var(--ink)]/92"
+                title={tool}
               >
                 {tool}
               </li>
@@ -136,19 +166,21 @@ const RightPreviewColumn: React.FC<RightPreviewColumnProps> = ({
           </ul>
         </div>
 
-        {/* Subtle Single Action / Status Cue */}
-        <button
-          type="button"
-          onClick={() => onOpenFromPreview(category.id)}
-          className="mt-4 inline-flex items-center gap-2 text-[12.5px] font-semibold text-[var(--ed-accent)] transition-opacity hover:opacity-75"
-        >
-          <span>
-            {isOpenInLedger
-              ? `Collapse ${category.number}`
-              : `Read all ${totalSkills} skills`}
-          </span>
-          <span aria-hidden="true">{isOpenInLedger ? '↑' : '→'}</span>
-        </button>
+        {/* Bottom-Pinned Single Action Cue */}
+        <div className="mt-auto pt-5">
+          <button
+            type="button"
+            onClick={() => onOpenFromPreview(category.id)}
+            className="inline-flex items-center gap-2 text-[15px] font-semibold text-[var(--ed-accent)] transition-opacity hover:opacity-75"
+          >
+            <span>
+              {isOpenInLedger
+                ? `Collapse ${category.number}`
+                : `Read all ${totalSkills} skills`}
+            </span>
+            <span aria-hidden="true">{isOpenInLedger ? '↑' : '→'}</span>
+          </button>
+        </div>
       </div>
     </aside>
   );
@@ -230,7 +262,7 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
   const anyHovered = hoveredId !== null && hoveredId !== expandedId;
 
   return (
-    <div className="editorial-split mt-10 grid grid-cols-1 gap-10 lg:mt-12 lg:grid-cols-[minmax(0,1.62fr)_minmax(290px,0.88fr)] lg:gap-14">
+    <div className="editorial-split mt-10 grid grid-cols-1 gap-10 lg:mt-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,1fr)] lg:items-stretch lg:gap-12">
       {/* Left Column: Monumental Full-Width Typographic Ledger */}
       <div
         ref={ledgerRef}
@@ -281,10 +313,10 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
                 onFocus={() => setHoveredId(cat.id)}
                 onBlur={() => setHoveredId((prev) => (prev === cat.id ? null : prev))}
                 onClick={(e) => onToggleExpand(cat.id, e)}
-                className="editorial-row-trigger relative z-10 grid w-full grid-cols-[40px_minmax(0,1fr)_28px] items-center gap-x-3 py-6 text-left focus-visible:outline-none sm:grid-cols-[54px_minmax(0,1fr)_132px_28px] sm:gap-x-5 sm:py-7"
+                className="editorial-row-trigger relative z-10 grid w-full grid-cols-[44px_minmax(0,1fr)_30px] items-center gap-x-3 py-6 text-left focus-visible:outline-none sm:grid-cols-[58px_minmax(0,1fr)_184px_30px] sm:gap-x-5 sm:py-7"
               >
                 {/* Vertical Slot Index Numeral */}
-                <span className="editorial-num-slot font-mono-num text-[13px] font-semibold sm:text-sm">
+                <span className="editorial-num-slot font-mono-num text-[15px] font-semibold sm:text-[16px]">
                   <span className="editorial-num-track">
                     <span className="block">{cat.number}</span>
                     <span className="block text-[var(--ed-accent)]" aria-hidden="true">
@@ -298,20 +330,20 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
                   <span className="editorial-row-title font-display block">
                     {cat.title}
                   </span>
-                  <span className="font-mono-num mt-1 block text-[11.5px] text-[var(--ink-muted)] sm:hidden">
+                  <span className="font-mono-num mt-1 block text-[14px] text-[var(--ink-muted)] sm:hidden">
                     {cat.badge} · {totalSkills} skills
                   </span>
                 </span>
 
-                {/* Quiet Unboxed Right Metadata */}
-                <span className="font-mono-num hidden text-right text-[12px] font-medium text-[var(--ink-muted)] sm:block">
+                {/* Enlarged Crisp Unboxed Right Metadata */}
+                <span className="font-mono-num hidden text-right text-[15px] font-medium whitespace-nowrap text-[var(--ink-muted)] sm:block sm:text-[16px]">
                   {cat.badge} · {totalSkills}
                 </span>
 
                 {/* Whisper-Thin Rotating Hairline Plus Sign */}
                 <span
                   aria-hidden="true"
-                  className="editorial-plus-glyph ml-auto inline-flex h-7 w-7 items-center justify-center text-[22px] font-light leading-none"
+                  className="editorial-plus-glyph ml-auto inline-flex h-8 w-8 items-center justify-center text-[25px] font-light leading-none"
                 >
                   +
                 </span>
@@ -426,6 +458,7 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
         <RightPreviewColumn
           category={previewCategory}
           isOpenInLedger={expandedId === previewCategory.id}
+          anyExpanded={expandedId !== null}
           isInView={isInView}
           reducedMotion={reducedMotion}
           onOpenFromPreview={(id) => onToggleExpand(id)}

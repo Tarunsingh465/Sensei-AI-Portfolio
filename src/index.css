@@ -5782,7 +5782,7 @@ html.motion-on .shrine-chat-bubble-alt {
 
 /* Expressive Editorial Title with Calm Italic Serif Shift */
 .editorial-row-title {
-  font-size: clamp(1.42rem, 2.8vw, 2.45rem);
+  font-size: clamp(1.32rem, 2.05vw, 2.2rem);
   font-weight: 450;
   line-height: 1.12;
   letter-spacing: -0.022em;
@@ -5854,7 +5854,7 @@ html.motion-on .shrine-chat-bubble-alt {
 .editorial-preview-col {
   --ed-accent: var(--ed-accent-light);
   border-radius: 18px;
-  padding: 24px;
+  padding: 28px;
   background: rgba(255, 250, 254, 0.68);
   border: 1px solid var(--ed-hairline);
   backdrop-filter: blur(12px);

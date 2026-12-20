@@ -75,24 +75,41 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
 
   useEffect(() => {
     let active = true;
+    let pillRaf = 0;
     const syncPill = () => {
       if (!active) return;
       const btn = tabRefs.current[tierFilter];
       if (!btn) return;
-      setPillRect({
+      const next = {
         x: btn.offsetLeft,
         y: btn.offsetTop,
         w: btn.offsetWidth,
         h: btn.offsetHeight,
         ready: true,
+      };
+      setPillRect((prev) =>
+        prev.ready &&
+        prev.x === next.x &&
+        prev.y === next.y &&
+        prev.w === next.w &&
+        prev.h === next.h
+          ? prev
+          : next
+      );
+    };
+    const scheduleSync = () => {
+      if (pillRaf) return;
+      pillRaf = window.requestAnimationFrame(() => {
+        pillRaf = 0;
+        syncPill();
       });
     };
 
     syncPill();
-    window.addEventListener('resize', syncPill);
+    window.addEventListener('resize', scheduleSync);
     const ro =
       typeof ResizeObserver !== 'undefined' && dockRef.current
-        ? new ResizeObserver(syncPill)
+        ? new ResizeObserver(scheduleSync)
         : null;
     if (ro && dockRef.current) ro.observe(dockRef.current);
 
@@ -101,13 +118,14 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
         ? (document as Document & { fonts?: FontFaceSet }).fonts?.ready
         : undefined;
     if (fontsPromise) {
-      fontsPromise.then(syncPill).catch(() => {});
+      fontsPromise.then(scheduleSync).catch(() => {});
     }
 
     return () => {
       active = false;
+      if (pillRaf) window.cancelAnimationFrame(pillRaf);
       ro?.disconnect();
-      window.removeEventListener('resize', syncPill);
+      window.removeEventListener('resize', scheduleSync);
     };
   }, [tierFilter, tierCounts]);
 
@@ -195,7 +213,7 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
         </div>
 
         {/* Clean Unboxed Metadata Row Beneath the Aligned Heading & Tabs */}
-        <p className="mt-3 flex flex-wrap items-center gap-x-2.5 text-sm text-[var(--ink-muted)]">
+        <p className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15.5px] text-[var(--ink-muted)] sm:text-[16.5px]">
           <span className="font-mono-num font-semibold text-[var(--ink)]">
             {totalSkillsCount} skills
           </span>

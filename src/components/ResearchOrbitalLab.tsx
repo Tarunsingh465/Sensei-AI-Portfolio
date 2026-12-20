@@ -267,20 +267,32 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
     let width = 1280;
     let height = 700;
 
+    let resizeRaf = 0;
     const resizeCanvas = () => {
       const rect = stageEl.getBoundingClientRect();
       width = Math.max(480, Math.floor(rect.width));
       height = Math.max(540, Math.floor(rect.height));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
+      const nextW = Math.floor(width * dpr);
+      const nextH = Math.floor(height * dpr);
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const scheduleResize = () => {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        resizeCanvas();
+      });
     };
 
     resizeCanvas();
-    const obs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resizeCanvas) : null;
+    const obs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleResize) : null;
     obs?.observe(stageEl);
-    window.addEventListener('resize', resizeCanvas, { passive: true });
+    window.addEventListener('resize', scheduleResize, { passive: true });
 
     const drawHalfEllipse = (
       cx: number,
@@ -821,8 +833,9 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
 
     return () => {
       cancelAnimationFrame(rafId);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       obs?.disconnect();
-      window.removeEventListener('resize', resizeCanvas);
+      window.removeEventListener('resize', scheduleResize);
     };
   }, [interests]);
 

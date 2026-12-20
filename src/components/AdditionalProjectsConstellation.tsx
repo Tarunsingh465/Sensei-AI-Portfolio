@@ -450,24 +450,31 @@ export const AdditionalProjectsConstellation: React.FC<
       }
     }
 
+    let resizeRaf = 0;
     const resizeObs =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver((entries) => {
             const rect = entries[0]?.contentRect;
             if (!rect) return;
-            const prevW = stageW;
-            const prevH = stageH;
-            stageW = Math.max(rect.width, 480);
-            stageH = Math.max(rect.height, 400);
-            const scaleX = prevW > 0 ? stageW / prevW : 1;
-            const scaleY = prevH > 0 ? stageH / prevH : 1;
+            const nextW = Math.max(rect.width, 480);
+            const nextH = Math.max(rect.height, 400);
+            if (resizeRaf) cancelAnimationFrame(resizeRaf);
+            resizeRaf = requestAnimationFrame(() => {
+              resizeRaf = 0;
+              const prevW = stageW;
+              const prevH = stageH;
+              stageW = nextW;
+              stageH = nextH;
+              const scaleX = prevW > 0 ? stageW / prevW : 1;
+              const scaleY = prevH > 0 ? stageH / prevH : 1;
 
-            measurePodSizes();
-            for (const b of bodiesRef.current) {
-              b.x *= scaleX;
-              b.y *= scaleY;
-              clampPodToStage(b, stageW, stageH);
-            }
+              measurePodSizes();
+              for (const b of bodiesRef.current) {
+                b.x *= scaleX;
+                b.y *= scaleY;
+                clampPodToStage(b, stageW, stageH);
+              }
+            });
           })
         : null;
 
@@ -744,6 +751,7 @@ export const AdditionalProjectsConstellation: React.FC<
     return () => {
       kickLoopRef.current = null;
       if (rafId) cancelAnimationFrame(rafId);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       if (resizeObs) resizeObs.disconnect();
       classObs?.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityOrMotionChange);

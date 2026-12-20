@@ -231,8 +231,12 @@ export const SakuraFallCanvas: React.FC<{
       width = Math.max(1, Math.round(rect.width));
       height = Math.max(1, Math.round(rect.height));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      const nextW = Math.round(width * dpr);
+      const nextH = Math.round(height * dpr);
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const count = targetCount();
@@ -349,13 +353,21 @@ export const SakuraFallCanvas: React.FC<{
     };
 
     resize();
-    const ro = new ResizeObserver(() => resize());
-    ro.observe(canvas);
+    let resizeRaf = 0;
+    const ro = new ResizeObserver(() => {
+      if (resizeRaf) return;
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        resize();
+      });
+    });
+    ro.observe(canvas.parentElement ?? canvas);
     lastTime = performance.now();
     rafId = window.requestAnimationFrame(loop);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       ro.disconnect();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };

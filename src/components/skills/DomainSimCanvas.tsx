@@ -192,19 +192,29 @@ export const DomainSimCanvas: React.FC<DomainSimCanvasProps> = ({
     );
 
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
+      const target = canvas.parentElement ?? canvas;
+      const rect = target.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const nextW = Math.max(1, Math.floor(rect.width * dpr));
+      const nextH = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       return { w: rect.width, h: rect.height };
     };
 
     let { w, h } = resize();
+    let resizeRaf = 0;
     const ro = new ResizeObserver(() => {
-      ({ w, h } = resize());
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        ({ w, h } = resize());
+      });
     });
-    ro.observe(canvas);
+    ro.observe(canvas.parentElement ?? canvas);
 
     const drawGridBg = (alpha = 0.06) => {
       ctx.fillStyle = '#070512';
@@ -971,6 +981,7 @@ export const DomainSimCanvas: React.FC<DomainSimCanvasProps> = ({
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       ro.disconnect();
     };
   }, [domainId, paused, isInView, mlKernel, mlResetTick, simInteractTick, matrixPreset, lossPreset, spread, shift, burstMode]);
@@ -1019,7 +1030,13 @@ export const DomainSimCanvas: React.FC<DomainSimCanvasProps> = ({
   };
 
   return (
-    <div className={compact ? 'h-full w-full bg-[#070512]' : 'editorial-sim-shell'}>
+    <div
+      className={
+        compact
+          ? 'relative h-full w-full overflow-hidden bg-[#070512]'
+          : 'editorial-sim-shell'
+      }
+    >
       <canvas
         ref={canvasRef}
         onClick={compact ? undefined : handleCanvasClick}
@@ -1029,7 +1046,7 @@ export const DomainSimCanvas: React.FC<DomainSimCanvasProps> = ({
         }}
         className={
           compact
-            ? 'block h-full w-full pointer-events-none'
+            ? 'pointer-events-none absolute inset-0 block h-full w-full'
             : 'block h-[228px] w-full cursor-crosshair sm:h-[256px]'
         }
         aria-label={`Interactive simulation for ${DOMAIN_NEURAL_META[domainId]?.simTitle ?? 'skill domain'}`}
