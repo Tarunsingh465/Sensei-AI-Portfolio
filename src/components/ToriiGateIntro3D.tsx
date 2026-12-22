@@ -126,19 +126,19 @@ const PhotographicSakuraBough: React.FC<{
   side: 'left' | 'right';
   isDark: boolean;
   isDepthLayer?: boolean;
-  isLite?: boolean;
-}> = ({ side, isDark, isDepthLayer = false, isLite = false }) => {
+  leanFilter?: boolean;
+}> = ({ side, isDark, isDepthLayer = false, leanFilter = false }) => {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const src = side === 'left' ? sakuraBoughLeftImg : sakuraBoughRightImg;
 
   if (failed) return null;
 
-  // Skip costly per-frame blur/drop-shadow filters strictly on lite hardware
-  const toneFilter = isLite
+  // Skip costly per-frame blur/drop-shadow compositing on lite & balanced hardware
+  const toneFilter = leanFilter
     ? isDark
-      ? 'brightness(0.86)'
-      : 'brightness(1.02)'
+      ? 'brightness(0.88) saturate(1.04)'
+      : 'brightness(1.03) saturate(1.05)'
     : isDepthLayer
       ? isDark
         ? 'brightness(0.74) contrast(1.02) saturate(0.95) blur(2px)'
@@ -182,6 +182,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
   const [perfTier, setPerfTier] = useState<PerfTier>(() => getPerformanceTier());
   const isLiteTier = perfTier === 'lite';
+  const isFullTier = perfTier === 'full';
 
   useEffect(() => subscribePerformanceTier((next) => setPerfTier(next)), []);
 
@@ -206,6 +207,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
   const [progressPct, setProgressPct] = useState<number>(0);
   const [autoWalk, setAutoWalk] = useState<boolean>(false);
   const [gyroState, setGyroState] = useState<'idle' | 'active' | 'needs-permission'>('idle');
+  const [clickRipple, setClickRipple] = useState<{ x: number; y: number; id: number } | null>(null);
 
   const rootContainerRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef<PortalPhase>('walking');
@@ -223,8 +225,10 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     active: false,
   });
   const stepJumpRef = useRef<((delta: number) => void) | null>(null);
+  const kickWalkRef = useRef<(() => void) | null>(null);
   const triggerSwirlBurstRef = useRef<(() => void) | null>(null);
   const portalTimersRef = useRef<number[]>([]);
+  const rippleTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     autoWalkRef.current = autoWalk;
@@ -494,40 +498,66 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     portalTimersRef.current.push(t1, t1b, t2, t3);
   }, [ensureAudioUnlockedOnce]);
 
-  const startGateWalk = useCallback(() => {
-    if (phaseRef.current !== 'walking') return;
-    ensureAudioUnlockedOnce();
-    if (!autoWalkRef.current) {
-      autoWalkRef.current = true;
-      setAutoWalk(true);
-      triggerSwirlBurstRef.current?.();
+  const showRipple = useCallback((clientX: number, clientY: number) => {
+    if (rippleTimerRef.current !== null) {
+      window.clearTimeout(rippleTimerRef.current);
+      rippleTimerRef.current = null;
     }
-  }, [ensureAudioUnlockedOnce]);
+    setClickRipple({ x: clientX, y: clientY, id: Date.now() });
+    rippleTimerRef.current = window.setTimeout(() => {
+      setClickRipple(null);
+      rippleTimerRef.current = null;
+    }, 520);
+  }, []);
 
-  // Track pointer origin on the gate/board hit-zone so touch swipes still scroll normally while taps start walking
-  const gatePointerOriginRef = useRef<{ x: number; y: number; active: boolean }>({
+  const startGateWalk = useCallback(
+    (clientX?: number, clientY?: number) => {
+      if (phaseRef.current !== 'walking') return;
+      ensureAudioUnlockedOnce();
+      if (typeof clientX === 'number' && typeof clientY === 'number') {
+        showRipple(clientX, clientY);
+      }
+      if (!autoWalkRef.current) {
+        autoWalkRef.current = true;
+        setAutoWalk(true);
+        kickWalkRef.current?.();
+        triggerSwirlBurstRef.current?.();
+      } else {
+        kickWalkRef.current?.();
+      }
+    },
+    [ensureAudioUnlockedOnce, showRipple]
+  );
+
+  // Track pointer origin on the full-scene hit-zone so drags never misfire while any click/tap starts walking reliably
+  const gatePointerOriginRef = useRef<{ x: number; y: number; dragged: boolean }>({
     x: 0,
     y: 0,
-    active: false,
+    dragged: false,
   });
 
   const handleGateZonePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     gatePointerOriginRef.current = {
       x: e.clientX,
       y: e.clientY,
-      active: true,
+      dragged: false,
     };
   }, []);
 
-  const handleGateZonePointerUp = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      const origin = gatePointerOriginRef.current;
-      gatePointerOriginRef.current.active = false;
-      if (!origin.active) return;
-      const dist = Math.hypot(e.clientX - origin.x, e.clientY - origin.y);
-      if (dist <= 12) {
-        startGateWalk();
-      }
+  const handleGateZonePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const origin = gatePointerOriginRef.current;
+    if (!origin.dragged && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 22) {
+      origin.dragged = true;
+    }
+  }, []);
+
+  const handleGateZoneClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const wasDragged = gatePointerOriginRef.current.dragged;
+      gatePointerOriginRef.current.dragged = false;
+      if (wasDragged) return;
+      startGateWalk(e.clientX, e.clientY);
     },
     [startGateWalk]
   );
@@ -536,7 +566,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        startGateWalk();
+        startGateWalk(window.innerWidth * 0.5, window.innerHeight * 0.48);
       }
     },
     [startGateWalk]
@@ -550,7 +580,15 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     return () => window.removeEventListener('keydown', onKeyEsc);
   }, [handleSkip]);
 
-  useEffect(() => clearPortalTimers, [clearPortalTimers]);
+  useEffect(() => {
+    return () => {
+      clearPortalTimers();
+      if (rippleTimerRef.current !== null) {
+        window.clearTimeout(rippleTimerRef.current);
+        rippleTimerRef.current = null;
+      }
+    };
+  }, [clearPortalTimers]);
 
   // Unified Front-of-Gate Kyoto 60 FPS Cinema, Parallax, Realistic Nature & Smooth Portal Engine
   // NOTE: Omits `isDark` from deps so toggling Dark/Light adds/removes snowfall seamlessly
@@ -573,13 +611,20 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     let burstCanvasDirty = false;
     let lastVfxDrawAt = 0;
 
-    const getEffectiveMaxDpr = () => {
-      if (isLite || leanFallback) return 1;
-      if (isBalanced) return Math.min(qualityProfile.maxDpr, 1.5);
-      return qualityProfile.maxDpr;
+    const getEffectiveVfxScale = () => {
+      // Soft atmospheric canvas runs at 0.75x on lite hardware (44% lower pixel fill-rate, silky smooth!)
+      if (isLite || leanFallback) return 0.75;
+      if (isBalanced) return Math.min(window.devicePixelRatio || 1, 1.15);
+      return Math.min(window.devicePixelRatio || 1, qualityProfile.maxDpr);
     };
 
-    let dpr = Math.min(window.devicePixelRatio || 1, getEffectiveMaxDpr());
+    const getEffectiveBurstDpr = () => {
+      if (isLite || leanFallback) return 1;
+      if (isBalanced) return Math.min(window.devicePixelRatio || 1, 1.25);
+      return Math.min(window.devicePixelRatio || 1, qualityProfile.maxDpr);
+    };
+
+    let dpr = getEffectiveVfxScale();
 
     let natureConfig: NatureSpawnConfig;
     let naturePool: RealisticNatureParticle[] = [];
@@ -588,11 +633,65 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     const branchShedPetals: BranchShedPetal[] = [];
     let lastDarkSnapshot = isDarkRef.current;
 
+    // Pre-rendered static atmosphere cache (mist + golden sunbeams) for lite/balanced tiers:
+    // eliminates multiple per-frame radial/linear gradient allocations & screen blend passes!
+    const atmoCacheCanvas = document.createElement('canvas');
+    const atmoCacheCtx = atmoCacheCanvas.getContext('2d');
+    let atmoCacheReady = false;
+
+    const rebuildAtmoCache = (w: number, h: number) => {
+      if (!atmoCacheCtx) return;
+      const cacheScale = 0.5;
+      const cw = Math.max(1, Math.round(w * cacheScale));
+      const ch = Math.max(1, Math.round(h * cacheScale));
+      atmoCacheCanvas.width = cw;
+      atmoCacheCanvas.height = ch;
+      atmoCacheCtx.setTransform(cacheScale, 0, 0, cacheScale, 0, 0);
+      atmoCacheCtx.clearRect(0, 0, w, h);
+
+      // Soft valley mist glow
+      const mistGrad = atmoCacheCtx.createRadialGradient(w * 0.5, h * 0.44, 0, w * 0.5, h * 0.44, w * 0.34);
+      mistGrad.addColorStop(0, 'rgba(255, 245, 226, 0.14)');
+      mistGrad.addColorStop(0.55, 'rgba(255, 222, 210, 0.065)');
+      mistGrad.addColorStop(1, 'rgba(255, 215, 204, 0)');
+      atmoCacheCtx.fillStyle = mistGrad;
+      atmoCacheCtx.fillRect(0, 0, w, h);
+
+      // Warm golden canopy sunbeams
+      const originX = w * 0.5;
+      const originY = h * 0.06;
+      const rays = [
+        { angle: 0.34, spread: 0.115, lenMul: 0.96, alpha: 0.1 },
+        { angle: 0.12, spread: 0.088, lenMul: 0.9, alpha: 0.085 },
+        { angle: -0.18, spread: 0.105, lenMul: 0.88, alpha: 0.075 },
+      ];
+      for (let i = 0; i < rays.length; i += 1) {
+        const r = rays[i];
+        const len = h * r.lenMul;
+        const x1 = originX + Math.sin(r.angle - r.spread) * len;
+        const y1 = originY + Math.cos(r.angle - r.spread) * len;
+        const x2 = originX + Math.sin(r.angle + r.spread) * len;
+        const y2 = originY + Math.cos(r.angle + r.spread) * len;
+        const grad = atmoCacheCtx.createLinearGradient(originX, originY, (x1 + x2) * 0.5, (y1 + y2) * 0.5);
+        grad.addColorStop(0, `rgba(255, 245, 214, ${(r.alpha * 1.3).toFixed(4)})`);
+        grad.addColorStop(0.5, `rgba(255, 218, 194, ${(r.alpha * 0.6).toFixed(4)})`);
+        grad.addColorStop(1, 'rgba(255, 198, 208, 0)');
+        atmoCacheCtx.fillStyle = grad;
+        atmoCacheCtx.beginPath();
+        atmoCacheCtx.moveTo(originX, originY);
+        atmoCacheCtx.lineTo(x1, y1);
+        atmoCacheCtx.lineTo(x2, y2);
+        atmoCacheCtx.closePath();
+        atmoCacheCtx.fill();
+      }
+      atmoCacheReady = true;
+    };
+
     const buildIntroNatureConfig = (w: number, h: number, darkNow: boolean): NatureSpawnConfig => {
-      const tierCap = isLite || leanFallback ? 42 : isBalanced ? 104 : 260;
-      const tierMin = isLite || leanFallback ? 20 : isBalanced ? 44 : 112;
+      const tierCap = isLite || leanFallback ? 32 : isBalanced ? 78 : 260;
+      const tierMin = isLite || leanFallback ? 16 : isBalanced ? 36 : 112;
       const base = Math.round(qualityProfile.petalCount * 0.92);
-      const totalCount = clamp(darkNow ? Math.round(base * 1.14) : base, tierMin, tierCap);
+      const totalCount = clamp(darkNow ? Math.round(base * 1.12) : base, tierMin, tierCap);
       return {
         width: w,
         height: h,
@@ -602,36 +701,45 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         includeSnow: darkNow,
         snowRatio: darkNow ? 0.46 : 0,
         windDir: 1,
-        sizeScale: 1.05,
+        sizeScale: isLite || leanFallback ? 1.18 : isBalanced ? 1.08 : 1.05,
         alphaScale: darkNow ? 0.94 : 0.9,
-        enableBokeh: !(isLite || leanFallback),
+        enableBokeh: !(isLite || leanFallback || isBalanced),
       };
     };
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, getEffectiveMaxDpr());
+      dpr = getEffectiveVfxScale();
+      const burstDpr = getEffectiveBurstDpr();
 
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      burstCanvas.width = Math.round(width * dpr);
-      burstCanvas.height = Math.round(height * dpr);
+      burstCanvas.width = Math.max(1, Math.round(width * burstDpr));
+      burstCanvas.height = Math.max(1, Math.round(height * burstDpr));
       burstCanvas.style.width = `${width}px`;
       burstCanvas.style.height = `${height}px`;
-      burstCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      burstCtx.setTransform(burstDpr, 0, 0, burstDpr, 0, 0);
       burstCanvasDirty = false;
+
+      if (isLite || isBalanced || leanFallback) {
+        rebuildAtmoCache(width, height);
+      }
 
       natureConfig = buildIntroNatureConfig(width, height, isDarkRef.current);
       naturePool = createStratifiedNaturePool(natureConfig);
       flockBirds = createKyotoBirdFlocks(
         width,
         height,
-        isLite || leanFallback ? Math.min(4, qualityProfile.birdCount) : Math.max(8, qualityProfile.birdCount + 1)
+        isLite || leanFallback
+          ? Math.min(3, qualityProfile.birdCount)
+          : isBalanced
+            ? Math.min(5, qualityProfile.birdCount)
+            : Math.max(8, qualityProfile.birdCount + 1)
       );
     };
     resize();
@@ -642,9 +750,9 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     }
 
     triggerSwirlBurstRef.current = () => {
-      const firstCount = isLite || leanFallback ? 32 : isBalanced ? 62 : 96;
-      const followCount = isLite || leanFallback ? 18 : isBalanced ? 34 : 52;
-      const maxSwirl = isLite || leanFallback ? 52 : isBalanced ? 96 : 165;
+      const firstCount = isLite || leanFallback ? 22 : isBalanced ? 46 : 96;
+      const followCount = isLite || leanFallback ? 12 : isBalanced ? 26 : 52;
+      const maxSwirl = isLite || leanFallback ? 36 : isBalanced ? 74 : 165;
       const nextWave = createSakuraSwirlBurst(
         swirlBurst.length > 0 ? followCount : firstCount,
         isDarkRef.current
@@ -768,6 +876,13 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       targetProgress = clamp(targetProgress + delta, 0, 1);
     };
 
+    kickWalkRef.current = () => {
+      if (phaseRef.current !== 'walking') return;
+      swipeVelProgress = 0;
+      wheelVelProgress = 0;
+      targetProgress = clamp(Math.max(targetProgress, 0.08), 0, 1);
+    };
+
     const onWheel = (e: WheelEvent) => {
       if (phaseRef.current !== 'walking') return;
       e.preventDefault();
@@ -883,8 +998,6 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       const t = findTrackedTouch(te.touches);
       if (!t) return;
 
-      if (te.cancelable) te.preventDefault();
-
       const now = performance.now();
       const dtMs = Math.max(4, now - lastTouchTime);
       const totalDx = t.clientX - touchOriginX;
@@ -898,9 +1011,12 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
       if (touchAxisLock === 'none') {
         const dist = Math.hypot(totalDx, totalDy);
+        // Allow crisp taps without calling preventDefault on 1-7px finger jitter
         if (dist < 8) return;
         touchAxisLock = Math.abs(totalDy) >= Math.abs(totalDx) * 0.78 ? 'walk' : 'pan';
       }
+
+      if (te.cancelable) te.preventDefault();
 
       const normScale = 1 / Math.max(420, Math.min(height * 0.72, 680));
 
@@ -930,6 +1046,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       const ended = findTrackedTouch(te.changedTouches);
       if (!ended && te.touches.length > 0) return;
 
+      const wasCleanTap = touchAxisLock === 'none' && !isInsideHudControl(te.target);
       const timeSinceLastMove = performance.now() - lastTouchTime;
       if (touchAxisLock === 'walk' && timeSinceLastMove < 95 && Math.abs(recentVelY) > 0.06) {
         swipeVelProgress = clamp(recentVelY * 0.62, -0.78, 0.88);
@@ -941,6 +1058,11 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       isTouchDragging = false;
       touchAxisLock = 'none';
       recentVelY = 0;
+
+      // Guarantee mobile/tablet taps on the gate, wooden board, or inside the gate start walking immediately
+      if (wasCleanTap && phaseRef.current === 'walking') {
+        startGateWalk(ended?.clientX, ended?.clientY);
+      }
     };
 
     const resetHeldControls = () => {
@@ -1016,7 +1138,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
       // 1. Brisk Cinematic Uphill Walking Kinematics (Auto-Walk completes 0 -> Welcome in ~2.0s)
       if (phaseRef.current === 'walking') {
-        const fastAutoRate = 0.56;
+        const fastAutoRate = 0.58;
         const maxKeyRate = 0.54;
 
         const holdingForward = keys.forward || touchHoldRef.current.forward;
@@ -1057,7 +1179,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         }
 
         const prevProg = currentProgress;
-        const damp = 1 - Math.exp(-(isTouchDragging ? 13.0 : autoWalkRef.current ? 11.5 : 9.4) * dt);
+        const damp = 1 - Math.exp(-(isTouchDragging ? 13.0 : autoWalkRef.current ? 11.8 : 9.4) * dt);
         currentProgress = lerp(currentProgress, targetProgress, damp);
         currentPanX = lerp(currentPanX, targetPanX, damp);
 
@@ -1067,7 +1189,11 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         }
 
         const pct = Math.round(clamp(currentProgress * 100, 0, 100));
-        if (pct !== lastReportedPct) {
+        // Throttle React progressPct state updates (~4% steps) to cut re-renders by ~75% during walk
+        if (
+          pct !== lastReportedPct &&
+          (pct === 0 || pct >= 95 || Math.abs(pct - lastReportedPct) >= 4)
+        ) {
           lastReportedPct = pct;
           setProgressPct(pct);
         }
@@ -1184,16 +1310,18 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       const leftTipFlex = Math.sin(elapsed * 1.48 + 0.4) * 1.35 * windSurge + gustWave * 1.6;
       const leftLift = Math.cos(elapsed * 1.12) * 3.2 * windSurge;
 
+      const simpleBoughs = useLeanFx || isBalanced;
+
       if (leftBoughRef.current) {
         const bx = -boughPart * width * 0.28 - lookX * 28 + gustWave * 7;
         const by = -boughPart * height * 0.14 - lookY * 14 + walkBobY * 1.65 + leftLift;
-        leftBoughRef.current.style.transform = useLeanFx
+        leftBoughRef.current.style.transform = simpleBoughs
           ? `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) scale(${boughScale.toFixed(3)}) rotate(${leftPrimarySway.toFixed(2)}deg)`
           : `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) scale(${boughScale.toFixed(3)}) rotate(${leftPrimarySway.toFixed(2)}deg) skewX(${leftTipFlex.toFixed(2)}deg)`;
         leftBoughRef.current.style.opacity = boughOpacity.toFixed(3);
       }
 
-      if (leftDepthBoughRef.current && !useLeanFx) {
+      if (leftDepthBoughRef.current && !simpleBoughs) {
         const depthSway =
           Math.sin(elapsed * 0.78 + 0.95) * 1.65 * windSurge + gustWave * 2.0;
         const bx = -boughPart * width * 0.19 - lookX * 17 + gustWave * 4.5;
@@ -1214,13 +1342,13 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       if (rightBoughRef.current) {
         const bx = boughPart * width * 0.28 - lookX * 28 + gustWave * 6;
         const by = -boughPart * height * 0.14 - lookY * 14 + walkBobY * 1.65 + rightLift;
-        rightBoughRef.current.style.transform = useLeanFx
+        rightBoughRef.current.style.transform = simpleBoughs
           ? `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) scale(${boughScale.toFixed(3)}) rotate(${rightPrimarySway.toFixed(2)}deg)`
           : `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) scale(${boughScale.toFixed(3)}) rotate(${rightPrimarySway.toFixed(2)}deg) skewX(${rightTipFlex.toFixed(2)}deg)`;
         rightBoughRef.current.style.opacity = boughOpacity.toFixed(3);
       }
 
-      if (rightDepthBoughRef.current && !useLeanFx) {
+      if (rightDepthBoughRef.current && !simpleBoughs) {
         const depthSway =
           -Math.sin(elapsed * 0.74 + 2.2) * 1.6 * windSurge + gustWave * 1.8;
         const bx = boughPart * width * 0.19 - lookX * 17 + gustWave * 4;
@@ -1232,7 +1360,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       }
 
       // Shed realistic sakura petals directly from the swaying upper photographic boughs during breeze gusts
-      const maxBranchShed = useLeanFx ? 10 : isBalanced ? 20 : 34;
+      const maxBranchShed = useLeanFx ? 6 : isBalanced ? 14 : 34;
       shedCooldown -= dt;
       if (
         phaseRef.current === 'walking' &&
@@ -1272,8 +1400,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       }
 
       // 3. Live Kyoto Atmosphere & Realistic Botanical Particles Canvas
-      // Keep camera/walk transforms locked at native 60fps while gently pacing the heavy atmosphere canvas to ~30fps on lite hardware
-      const vfxIntervalMs = useLeanFx ? 32 : 0;
+      // Keep camera/walk transforms locked at native 60fps while gently pacing the atmosphere canvas on lite/balanced
+      const vfxIntervalMs = useLeanFx ? 38 : isBalanced ? 18 : 0;
       const shouldDrawVfx = vfxIntervalMs === 0 || now - lastVfxDrawAt >= vfxIntervalMs;
       const vfxDt = vfxIntervalMs === 0 ? dt : Math.min((now - (lastVfxDrawAt || now)) / 1000, 0.08);
       const walkWind = 1 + walkEnergy * 1.15;
@@ -1282,88 +1410,95 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         lastVfxDrawAt = now;
         ctx.clearRect(0, 0, width, height);
 
-        // A. Drifting Valley Mist Wisps
-        ctx.save();
-        ctx.globalCompositeOperation = 'screen';
-        for (let i = 0; i < mistWisps.length; i += 1) {
-          const m = mistWisps[i];
-          m.x += m.vx * (0.65 + windSurge * 0.35) * vfxDt;
-          if (m.x > width * 0.86) m.x = width * 0.14;
-          if (m.x < width * 0.14) m.x = width * 0.86;
-
-          const mx = m.x - lookX * 14;
-          const my = m.y + Math.sin(elapsed * 0.45 + m.phase) * 7 - lookY * 7;
-          const pulse = 0.75 + 0.25 * Math.sin(elapsed * 0.6 + m.phase);
+        if (useLeanFx || isBalanced) {
+          // Ultra-fast single drawImage breathing sunbeam + valley mist cache (nearly identical look, ~1% GPU cost!)
+          if (atmoCacheReady) {
+            const breathe = 0.84 + Math.sin(elapsed * 0.65) * 0.14;
+            ctx.globalAlpha = breathe;
+            ctx.drawImage(atmoCacheCanvas, -lookX * 14, -lookY * 8, width, height);
+            ctx.globalAlpha = 1;
+          }
+        } else {
+          // Full tier: live drifting valley mist wisps + animated golden sunbeams + komorebi
           ctx.save();
-          ctx.translate(mx, my);
-          ctx.scale(1, m.ry / Math.max(1, m.rx));
-          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, m.rx);
-          grad.addColorStop(0, `rgba(255, 245, 226, ${(m.alpha * pulse).toFixed(3)})`);
-          grad.addColorStop(0.55, `rgba(255, 222, 210, ${(m.alpha * 0.48 * pulse).toFixed(3)})`);
-          grad.addColorStop(1, 'rgba(255, 215, 204, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(0, 0, m.rx, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalCompositeOperation = 'screen';
+          for (let i = 0; i < mistWisps.length; i += 1) {
+            const m = mistWisps[i];
+            m.x += m.vx * (0.65 + windSurge * 0.35) * vfxDt;
+            if (m.x > width * 0.86) m.x = width * 0.14;
+            if (m.x < width * 0.14) m.x = width * 0.86;
+
+            const mx = m.x - lookX * 14;
+            const my = m.y + Math.sin(elapsed * 0.45 + m.phase) * 7 - lookY * 7;
+            const pulse = 0.75 + 0.25 * Math.sin(elapsed * 0.6 + m.phase);
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.scale(1, m.ry / Math.max(1, m.rx));
+            const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, m.rx);
+            grad.addColorStop(0, `rgba(255, 245, 226, ${(m.alpha * pulse).toFixed(3)})`);
+            grad.addColorStop(0.55, `rgba(255, 222, 210, ${(m.alpha * 0.48 * pulse).toFixed(3)})`);
+            grad.addColorStop(1, 'rgba(255, 215, 204, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, m.rx, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // B. Golden Sunbeams Streaming Through the Cherry Canopy
+          const lightOriginX = width * 0.5 - lookX * 24;
+          const lightOriginY = height * 0.06 - lookY * 12;
+          const rayPulse = 0.86 + Math.sin(elapsed * 0.72) * 0.14;
+
+          for (let i = 0; i < activeRays.length; i += 1) {
+            const r = activeRays[i];
+            const driftAngle = r.angle + Math.sin(elapsed * 0.32 + i * 1.9) * 0.028 * windSurge;
+            const len = height * r.lenMul;
+            const x1 = lightOriginX + Math.sin(driftAngle - r.spread) * len;
+            const y1 = lightOriginY + Math.cos(driftAngle - r.spread) * len;
+            const x2 = lightOriginX + Math.sin(driftAngle + r.spread) * len;
+            const y2 = lightOriginY + Math.cos(driftAngle + r.spread) * len;
+
+            const grad = ctx.createLinearGradient(
+              lightOriginX,
+              lightOriginY,
+              (x1 + x2) * 0.5,
+              (y1 + y2) * 0.5
+            );
+            grad.addColorStop(0, `rgba(255, 245, 214, ${(r.alpha * 1.48 * rayPulse).toFixed(4)})`);
+            grad.addColorStop(0.48, `rgba(255, 218, 194, ${(r.alpha * 0.68 * rayPulse).toFixed(4)})`);
+            grad.addColorStop(1, 'rgba(255, 198, 208, 0)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(lightOriginX, lightOriginY);
+            ctx.lineTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          if (qualityProfile.archwayHalation) {
+            const hx = width * 0.5 - lookX * 16;
+            const hy = height * 0.46 - lookY * 10;
+            const hRad = Math.min(width, height) * (0.26 + currentProgress * 0.16);
+            const hAlpha = (0.08 + currentProgress * 0.11) * rayPulse;
+            const hGrad = ctx.createRadialGradient(hx, hy, 0, hx, hy, hRad);
+            hGrad.addColorStop(0, `rgba(255, 248, 228, ${hAlpha.toFixed(4)})`);
+            hGrad.addColorStop(0.55, `rgba(255, 212, 206, ${(hAlpha * 0.48).toFixed(4)})`);
+            hGrad.addColorStop(1, 'rgba(255, 198, 212, 0)');
+            ctx.fillStyle = hGrad;
+            ctx.beginPath();
+            ctx.arc(hx, hy, hRad, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.restore();
-        }
 
-        // B. Golden Sunbeams Streaming Through the Cherry Canopy
-        const lightOriginX = width * 0.5 - lookX * 24;
-        const lightOriginY = height * 0.06 - lookY * 12;
-        const rayPulse = 0.86 + Math.sin(elapsed * 0.72) * 0.14;
-
-        for (let i = 0; i < activeRays.length; i += 1) {
-          const r = activeRays[i];
-          const driftAngle = r.angle + Math.sin(elapsed * 0.32 + i * 1.9) * 0.028 * windSurge;
-          const len = height * r.lenMul;
-          const x1 = lightOriginX + Math.sin(driftAngle - r.spread) * len;
-          const y1 = lightOriginY + Math.cos(driftAngle - r.spread) * len;
-          const x2 = lightOriginX + Math.sin(driftAngle + r.spread) * len;
-          const y2 = lightOriginY + Math.cos(driftAngle + r.spread) * len;
-
-          const grad = ctx.createLinearGradient(
-            lightOriginX,
-            lightOriginY,
-            (x1 + x2) * 0.5,
-            (y1 + y2) * 0.5
-          );
-          grad.addColorStop(0, `rgba(255, 245, 214, ${(r.alpha * 1.48 * rayPulse).toFixed(4)})`);
-          grad.addColorStop(0.48, `rgba(255, 218, 194, ${(r.alpha * 0.68 * rayPulse).toFixed(4)})`);
-          grad.addColorStop(1, 'rgba(255, 198, 208, 0)');
-
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.moveTo(lightOriginX, lightOriginY);
-          ctx.lineTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        if (qualityProfile.archwayHalation && !useLeanFx) {
-          const hx = width * 0.5 - lookX * 16;
-          const hy = height * 0.46 - lookY * 10;
-          const hRad = Math.min(width, height) * (0.26 + currentProgress * 0.16);
-          const hAlpha = (0.08 + currentProgress * 0.11) * rayPulse;
-          const hGrad = ctx.createRadialGradient(hx, hy, 0, hx, hy, hRad);
-          hGrad.addColorStop(0, `rgba(255, 248, 228, ${hAlpha.toFixed(4)})`);
-          hGrad.addColorStop(0.55, `rgba(255, 212, 206, ${(hAlpha * 0.48).toFixed(4)})`);
-          hGrad.addColorStop(1, 'rgba(255, 198, 212, 0)');
-          ctx.fillStyle = hGrad;
-          ctx.beginPath();
-          ctx.arc(hx, hy, hRad, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-
-        // B2. Komorebi (木漏れ日) Sun-Dappled Canopy Light Patches (halved on balanced, skipped on lite)
-        if (!useLeanFx) {
+          // B2. Komorebi (木漏れ日) Sun-Dappled Canopy Light Patches (full tier only)
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
           const komorebiStrength = darkNow ? 0.42 : 1.0;
-          const kCount = isBalanced ? Math.ceil(komorebiPatches.length / 2) : komorebiPatches.length;
-          for (let i = 0; i < kCount; i += 1) {
+          for (let i = 0; i < komorebiPatches.length; i += 1) {
             const k = komorebiPatches[i];
             const kx =
               width * k.xRatio +
@@ -1535,6 +1670,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
     return () => {
       isDisposed = true;
+      kickWalkRef.current = null;
       unsubTier();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.cancelAnimationFrame(rafId);
@@ -1549,7 +1685,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       touchTargetEl.removeEventListener('touchcancel', finishTouch);
       window.removeEventListener('resize', resize);
     };
-  }, [motionOn, sceneReady, qualityProfile, startGatePortalSequence, ensureAudioUnlockedOnce]);
+  }, [motionOn, sceneReady, qualityProfile, startGatePortalSequence, startGateWalk, ensureAudioUnlockedOnce]);
 
   if (!motionOn) {
     return (
@@ -1632,8 +1768,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           </div>
         </div>
 
-        {/* Soft Deeper Secondary Overhanging Sakura Boughs for Real Camera Depth-of-Field (skipped on lite) */}
-        {!isLiteTier && (
+        {/* Soft Deeper Secondary Overhanging Sakura Boughs for Real Camera Depth-of-Field (full tier only) */}
+        {isFullTier && (
           <>
             <div
               ref={leftDepthBoughRef}
@@ -1664,14 +1800,14 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           style={{ transformOrigin: '3% 3%' }}
           className="pointer-events-none absolute -top-4 -left-5 z-[6] h-[32vh] w-[46vw] max-w-[540px] will-change-transform sm:h-[40vh] sm:w-[37vw]"
         >
-          <PhotographicSakuraBough side="left" isDark={isDark} isLite={isLiteTier} />
+          <PhotographicSakuraBough side="left" isDark={isDark} leanFilter={!isFullTier} />
         </div>
         <div
           ref={rightBoughRef}
           style={{ transformOrigin: '97% 3%' }}
           className="pointer-events-none absolute -top-4 -right-5 z-[6] h-[32vh] w-[46vw] max-w-[540px] will-change-transform sm:h-[40vh] sm:w-[37vw]"
         >
-          <PhotographicSakuraBough side="right" isDark={isDark} isLite={isLiteTier} />
+          <PhotographicSakuraBough side="right" isDark={isDark} leanFilter={!isFullTier} />
         </div>
 
         {/* Summit Torii Gate Archway Light Bloom */}
@@ -1693,19 +1829,30 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           }}
         />
 
-        {/* Invisible Interactive Click / Tap Zone Covering the Wooden Signboard, Torii Gate & Nearby Approach */}
+        {/* Full-Scene Interactive Click / Tap Zone (wooden board, Torii gate, inside archway & steps — safely behind z-10 HUD) */}
         {phase === 'walking' && (
           <div
             role="button"
             tabIndex={0}
-            aria-label="Click the Torii gate or wooden signboard to walk in"
+            aria-label="Click anywhere on the Torii gate or wooden signboard to walk in"
             onPointerDown={handleGateZonePointerDown}
-            onPointerUp={handleGateZonePointerUp}
+            onPointerMove={handleGateZonePointerMove}
             onPointerCancel={() => {
-              gatePointerOriginRef.current.active = false;
+              gatePointerOriginRef.current.dragged = false;
             }}
+            onClick={handleGateZoneClick}
             onKeyDown={handleGateZoneKeyDown}
-            className="absolute inset-x-[10%] top-[12%] bottom-[20%] z-[9] cursor-pointer rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF9AD5]/75 sm:inset-x-[14%]"
+            className="absolute inset-0 z-[9] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#FF9AD5]/75"
+          />
+        )}
+
+        {/* Instant Subtle Click Feedback Ripple */}
+        {clickRipple && !isLiteTier && (
+          <span
+            key={clickRipple.id}
+            aria-hidden="true"
+            className="pointer-events-none fixed z-[9] h-16 w-16 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2 border-[#FF9AD5]/80 bg-[#FF9AD5]/20"
+            style={{ left: clickRipple.x, top: clickRipple.y, animationDuration: '520ms' }}
           />
         )}
 

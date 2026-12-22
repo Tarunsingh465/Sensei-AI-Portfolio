@@ -53,17 +53,36 @@ function detectInitialTier(): PerfTier {
     connection?: { saveData?: boolean; effectiveType?: string };
   };
 
-  if (nav.connection?.saveData) return 'lite';
+  const effType = nav.connection?.effectiveType;
+  if (nav.connection?.saveData || effType === 'slow-2g' || effType === '2g') {
+    return 'lite';
+  }
 
-  const cores = nav.hardwareConcurrency || 8;
-  const memGb = typeof nav.deviceMemory === 'number' ? nav.deviceMemory : 8;
+  const hasCores = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0;
+  const cores = hasCores ? nav.hardwareConcurrency! : 6;
+  const hasMem = typeof nav.deviceMemory === 'number' && nav.deviceMemory > 0;
+  const memGb = hasMem ? nav.deviceMemory! : 6;
   const softGpu = isSoftwareGpu();
+
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const vw = window.innerWidth || 1280;
+  const vh = window.innerHeight || 720;
+  const isCoarseMobile =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches &&
+    vw < 900;
 
   if (softGpu || cores <= 2 || memGb <= 2) {
     return 'lite';
   }
 
-  if (cores <= 4 || memGb <= 4) {
+  if (
+    effType === '3g' ||
+    cores <= 4 ||
+    memGb <= 4 ||
+    (isCoarseMobile && (!hasMem || dpr >= 2.5) && cores <= 6) ||
+    (!hasMem && cores <= 4 && vw * vh > 900_000)
+  ) {
     return 'balanced';
   }
 
@@ -108,7 +127,7 @@ export function getAdaptiveDpr(maxFull = 2): number {
   const dpr = Math.max(1, window.devicePixelRatio || 1);
   const tier = getPerformanceTier();
   if (tier === 'lite') return 1;
-  if (tier === 'balanced') return Math.min(dpr, Math.min(maxFull, 1.5));
+  if (tier === 'balanced') return Math.min(dpr, Math.min(maxFull, 1.25));
   return Math.min(dpr, maxFull);
 }
 
@@ -117,26 +136,26 @@ export function getAdaptiveDpr(maxFull = 2): number {
  */
 export function getParticleScale(): number {
   const tier = getPerformanceTier();
-  if (tier === 'lite') return 0.36;
-  if (tier === 'balanced') return 0.68;
+  if (tier === 'lite') return 0.34;
+  if (tier === 'balanced') return 0.62;
   return 1;
 }
 
 /**
  * Minimum frame gap (ms) for decorative ambient loops.
- * Returns 0 on full systems (native 60/120Hz), ~30fps on lite hardware.
+ * Returns 0 on full systems (native 60/120Hz), ~50fps on balanced, ~26fps on lite hardware.
  */
 export function getAmbientFrameIntervalMs(): number {
   const tier = getPerformanceTier();
-  if (tier === 'lite') return 33;
-  if (tier === 'balanced') return 0;
+  if (tier === 'lite') return 38;
+  if (tier === 'balanced') return 20;
   return 0;
 }
 
 /**
- * Initializes hardware tier detection immediately and runs a quiet one-shot FPS watchdog
+ * Initializes hardware tier detection immediately and runs a quiet adaptive FPS watchdog
  * while the tab is visible. High-end systems stay untouched on 'full'; genuinely struggling
- * devices smoothly step down one tier without any flickering.
+ * devices smoothly step down tiers early (even mid-intro) without flickering.
  */
 export function initPerformanceTier(): () => void {
   const tier = getPerformanceTier();
@@ -160,7 +179,7 @@ export function initPerformanceTier(): () => void {
     }
   };
 
-  // Start probing slightly after mount so initial paint/hydration never skews FPS readings
+  // Start probing quickly so lagging devices step down smoothly right during the intro animation
   const delayTimer = window.setTimeout(() => {
     if (cancelled || document.hidden) {
       stop();
@@ -177,14 +196,25 @@ export function initPerformanceTier(): () => void {
       frameCount += 1;
       const elapsed = now - lastCheck;
 
-      if (elapsed >= 1200) {
+      if (elapsed >= 800) {
         const fps = (frameCount * 1000) / Math.max(elapsed, 1);
         frameCount = 0;
         lastCheck = now;
 
         const cur = getPerformanceTier();
-        const threshold = cur === 'full' ? 27 : 22;
-        if (fps < threshold) {
+        const threshold = cur === 'full' ? 38 : 28;
+        const severeThreshold = cur === 'full' ? 24 : 18;
+
+        if (fps < severeThreshold) {
+          badWindows = 0;
+          if (cur === 'full') {
+            applyTier('balanced');
+          } else if (cur === 'balanced') {
+            applyTier('lite');
+            stop();
+            return;
+          }
+        } else if (fps < threshold) {
           badWindows += 1;
           if (badWindows >= 2) {
             badWindows = 0;
@@ -200,8 +230,8 @@ export function initPerformanceTier(): () => void {
           badWindows = 0;
         }
 
-        // Finish probing cleanly after ~7 seconds of healthy frames
-        if (now - startTime >= 7200) {
+        // Finish probing cleanly after ~16 seconds so scroll throttling is also caught
+        if (now - startTime >= 16000) {
           stop();
           return;
         }
@@ -211,7 +241,7 @@ export function initPerformanceTier(): () => void {
     };
 
     rafId = window.requestAnimationFrame(sample);
-  }, 1800);
+  }, 600);
 
   return () => {
     window.clearTimeout(delayTimer);

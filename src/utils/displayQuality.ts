@@ -59,13 +59,13 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
     return {
       tier: 'mobile-1080p',
       maxDpr: 1,
-      petalCount: isCompactMobile ? 34 : 46,
-      minPetalCount: 22,
+      petalCount: isCompactMobile ? 26 : 36,
+      minPetalCount: 16,
       rayCount: 2,
-      birdCount: 4,
-      dustCount: 12,
+      birdCount: 3,
+      dustCount: 8,
       mistLayers: 1,
-      canopyShimmerStrength: 0.04,
+      canopyShimmerStrength: 0.035,
       archwayHalation: false,
       grainAlpha: 0,
     };
@@ -75,15 +75,15 @@ export function resolveDisplayQualityProfile(): DisplayQualityProfile {
   if (perfTier === 'balanced') {
     return {
       tier: isCompactMobile ? 'mobile-1080p' : 'desktop-2k',
-      maxDpr: Math.min(dpr, 1.5),
-      petalCount: isCompactMobile ? 68 : 108,
-      minPetalCount: 48,
+      maxDpr: Math.min(dpr, 1.25),
+      petalCount: isCompactMobile ? 52 : 82,
+      minPetalCount: 36,
       rayCount: 3,
-      birdCount: 6,
-      dustCount: 22,
+      birdCount: 5,
+      dustCount: 14,
       mistLayers: 2,
-      canopyShimmerStrength: 0.06,
-      archwayHalation: true,
+      canopyShimmerStrength: 0.055,
+      archwayHalation: false,
       grainAlpha: 0,
     };
   }

@@ -6219,9 +6219,16 @@ html.motion-on .exp-chamfer-stage[data-expanded='true'] .exp-chamfer-inner::afte
    ========================================================================== */
 html[data-perf-tier='balanced'] .editorial-preview-col,
 html[data-perf-tier='balanced'] .additional-filter-dock,
-html[data-perf-tier='balanced'] .filter-tab-bar {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+html[data-perf-tier='balanced'] .filter-tab-bar,
+html[data-perf-tier='balanced'] .pearl-story-card,
+html[data-perf-tier='balanced'] .timeline-landmark-plaque,
+html[data-perf-tier='balanced'] .research-manuscript-spotlight,
+html[data-perf-tier='balanced'] .research-filter-dock,
+html[data-perf-tier='balanced'] .footer-bento-card,
+html[data-perf-tier='balanced'] .jp-envelope-closed,
+html[data-perf-tier='balanced'] header {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 html[data-perf-tier='lite'] .editorial-preview-col,
@@ -6229,25 +6236,42 @@ html[data-perf-tier='lite'] .additional-filter-dock,
 html[data-perf-tier='lite'] .filter-tab-bar,
 html[data-perf-tier='lite'] .pearl-story-card,
 html[data-perf-tier='lite'] .timeline-landmark-plaque,
-html[data-perf-tier='lite'] .research-manuscript-spotlight {
+html[data-perf-tier='lite'] .research-manuscript-spotlight,
+html[data-perf-tier='lite'] .research-filter-dock,
+html[data-perf-tier='lite'] .footer-bento-card,
+html[data-perf-tier='lite'] .jp-envelope-closed,
+html[data-perf-tier='lite'] header,
+html[data-perf-tier='lite'] .backdrop-blur-md,
+html[data-perf-tier='lite'] .backdrop-blur-sm,
+html[data-perf-tier='lite'] .backdrop-blur-lg {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 html[data-perf-tier='lite'] .editorial-preview-col {
-  background: rgba(255, 250, 254, 0.94);
+  background: rgba(255, 250, 254, 0.96);
 }
 
 html.dark[data-perf-tier='lite'] .editorial-preview-col {
-  background: rgba(16, 18, 42, 0.94);
+  background: rgba(16, 18, 42, 0.96);
 }
 
-html[data-perf-tier='lite'] .additional-filter-dock {
-  background: rgba(255, 255, 255, 0.94);
+html[data-perf-tier='lite'] .additional-filter-dock,
+html[data-perf-tier='lite'] .research-filter-dock {
+  background: rgba(255, 255, 255, 0.96);
 }
 
-html.dark[data-perf-tier='lite'] .additional-filter-dock {
-  background: rgba(15, 22, 44, 0.95);
+html.dark[data-perf-tier='lite'] .additional-filter-dock,
+html.dark[data-perf-tier='lite'] .research-filter-dock {
+  background: rgba(15, 22, 44, 0.96);
+}
+
+html[data-perf-tier='lite'] header {
+  background-color: rgba(255, 250, 253, 0.95) !important;
+}
+
+html.dark[data-perf-tier='lite'] header {
+  background-color: rgba(11, 16, 32, 0.95) !important;
 }
 
 /* Keep chamfered & glowing designs gorgeous on low-end GPUs without multipass filter overhead */
@@ -6263,7 +6287,9 @@ html[data-perf-tier='lite'] .exp-chamfer-inner::after,
 html[data-perf-tier='lite'] .pearl-story-card::after,
 html[data-perf-tier='lite'] .timeline-landmark-plaque::after,
 html[data-perf-tier='lite'] .exp-zigzag-pulse,
-html[data-perf-tier='lite'] .torii-laser-pulse {
+html[data-perf-tier='lite'] .torii-laser-pulse,
+html[data-perf-tier='lite'] .btn-shimmer-sweep::before,
+html[data-perf-tier='lite'] .btn-shimmer-sweep::after {
   animation: none !important;
   opacity: 0 !important;
 }
@@ -6286,8 +6312,8 @@ html[data-perf-tier='lite'] .washi-letter-card[data-lit='true'] {
 
 /* Front Torii Gate intro HUD: keep crystal-clear dark glass feel without heavy blur cost on low-end GPUs */
 html[data-perf-tier='balanced'] [data-torii-intro='true'] .backdrop-blur-md {
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
 }
 
 html[data-perf-tier='lite'] [data-torii-intro='true'] .backdrop-blur-md {

@@ -3,8 +3,27 @@ import {
   getAdaptiveDpr,
   getAmbientFrameIntervalMs,
   getParticleScale,
+  getPerformanceTier,
   subscribePerformanceTier,
 } from '../utils/performanceTier';
+
+let sharedSnowHaloCanvas: HTMLCanvasElement | null = null;
+function getSharedSnowHaloCanvas(): HTMLCanvasElement | null {
+  if (sharedSnowHaloCanvas) return sharedSnowHaloCanvas;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 24;
+  c.height = 24;
+  const gCtx = c.getContext('2d');
+  if (!gCtx) return null;
+  const grad = gCtx.createRadialGradient(12, 12, 0, 12, 12, 11);
+  grad.addColorStop(0, 'rgba(220, 238, 255, 0.42)');
+  grad.addColorStop(1, 'rgba(220, 238, 255, 0)');
+  gCtx.fillStyle = grad;
+  gCtx.fillRect(0, 0, 24, 24);
+  sharedSnowHaloCanvas = c;
+  return c;
+}
 
 type ParticleKind =
   | 'petal'
@@ -255,29 +274,21 @@ export const SakuraFallCanvas: React.FC<{
       }
     };
 
+    const snowHaloSprite = getSharedSnowHaloCanvas();
+    let activeTier = getPerformanceTier();
+
     const drawParticle = (p: PixelSakuraParticle, now: number) => {
       const px = Math.round(p.x + Math.sin(now * 0.002 + p.swayPhase) * p.swayAmp);
       const py = Math.round(p.y);
       const s = p.scale;
 
-      ctx.save();
-
       if (p.kind === 'snow-crystal') {
         const twinkle =
           0.66 + 0.34 * Math.sin(now * 0.0028 * p.twinkleSpeed + p.twinklePhase);
-        const haloR = s * 2.2;
-        const grad = ctx.createRadialGradient(
-          px + s * 0.5,
-          py + s * 0.5,
-          0,
-          px + s * 0.5,
-          py + s * 0.5,
-          haloR
-        );
-        grad.addColorStop(0, `rgba(220, 238, 255, ${(0.34 * twinkle).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(220, 238, 255, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(px - s * 2, py - s * 2, s * 5, s * 5);
+        if (activeTier !== 'lite' && snowHaloSprite) {
+          ctx.globalAlpha = twinkle * 0.8;
+          ctx.drawImage(snowHaloSprite, px - s * 2, py - s * 2, s * 5, s * 5);
+        }
 
         ctx.globalAlpha = p.alpha * twinkle;
         ctx.fillStyle = p.color;
@@ -334,8 +345,6 @@ export const SakuraFallCanvas: React.FC<{
           Math.max(2, Math.round(s * 0.45))
         );
       }
-
-      ctx.restore();
     };
 
     let inView = true;
@@ -387,6 +396,7 @@ export const SakuraFallCanvas: React.FC<{
         }
         drawParticle(particles[i], now);
       }
+      ctx.globalAlpha = 1;
 
       if (shouldRun()) {
         rafId = window.requestAnimationFrame(loop);
@@ -423,7 +433,8 @@ export const SakuraFallCanvas: React.FC<{
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    const unsubTier = subscribePerformanceTier(() => {
+    const unsubTier = subscribePerformanceTier((nextTier) => {
+      activeTier = nextTier;
       resize();
     });
 

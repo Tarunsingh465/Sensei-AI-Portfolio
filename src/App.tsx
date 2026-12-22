@@ -458,7 +458,7 @@ export const App: React.FC = () => {
 
       {/* Pixel Spark Cursor + Neuron Waves + Evenly Spread Pixel Sakura & Snow on Main Site */}
       <PixelOverlays
-        motionOn={fxOn}
+        motionOn={fxOn && !(showIntro && !introRevealing)}
         sakuraMode={(showIntro && !introRevealing) || selectedResearch ? 'off' : sakuraMode}
         isDark={isDark}
       />

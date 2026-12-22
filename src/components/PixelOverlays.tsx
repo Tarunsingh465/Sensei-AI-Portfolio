@@ -3,6 +3,7 @@ import {
   getAdaptiveDpr,
   getAmbientFrameIntervalMs,
   getParticleScale,
+  getPerformanceTier,
   subscribePerformanceTier,
 } from '../utils/performanceTier';
 import { TOKENS } from '../data/glyphs';
@@ -109,33 +110,42 @@ function drawSteppedPixelLine(
   }
 }
 
+let cachedOverlaySnowHalo: HTMLCanvasElement | null = null;
+function getOverlaySnowHalo(): HTMLCanvasElement | null {
+  if (cachedOverlaySnowHalo) return cachedOverlaySnowHalo;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 24;
+  c.height = 24;
+  const gCtx = c.getContext('2d');
+  if (!gCtx) return null;
+  const grad = gCtx.createRadialGradient(12, 12, 0, 12, 12, 11);
+  grad.addColorStop(0, 'rgba(220, 238, 255, 0.38)');
+  grad.addColorStop(1, 'rgba(220, 238, 255, 0)');
+  gCtx.fillStyle = grad;
+  gCtx.fillRect(0, 0, 24, 24);
+  cachedOverlaySnowHalo = c;
+  return c;
+}
+
 function drawPixelSakuraSprite(
   ctx: CanvasRenderingContext2D,
   p: GlobalPixelSakura,
-  now: number
+  now: number,
+  haloSprite: HTMLCanvasElement | null,
+  skipHalo: boolean
 ) {
   const px = Math.round(p.x + Math.sin(now * 0.0018 + p.swayPhase) * p.swayAmp);
   const py = Math.round(p.y);
   const s = p.scale;
 
-  ctx.save();
-
   if (p.kind === 'snow-crystal') {
     const twinkle =
       0.66 + 0.34 * Math.sin(now * 0.0028 * p.twinkleSpeed + p.twinklePhase);
-    const haloR = s * 2.1;
-    const grad = ctx.createRadialGradient(
-      px + s * 0.5,
-      py + s * 0.5,
-      0,
-      px + s * 0.5,
-      py + s * 0.5,
-      haloR
-    );
-    grad.addColorStop(0, `rgba(220, 238, 255, ${(0.3 * twinkle).toFixed(3)})`);
-    grad.addColorStop(1, 'rgba(220, 238, 255, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(px - s * 2, py - s * 2, s * 5, s * 5);
+    if (!skipHalo && haloSprite) {
+      ctx.globalAlpha = twinkle * 0.78;
+      ctx.drawImage(haloSprite, px - s * 2, py - s * 2, s * 5, s * 5);
+    }
 
     ctx.globalAlpha = p.alpha * twinkle;
     ctx.fillStyle = p.color;
@@ -195,8 +205,6 @@ function drawPixelSakuraSprite(
       Math.max(2, Math.round(s * 0.45))
     );
   }
-
-  ctx.restore();
 }
 
 export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
@@ -210,6 +218,9 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
   const [cursorVisible, setCursorVisible] = useState(false);
   const [cursorHovering, setCursorHovering] = useState(false);
   const [cursorPressed, setCursorPressed] = useState(false);
+  const [perfTier, setPerfTier] = useState(() => getPerformanceTier());
+
+  useEffect(() => subscribePerformanceTier((next) => setPerfTier(next)), []);
 
   // Sync custom box-free cursor active class cleanly for fine pointers only
   useEffect(() => {
@@ -265,6 +276,46 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
     let hoveringState = false;
     let visibleState = false;
     let lastFrameTime = performance.now();
+    let activeTier = getPerformanceTier();
+    const snowHaloSprite = getOverlaySnowHalo();
+
+    // Cached NASA space-band clipping rects (eliminates per-frame querySelectorAll + getBoundingClientRect!)
+    let cachedSpaceBandEls: HTMLElement[] = [];
+    let cachedVisibleBands: Array<{ left: number; top: number; width: number; height: number }> = [];
+    let bandQueryTimestamp = 0;
+    let bandRectRaf = 0;
+
+    const refreshSpaceBandElements = () => {
+      cachedSpaceBandEls = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-nasa-space-band="true"]')
+      );
+      bandQueryTimestamp = performance.now();
+    };
+
+    const refreshSpaceBandRects = () => {
+      const h = window.innerHeight;
+      if (cachedSpaceBandEls.length === 0 || performance.now() - bandQueryTimestamp > 1600) {
+        refreshSpaceBandElements();
+      }
+      const next: Array<{ left: number; top: number; width: number; height: number }> = [];
+      for (let b = 0; b < cachedSpaceBandEls.length; b++) {
+        const el = cachedSpaceBandEls[b];
+        if (!el.isConnected) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < h) {
+          next.push({ left: r.left, top: r.top, width: r.width, height: r.height });
+        }
+      }
+      cachedVisibleBands = next;
+    };
+
+    const scheduleSpaceBandRectRefresh = () => {
+      if (bandRectRaf) return;
+      bandRectRaf = window.requestAnimationFrame(() => {
+        bandRectRaf = 0;
+        refreshSpaceBandRects();
+      });
+    };
 
     const createStratifiedPixelPetal = (
       stratum: number,
@@ -363,7 +414,13 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
 
       const isPage = detail.variant === 'page';
       const isPortrait = detail.variant === 'portrait';
-      const spacing = isPage ? 92 : isPortrait ? 100 : 116;
+      const spacingBase = isPage ? 92 : isPortrait ? 100 : 116;
+      const spacing =
+        activeTier === 'lite'
+          ? Math.round(spacingBase * 1.65)
+          : activeTier === 'balanced'
+            ? Math.round(spacingBase * 1.25)
+            : spacingBase;
       const cols = Math.ceil(w / spacing) + 1;
       const rows = Math.ceil(h / spacing) + 1;
 
@@ -446,30 +503,23 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       ctx.clearRect(0, 0, w, h);
 
       // 1. Evenly Spread All-Pages Falling Pixel Sakura Petals, Flowers, Leaves & Snow
-      // Hide pixel petals strictly inside the NASA solar-system band so deep space stays crystal clear
+      // Hide pixel petals strictly inside the NASA solar-system band using cached scroll rects
       const total = petals.length;
       if (total > 0) {
-        const spaceBandEls = document.querySelectorAll('[data-nasa-space-band="true"]');
-        const visibleBands: DOMRect[] = [];
-        for (let b = 0; b < spaceBandEls.length; b++) {
-          const r = (spaceBandEls[b] as HTMLElement).getBoundingClientRect();
-          if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < h) {
-            visibleBands.push(r);
-          }
-        }
-        const hasVisibleBand = visibleBands.length > 0;
+        const hasVisibleBand = cachedVisibleBands.length > 0;
 
         if (hasVisibleBand) {
           ctx.save();
           ctx.beginPath();
           ctx.rect(0, 0, w, h);
-          for (let b = 0; b < visibleBands.length; b++) {
-            const br = visibleBands[b];
+          for (let b = 0; b < cachedVisibleBands.length; b++) {
+            const br = cachedVisibleBands[b];
             ctx.rect(br.left, br.top, br.width, br.height);
           }
           ctx.clip('evenodd');
         }
 
+        const skipHalo = activeTier === 'lite';
         for (let i = 0; i < total; i++) {
           const p = petals[i];
           p.x += p.vx * dt;
@@ -481,8 +531,9 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
           if (p.y > h + 24) {
             petals[i] = createStratifiedPixelPetal(p.stratum, total, w, h, false);
           }
-          drawPixelSakuraSprite(ctx, petals[i], now);
+          drawPixelSakuraSprite(ctx, petals[i], now, snowHaloSprite, skipHalo);
         }
+        ctx.globalAlpha = 1;
 
         if (hasVisibleBand) {
           ctx.restore();
@@ -628,7 +679,8 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
           color: TRAIL_COLORS[colorIdx % TRAIL_COLORS.length],
         });
         colorIdx += 1;
-        if (cells.length > 14) cells.shift();
+        const maxTrailCells = activeTier === 'lite' ? 6 : activeTier === 'balanced' ? 10 : 14;
+        if (cells.length > maxTrailCells) cells.shift();
         if (!rafId) {
           lastFrameTime = performance.now();
           rafId = window.requestAnimationFrame(tick);
@@ -662,16 +714,27 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
     const handleResize = () => {
       size();
       initAllPagesPetals();
+      if (sakuraMode === 'all-pages') {
+        refreshSpaceBandElements();
+        refreshSpaceBandRects();
+      }
     };
 
     size();
     initAllPagesPetals();
+    if (sakuraMode === 'all-pages') {
+      refreshSpaceBandElements();
+      refreshSpaceBandRects();
+    }
     if (petals.length > 0) {
       lastFrameTime = performance.now();
       rafId = window.requestAnimationFrame(tick);
     }
 
     window.addEventListener('resize', handleResize, { passive: true });
+    if (sakuraMode === 'all-pages') {
+      window.addEventListener('scroll', scheduleSpaceBandRectRefresh, { passive: true });
+    }
     if (isFine) {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       window.addEventListener('pointerdown', onPointerDown, { passive: true });
@@ -691,7 +754,8 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
       }
     };
 
-    const unsubTier = subscribePerformanceTier(() => {
+    const unsubTier = subscribePerformanceTier((nextTier) => {
+      activeTier = nextTier;
       size();
       initAllPagesPetals();
     });
@@ -701,7 +765,11 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (bandRectRaf) window.cancelAnimationFrame(bandRectRaf);
       window.removeEventListener('resize', handleResize);
+      if (sakuraMode === 'all-pages') {
+        window.removeEventListener('scroll', scheduleSpaceBandRectRefresh);
+      }
       if (isFine) {
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerdown', onPointerDown);
@@ -757,7 +825,11 @@ export const PixelOverlays: React.FC<PixelOverlaysProps> = ({
               height="24"
               viewBox="0 0 12 12"
               shapeRendering="crispEdges"
-              className="block drop-shadow-[1px_1px_0_rgba(255,154,213,0.9)]"
+              className={
+                perfTier === 'full'
+                  ? 'block drop-shadow-[1px_1px_0_rgba(255,154,213,0.9)]'
+                  : 'block'
+              }
             >
               <rect x="1" y="1" width="1" height="9" fill="#0A0A0A" />
               <rect x="2" y="2" width="1" height="1" fill="#0A0A0A" />
