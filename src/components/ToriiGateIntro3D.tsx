@@ -429,7 +429,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
       touchHoldRef.current.backward = false;
       buttonDidHoldRef.current = false;
       if (commitTap && !wasHolding) {
-        stepJumpRef.current?.(dir === 'forward' ? 0.09 : -0.09);
+        stepJumpRef.current?.(dir === 'forward' ? 0.22 : -0.18);
       }
     },
     []
@@ -450,10 +450,10 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
   /**
    * Seamless zero-cut gate passage with a crisp 2.0-second Welcome Broadcast hold:
-   * 1. 0ms–380ms    : Continuous archway bloom + opening sakura swirl burst
-   * 2. 380ms–2380ms : Full 2.0s Welcome Broadcast with tightened line reveals,
-   *                   expanding Kintsugi divider, and mid-hold swirl burst at 1280ms
-   * 3. 2380ms–3360ms: Fires onRevealPortfolio() to start the Hero's staggered rise underneath
+   * 1. 0ms–220ms    : Fast archway bloom + opening sakura swirl burst
+   * 2. 220ms–2220ms : Full 2.0s Welcome Broadcast with tightened line reveals,
+   *                   expanding Kintsugi divider, and mid-hold swirl burst at 1120ms
+   * 3. 2220ms–3200ms: Fires onRevealPortfolio() to start the Hero's staggered rise underneath
    *                   while the luminous Welcome Broadcast dissolves smoothly over 960ms
    */
   const startGatePortalSequence = useCallback(() => {
@@ -467,32 +467,80 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
     playEnvelopeOpen(loadSavedSoundLevel());
     triggerSwirlBurstRef.current?.();
 
-    // Enter full Welcome Broadcast
+    // Enter full Welcome Broadcast briskly so total walk -> welcome completes right at ~2s
     const t1 = window.setTimeout(() => {
       phaseRef.current = 'welcome';
       setPhase('welcome');
       triggerSwirlBurstRef.current?.();
-    }, 380);
+    }, 220);
 
     // Gentle sakura swirl wave midway through the 2-second showcase
     const t1b = window.setTimeout(() => {
       triggerSwirlBurstRef.current?.();
-    }, 1280);
+    }, 1120);
 
-    // Hold full Welcome Broadcast for exactly 2.0 seconds (380ms -> 2380ms) before starting smooth crossfade
+    // Hold full Welcome Broadcast for exactly 2.0 seconds (220ms -> 2220ms) before starting smooth crossfade
     const t2 = window.setTimeout(() => {
       phaseRef.current = 'fadeout';
       setPhase('fadeout');
       onRevealRef.current?.();
-    }, 2380);
+    }, 2220);
 
     // Unmount cleanly only after the 960ms crossfade has fully settled to opacity 0
     const t3 = window.setTimeout(() => {
       onCompleteRef.current();
-    }, 3360);
+    }, 3200);
 
     portalTimersRef.current.push(t1, t1b, t2, t3);
   }, [ensureAudioUnlockedOnce]);
+
+  const startGateWalk = useCallback(() => {
+    if (phaseRef.current !== 'walking') return;
+    ensureAudioUnlockedOnce();
+    if (!autoWalkRef.current) {
+      autoWalkRef.current = true;
+      setAutoWalk(true);
+      triggerSwirlBurstRef.current?.();
+    }
+  }, [ensureAudioUnlockedOnce]);
+
+  // Track pointer origin on the gate/board hit-zone so touch swipes still scroll normally while taps start walking
+  const gatePointerOriginRef = useRef<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  });
+
+  const handleGateZonePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    gatePointerOriginRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      active: true,
+    };
+  }, []);
+
+  const handleGateZonePointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const origin = gatePointerOriginRef.current;
+      gatePointerOriginRef.current.active = false;
+      if (!origin.active) return;
+      const dist = Math.hypot(e.clientX - origin.x, e.clientY - origin.y);
+      if (dist <= 12) {
+        startGateWalk();
+      }
+    },
+    [startGateWalk]
+  );
+
+  const handleGateZoneKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        startGateWalk();
+      }
+    },
+    [startGateWalk]
+  );
 
   useEffect(() => {
     const onKeyEsc = (e: KeyboardEvent) => {
@@ -728,14 +776,14 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
       const normalizedDelta =
         e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 420 : e.deltaY;
-      const impulse = clamp(normalizedDelta, -180, 180) * 0.00072;
+      const impulse = clamp(normalizedDelta, -180, 180) * 0.00145;
 
       if (impulse < -0.004 && autoWalkRef.current) {
         setAutoWalk(false);
       }
 
-      targetProgress = clamp(targetProgress + impulse * 0.58, 0, 1);
-      wheelVelProgress = clamp(wheelVelProgress + impulse * 2.15, -0.52, 0.62);
+      targetProgress = clamp(targetProgress + impulse * 0.65, 0, 1);
+      wheelVelProgress = clamp(wheelVelProgress + impulse * 2.35, -0.78, 0.95);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -966,16 +1014,16 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
         }
       }
 
-      // 1. Silky Real-World Uphill Walking Kinematics Directly Toward the Wooden-Board Torii Gate
+      // 1. Brisk Cinematic Uphill Walking Kinematics (Auto-Walk completes 0 -> Welcome in ~2.0s)
       if (phaseRef.current === 'walking') {
-        const gentleAutoRate = 0.086;
-        const maxKeyRate = 0.24;
+        const fastAutoRate = 0.56;
+        const maxKeyRate = 0.54;
 
         const holdingForward = keys.forward || touchHoldRef.current.forward;
         const holdingBackward = keys.backward || touchHoldRef.current.backward;
 
         const desiredKeyVel = holdingForward ? maxKeyRate : holdingBackward ? -maxKeyRate : 0;
-        keyForwardVel = lerp(keyForwardVel, desiredKeyVel, 1 - Math.exp(-9.5 * dt));
+        keyForwardVel = lerp(keyForwardVel, desiredKeyVel, 1 - Math.exp(-12.5 * dt));
 
         if (Math.abs(keyForwardVel) > 0.001) {
           targetProgress = clamp(targetProgress + keyForwardVel * dt, 0, 1);
@@ -983,39 +1031,39 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
 
         if (Math.abs(wheelVelProgress) > 0.001) {
           targetProgress = clamp(targetProgress + wheelVelProgress * dt, 0, 1);
-          wheelVelProgress *= Math.exp(-5.4 * dt);
+          wheelVelProgress *= Math.exp(-5.0 * dt);
           if (targetProgress <= 0 || targetProgress >= 1) wheelVelProgress = 0;
         }
 
         if (!isTouchDragging && Math.abs(swipeVelProgress) > 0.002) {
           targetProgress = clamp(targetProgress + swipeVelProgress * dt, 0, 1);
-          swipeVelProgress *= Math.exp(-4.2 * dt);
+          swipeVelProgress *= Math.exp(-3.8 * dt);
           if (targetProgress <= 0 || targetProgress >= 1) swipeVelProgress = 0;
         }
 
         if (autoWalkRef.current && !holdingBackward) {
-          targetProgress = clamp(targetProgress + gentleAutoRate * dt, 0, 1);
+          targetProgress = clamp(targetProgress + fastAutoRate * dt, 0, 1);
         }
 
         if (keys.left) {
-          targetPanX = clamp(targetPanX + 92 * dt, -48, 48);
+          targetPanX = clamp(targetPanX + 104 * dt, -48, 48);
         }
         if (keys.right) {
-          targetPanX = clamp(targetPanX - 92 * dt, -48, 48);
+          targetPanX = clamp(targetPanX - 104 * dt, -48, 48);
         }
 
         if (!isTouchDragging && !keys.left && !keys.right && Math.abs(targetPanX) > 0.1) {
-          targetPanX = lerp(targetPanX, 0, 1 - Math.exp(-1.4 * dt));
+          targetPanX = lerp(targetPanX, 0, 1 - Math.exp(-2.2 * dt));
         }
 
         const prevProg = currentProgress;
-        const damp = 1 - Math.exp(-(isTouchDragging ? 11.5 : 7.2) * dt);
+        const damp = 1 - Math.exp(-(isTouchDragging ? 13.0 : autoWalkRef.current ? 11.5 : 9.4) * dt);
         currentProgress = lerp(currentProgress, targetProgress, damp);
         currentPanX = lerp(currentPanX, targetPanX, damp);
 
         const speed = Math.abs(currentProgress - prevProg) / Math.max(dt, 0.001);
         if (speed > 0.003) {
-          walkBobPhase += dt * Math.min(8.6, 3.9 + speed * 19);
+          walkBobPhase += dt * Math.min(13.5, 4.4 + speed * 18);
         }
 
         const pct = Math.round(clamp(currentProgress * 100, 0, 100));
@@ -1028,10 +1076,10 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           startGatePortalSequence();
         }
       } else {
-        // Continuous uninterrupted glide right through the vermilion Torii pillars
-        const portalDamp = 1 - Math.exp(-3.1 * dt);
+        // Brisk uninterrupted glide right through the vermilion Torii pillars into the Welcome Broadcast
+        const portalDamp = 1 - Math.exp(-5.4 * dt);
         currentProgress = lerp(currentProgress, 1.0, portalDamp);
-        portalZoomBoost = lerp(portalZoomBoost, 0.95, 1 - Math.exp(-2.4 * dt));
+        portalZoomBoost = lerp(portalZoomBoost, 1.02, 1 - Math.exp(-4.4 * dt));
         currentPanX = lerp(currentPanX, 0, portalDamp);
       }
 
@@ -1645,6 +1693,22 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
           }}
         />
 
+        {/* Invisible Interactive Click / Tap Zone Covering the Wooden Signboard, Torii Gate & Nearby Approach */}
+        {phase === 'walking' && (
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label="Click the Torii gate or wooden signboard to walk in"
+            onPointerDown={handleGateZonePointerDown}
+            onPointerUp={handleGateZonePointerUp}
+            onPointerCancel={() => {
+              gatePointerOriginRef.current.active = false;
+            }}
+            onKeyDown={handleGateZoneKeyDown}
+            className="absolute inset-x-[10%] top-[12%] bottom-[20%] z-[9] cursor-pointer rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF9AD5]/75 sm:inset-x-[14%]"
+          />
+        )}
+
         {/* Top Bar with Kyoto Title, Continuous Ambient Sound Control & Skip */}
         <div
           className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:gap-3 sm:px-8 sm:py-5 transition-opacity duration-500 ${
@@ -1707,7 +1771,8 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                 <span className="h-1.5 w-1 animate-bounce rounded-full bg-[#FF9AD5]" />
               </span>
               <span className="hidden md:inline">
-                Scroll or use <span className="text-[#FF9AD5]">↑ ↓ Arrow Keys</span> to walk through the gate{' '}
+                Click the gate or signboard, scroll, or press{' '}
+                <span className="text-[#FF9AD5]">↑ ↓ Arrow Keys</span> to walk in{' '}
                 <span className="font-medium text-[#f5dce4]/85">· Space for Auto-Walk</span>
               </span>
 
@@ -1718,7 +1783,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
                 ↑
               </span>
               <span className="inline md:hidden">
-                Swipe up to walk in{' '}
+                Tap the gate or swipe up to walk in{' '}
                 <span className="font-medium text-[#f5dce4]/85">· or tap Walk In</span>
               </span>
             </div>
@@ -1828,7 +1893,7 @@ export const ToriiGateIntro3D: React.FC<ToriiGateIntro3DProps> = ({
             <div className="mt-2.5 flex items-center gap-2.5 sm:gap-3">
               <span className="truncate text-[11px] font-medium tracking-wide text-[#f6dce8]/92">
                 {progressPct < 3 && !autoWalk
-                  ? 'Ready in Front of the Gate · Scroll, ↑↓ Keys, or Walk In'
+                  ? 'Click the Gate or Board · Scroll, ↑↓ Keys, or Walk In'
                   : progressPct < 74
                     ? "Tarun's Portfolio · タルンのポートフォリオ"
                     : 'Entering Torii Gate'}
