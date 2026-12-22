@@ -83,8 +83,8 @@
   --font-sans: "Switzer", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --header-h: 58px;
-  --sec-pad: 44px;
+  --header-h: 54px;
+  --sec-pad: 40px;
 }
 
 @media (min-width: 768px) {
@@ -327,7 +327,7 @@ footer {
   .t-h2 {
     font-family: var(--font-display);
     font-optical-sizing: auto;
-    font-size: clamp(1.78rem, 1.38rem + 1.35vw, 2.58rem);
+    font-size: clamp(1.52rem, 1.24rem + 1.25vw, 2.58rem);
     font-weight: 600;
     line-height: 1.14;
     letter-spacing: -0.024em;
@@ -337,7 +337,7 @@ footer {
   .t-h1 {
     font-family: var(--font-display);
     font-optical-sizing: auto;
-    font-size: clamp(2.35rem, 1.65rem + 2.4vw, 3.65rem);
+    font-size: clamp(1.92rem, 1.38rem + 2.3vw, 3.65rem);
     font-weight: 600;
     line-height: 1.07;
     letter-spacing: -0.028em;
@@ -6556,3 +6556,247 @@ html.fx-off .rv-stage [data-rv] {
   }
 }
 
+/* ==========================================================================
+   DEEP MOBILE, FOLDABLE & TABLET (PORTRAIT + LANDSCAPE) ENHANCEMENTS
+   - Adaptive smooth mode keeps sakura & gentle motion crisp on phones
+   - Zero horizontal overflow without breaking sticky positioning
+   - Minimum 16px touch input font-size prevents iOS Safari auto-zoom
+   - Momentum horizontal snap carousels & crisp bottom sheets
+   ========================================================================== */
+
+html {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+a,
+[role='tab'],
+[role='button'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-snap-carousel {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: visible;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.mobile-snap-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-snap-slide {
+  scroll-snap-align: center;
+  scroll-snap-stop: normal;
+  flex-shrink: 0;
+}
+
+/* Prevent iOS Safari automatic viewport zoom on input focus */
+@media (max-width: 767px) {
+  input[type='text'],
+  input[type='email'],
+  input[type='search'],
+  input[type='url'],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  /* Keep horizontal filter docks on one smooth scrollable rail on phones */
+  .additional-filter-dock {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 0.32rem;
+    gap: 0.25rem;
+  }
+
+  .additional-filter-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  .additional-filter-dock .additional-filter-btn {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding-inline: 0.85rem;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  /* Tighten letter card margins so corner blossoms never clip at 320px */
+  .washi-letter-card {
+    overflow: hidden;
+  }
+  .washi-sakura-orbit.-top-3\.5.-left-3\.5 {
+    top: 4px;
+    left: 4px;
+  }
+  .washi-sakura-orbit.-top-3.-right-3 {
+    top: 4px;
+    right: 4px;
+  }
+  .washi-sakura-orbit.-bottom-3.-left-3 {
+    bottom: 4px;
+    left: 4px;
+  }
+  .washi-sakura-orbit.-right-3\.5.-bottom-3\.5 {
+    right: 4px;
+    bottom: 4px;
+  }
+
+  /* Crisp full-bleed bottom-sheet Spotlight Modal on smartphones */
+  .spotlight-modal-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .spotlight-modal-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 88dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    border-bottom: 0 !important;
+    padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)) !important;
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* Adaptive Smooth Mobile GPU Posture: preserve sakura & crisp frosted contrast without heavy stacked blurs */
+@media (max-width: 767px) and (hover: none) {
+  .additional-filter-dock,
+  .research-filter-dock,
+  .research-manuscript-spotlight,
+  .pearl-story-card,
+  .footer-bento-card,
+  .jp-envelope-closed,
+  .timeline-landmark-plaque {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+}
+
+/* Hide bottom quick-bar on short landscape smartphones so content owns the screen */
+@media (max-height: 480px) and (max-width: 1023px) {
+  .mobile-bottom-bar,
+  .mobile-bottom-spacer {
+    display: none !important;
+  }
+
+  .mobile-bottom-bar-offset {
+    bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Compact landscape tablet tuning for the interactive 8-orbit solar system */
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: landscape) {
+  .research-orbital-stage {
+    height: min(78dvh, 560px);
+    min-height: 400px;
+  }
+}
+
+/* Full-screen crisp Sensei-AI Mobile Sheet (portrait & narrow phones) */
+.sensei-mobile-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  max-width: 100vw;
+  border-radius: 0 !important;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  background: #14110f;
+  overscroll-behavior: contain;
+  animation: senseiSheetSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes senseiSheetSlideUp {
+  from {
+    opacity: 0.6;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sensei-mobile-sheet {
+    animation: none !important;
+  }
+}
+
+/* Safe-area padding helper for mobile slide drawers */
+.mobile-nav-drawer-safe {
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  overscroll-behavior-y: contain;
+}
+
+/* Subtle horizontal fade indicator for scrollable mobile filter rails */
+.filter-rail-fade {
+  position: relative;
+}
+
+@media (max-width: 639px) {
+  .filter-rail-fade::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 0;
+    bottom: 2px;
+    width: 28px;
+    pointer-events: none;
+    border-radius: 0 16px 16px 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85));
+    z-index: 2;
+  }
+
+  .dark .filter-rail-fade::after {
+    background: linear-gradient(90deg, transparent, rgba(15, 22, 44, 0.9));
+  }
+}
+
+/* Mobile-safe footer & SVG scaling */
+@media (max-width: 374px) {
+  .research-filter-tab {
+    font-size: 12px !important;
+    padding-inline: 0.5rem !important;
+  }
+
+  .connect-topic-chip {
+    font-size: 12.5px !important;
+    padding-inline: 0.75rem !important;
+  }
+}

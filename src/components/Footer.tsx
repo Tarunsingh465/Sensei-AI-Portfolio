@@ -114,7 +114,7 @@ export const Footer: React.FC<FooterProps> = ({
                 triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
                 onOpenRecruiterBrief();
               }}
-              className="btn-pink btn-sm"
+              className="btn-pink btn-sm min-h-[44px] sm:min-h-[38px]"
             >
               About Sensei
             </button>
@@ -124,14 +124,14 @@ export const Footer: React.FC<FooterProps> = ({
                 triggerNeuronWaveFromEvent(e, 'widget', '#FF9AD5');
                 onOpenBot();
               }}
-              className="inline-flex min-h-[38px] items-center justify-center rounded-xl border-2 border-[#FF9AD5] bg-[#140D17] px-4 py-2 text-sm font-bold text-[#FF9AD5] transition-colors hover:bg-[#FF9AD5] hover:text-[#0A0A0A]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-[#FF9AD5] bg-[#140D17] px-4 py-2 text-sm font-bold text-[#FF9AD5] transition-colors hover:bg-[#FF9AD5] hover:text-[#0A0A0A] sm:min-h-[38px]"
             >
               Chat with {meta.botProjectName}
             </button>
             <button
               type="button"
               onClick={onReplayIntro}
-              className="btn-gold-glow shape-petal min-h-[38px] px-4 py-2 text-sm"
+              className="btn-gold-glow shape-petal min-h-[44px] px-4 py-2 text-sm sm:min-h-[38px]"
             >
               Replay Torii Gate
             </button>
@@ -271,7 +271,7 @@ export const Footer: React.FC<FooterProps> = ({
                   type="button"
                   aria-pressed={sakuraMode === opt.id}
                   onClick={() => onChangeSakuraMode(opt.id)}
-                  className={`cursor-pointer rounded-lg border-2 px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                  className={`min-h-[40px] cursor-pointer rounded-lg border-2 px-3 py-2 text-xs font-bold whitespace-nowrap transition-colors sm:min-h-0 sm:py-1.5 ${
                     sakuraMode === opt.id
                       ? 'border-[#FF9AD5] bg-[#FF9AD5] text-[#0B1020]'
                       : 'border-[#64506D] bg-[#0A0A0A] text-[#F2E9F5] hover:border-[#FF9AD5] hover:text-white dark:border-[#3A5085] dark:bg-[#0B1020]'
@@ -307,7 +307,7 @@ export const Footer: React.FC<FooterProps> = ({
       <FooterShrineScene />
       <div
         aria-hidden="true"
-        className="h-[calc(58px+env(safe-area-inset-bottom,0px))] w-full bg-[#1F172B] dark:bg-[#131F3D] lg:hidden"
+        className="mobile-bottom-spacer h-[calc(54px+env(safe-area-inset-bottom,0px))] w-full bg-[#1F172B] dark:bg-[#131F3D] lg:hidden"
       />
     </footer>
   );

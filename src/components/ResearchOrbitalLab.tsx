@@ -99,10 +99,10 @@ function computeAllOrbits(
 ): { orbits: OrbitGeometry[]; minRx: number; maxRx: number; minRy: number; maxRy: number } {
   const halfW = stageW * 0.5;
   const halfH = stageH * 0.5;
-  const maxRx = Math.max(340, Math.min(halfW - 78, 790));
-  const maxRy = Math.max(220, Math.min(halfH - 72, 352));
-  const minRx = Math.max(sunR * 2.55, maxRx * 0.2);
-  const minRy = Math.max(sunR + 58, maxRy * 0.23);
+  const maxRx = Math.max(248, Math.min(halfW - 68, 790));
+  const maxRy = Math.max(158, Math.min(halfH - 64, 352));
+  const minRx = Math.max(sunR * 2.2, maxRx * 0.2);
+  const minRy = Math.max(sunR + 42, maxRy * 0.23);
 
   const orbits = interests.map((topic, idx) => {
     const meta = CELESTIAL_META[topic.id] ?? FALLBACK_CELESTIAL_META;
@@ -272,7 +272,7 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
     const resizeCanvas = () => {
       const rect = stageEl.getBoundingClientRect();
       width = Math.max(480, Math.floor(rect.width));
-      height = Math.max(540, Math.floor(rect.height));
+      height = Math.max(380, Math.floor(rect.height));
       const dpr = getAdaptiveDpr(2);
       const nextW = Math.floor(width * dpr);
       const nextH = Math.floor(height * dpr);
@@ -910,7 +910,7 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
       <div
         ref={stageRef}
         data-nasa-space-band="true"
-        className="research-orbital-stage hidden md:block"
+        className="research-orbital-stage hidden md:landscape:block lg:block"
         style={
           {
             '--orbit-accent': hoveredId ? hoveredMeta.waveHex : '#F5C76B',
@@ -991,11 +991,11 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
       </div>
 
       {/* =================================================================
-          MOBILE FULL-WIDTH DEEP-OBSIDIAN PLANET STRIP (< md screens)
+          MOBILE & PORTRAIT-TABLET DEEP-OBSIDIAN PLANET STRIP / GRID
          ================================================================= */}
       <div
         data-nasa-space-band="true"
-        className="research-mobile-sky relative w-full overflow-hidden border-y border-[#F5C76B]/28 px-4 py-5 md:hidden"
+        className="research-mobile-sky relative w-full overflow-hidden border-y border-[#F5C76B]/28 px-4 py-5 md:landscape:hidden lg:hidden"
       >
         <DeepSpaceBackdrop tintHex="#F5C76B" dense={false} animated={!isPaused} />
         <div className="relative z-10 flex items-center justify-between gap-2 pb-3">
@@ -1007,7 +1007,7 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
           </span>
         </div>
 
-        <div className="relative z-10 flex gap-3 overflow-x-auto pb-1">
+        <div className="mobile-snap-carousel relative z-10 -mx-1 gap-3 px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 md:grid-cols-4">
           {filteredInterests.map((topic) => {
             const meta = CELESTIAL_META[topic.id] ?? FALLBACK_CELESTIAL_META;
             return (
@@ -1015,7 +1015,7 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
                 key={topic.id}
                 type="button"
                 onClick={(e) => handleOpenTopic(topic, e)}
-                className="research-mobile-planet-card shrink-0"
+                className="research-mobile-planet-card mobile-snap-slide min-h-[126px] w-[132px] sm:w-auto"
                 style={{ '--node-accent': meta.waveHex } as React.CSSProperties}
               >
                 <div className="flex h-16 w-16 items-center justify-center">
@@ -1027,7 +1027,7 @@ export const ResearchOrbitalLab: React.FC<ResearchOrbitalLabProps> = ({
                 >
                   {topic.number}
                 </span>
-                <span className="max-w-[118px] truncate text-[12.5px] font-semibold text-[#F5F2EB]">
+                <span className="max-w-[118px] truncate text-[12.5px] font-semibold text-[#F5F2EB] sm:max-w-full">
                   {meta.shortLabel}
                 </span>
               </button>

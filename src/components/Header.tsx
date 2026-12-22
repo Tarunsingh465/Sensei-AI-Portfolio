@@ -250,7 +250,7 @@ const InteractiveToriiBrand: React.FC<{
       >
         {/* English Fraunces Editorial Signature Layer */}
         <span
-          className={`col-start-1 row-start-1 font-brand bg-clip-text text-[18px] font-semibold tracking-[-0.02em] text-transparent transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:text-[22px] ${
+          className={`col-start-1 row-start-1 font-brand bg-clip-text text-[16.5px] font-semibold tracking-[-0.02em] text-transparent transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] min-[380px]:text-[18px] sm:text-[22px] ${
             isDark
               ? 'bg-gradient-to-r from-[#FFF8FC] via-[#FFE2F2] to-[#FBD38D] drop-shadow-[0_0_10px_rgba(255,154,213,0.22)]'
               : 'bg-gradient-to-r from-[#0A0A0A] via-[#3A1632] to-[#9E217E]'
@@ -348,8 +348,11 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="fixed top-0 right-0 left-0 z-50 flex h-[var(--header-h)] items-center border-b border-[var(--line)] bg-[var(--header-bg)] backdrop-blur-md">
-        <div className="studio-wrap flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
+      <header
+        className="fixed top-0 right-0 left-0 z-50 flex h-[calc(var(--header-h)+env(safe-area-inset-top,0px))] items-center border-b border-[var(--line)] bg-[var(--header-bg)] backdrop-blur-md"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      >
+        <div className="studio-wrap flex items-center justify-between gap-1.5 sm:gap-4 lg:gap-6">
           {/* Zone 1: Minimal Glowing Torii Mark + Magnetic Hover + Bilingual English/Japanese Flip */}
           <InteractiveToriiBrand
             displayName={displayName}
@@ -412,14 +415,16 @@ export const Header: React.FC<HeaderProps> = ({
               </kbd>
             </button>
 
-            <AmbientMusicControl variant="popover" />
+            <div className="hidden min-[380px]:block">
+              <AmbientMusicControl variant="popover" />
+            </div>
 
             <button
               type="button"
               onClick={handleThemeClick}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="btn-gold-glow shape-petal min-h-[40px] min-w-[40px] touch-manipulation px-3 text-xs sm:h-[38px] sm:min-h-[38px]"
+              className="btn-gold-glow shape-petal min-h-[44px] min-w-[44px] touch-manipulation px-2.5 text-xs sm:h-[38px] sm:min-h-[38px] sm:px-3"
             >
               <span className="inline-flex items-center justify-center">
                 {isDark ? <SunIcon /> : <MoonIcon />}
@@ -462,7 +467,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-overlay"
-              className="btn-frosted-accent shape-petal min-h-[40px] touch-manipulation px-3.5 text-xs lg:hidden"
+              className="btn-frosted-accent shape-petal min-h-[44px] min-w-[44px] touch-manipulation px-3 text-xs lg:hidden sm:px-3.5"
             >
               Menu
             </button>
@@ -473,13 +478,13 @@ export const Header: React.FC<HeaderProps> = ({
       {/* GPU-Composited Thin Top Reading-Progress Bar */}
       <ReadingProgressBar isDark={isDark} motionOn={motionOn} />
 
-      {/* Compact Mobile & Tablet Bottom Floating Thumb Quick-Bar (Strictly <= 15% Combined Sticky Height) */}
+      {/* Compact Mobile & Tablet Bottom Floating Thumb Quick-Bar (Auto-hides on short landscape) */}
       <nav
         aria-label="Quick mobile navigation"
-        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[var(--line)] bg-[var(--header-bg)] backdrop-blur-md lg:hidden"
+        className="mobile-bottom-bar fixed right-0 bottom-0 left-0 z-40 border-t border-[var(--line)] bg-[var(--header-bg)] backdrop-blur-md lg:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="mx-auto grid h-[54px] max-w-xl grid-cols-5 items-center px-1">
+        <div className="mx-auto grid h-[52px] max-w-xl grid-cols-5 items-center px-1">
           <button
             type="button"
             onClick={(e) => handleLink('home', e)}
@@ -574,7 +579,7 @@ export const Header: React.FC<HeaderProps> = ({
               setMenuOpen(false);
             }
           }}
-          className="pixel-reveal fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-[#0B1020] text-[#F6F2F8]"
+          className="mobile-nav-drawer-safe pixel-reveal fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-[#0B1020] text-[#F6F2F8]"
         >
           <div className="flex h-[var(--header-h)] shrink-0 items-center border-b border-[#26365E]">
             <div className="studio-wrap flex items-center justify-between">

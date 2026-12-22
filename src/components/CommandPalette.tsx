@@ -285,12 +285,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       aria-modal="true"
       aria-label="Quick search and navigation palette"
       onKeyDown={handleKeyDown}
-      className="fixed inset-0 z-[170] flex items-start justify-center bg-black/55 px-3 pt-[10vh] backdrop-blur-sm sm:pt-[13vh]"
+      className="fixed inset-0 z-[170] flex items-start justify-center bg-black/55 px-3 pt-[max(14px,env(safe-area-inset-top,0px))] backdrop-blur-sm sm:pt-[13vh]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="pixel-reveal flex max-h-[76vh] w-full max-w-[600px] flex-col overflow-hidden rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[6px_6px_0_#FF9AD5]">
+      <div className="pixel-reveal flex max-h-[82dvh] w-full max-w-[600px] flex-col overflow-hidden rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[6px_6px_0_#FF9AD5] sm:max-h-[76vh]">
         {/* Search Input Header */}
         <div className="flex items-center gap-2.5 border-b-2 border-[var(--border-strong)] bg-[var(--sodium-soft)] px-4 py-3 dark:bg-[#131C35]">
           <svg
@@ -315,12 +315,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search 17 projects, skills, sections, or ask Sensei-AI..."
             aria-label="Search portfolio or ask Sensei-AI"
-            className="h-9 flex-1 bg-transparent text-[15px] font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+            className="h-10 flex-1 bg-transparent text-[16px] font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none sm:h-9 sm:text-[15px]"
           />
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 font-mono-num text-[11px] font-bold text-[var(--ink-muted)] hover:border-[var(--sakura)] hover:text-[var(--ink)]"
+            className="min-h-[40px] min-w-[44px] rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 font-mono-num text-[11px] font-bold text-[var(--ink-muted)] hover:border-[var(--sakura)] hover:text-[var(--ink)] sm:min-h-0 sm:min-w-0"
           >
             ESC
           </button>

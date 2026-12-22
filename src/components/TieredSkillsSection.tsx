@@ -179,44 +179,48 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
           </h2>
 
           <div
-            ref={dockRef}
             data-rv="slide-right"
             style={{ '--rv-i': 2 } as React.CSSProperties}
-            className="additional-filter-dock shrink-0 self-start sm:flex-nowrap lg:self-auto"
-            role="group"
-            aria-label="Filter skill tiers"
+            className="filter-rail-fade w-full min-w-0 lg:w-auto lg:shrink-0"
           >
-            <span
-              aria-hidden="true"
-              className="additional-sliding-pill"
-              style={{
-                transform: `translate3d(${pillRect.x}px, ${pillRect.y}px, 0)`,
-                width: `${pillRect.w}px`,
-                height: `${pillRect.h}px`,
-                opacity: pillRect.ready ? 1 : 0,
-              }}
-            />
-            {(
-              [
-                { id: 'all', label: `All (${tierCounts.all})` },
-                { id: 'primary', label: `Primary (${tierCounts.primary})` },
-                { id: 'foundation', label: `Foundation (${tierCounts.foundation})` },
-                { id: 'supporting', label: `Supporting (${tierCounts.supporting})` },
-              ] as { id: TierFilter; label: string }[]
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  tabRefs.current[tab.id] = el;
+            <div
+              ref={dockRef}
+              className="additional-filter-dock shrink-0 self-start sm:flex-nowrap lg:self-auto"
+              role="group"
+              aria-label="Filter skill tiers"
+            >
+              <span
+                aria-hidden="true"
+                className="additional-sliding-pill"
+                style={{
+                  transform: `translate3d(${pillRect.x}px, ${pillRect.y}px, 0)`,
+                  width: `${pillRect.w}px`,
+                  height: `${pillRect.h}px`,
+                  opacity: pillRect.ready ? 1 : 0,
                 }}
-                type="button"
-                aria-pressed={tierFilter === tab.id}
-                onClick={(e) => handleTierFilter(tab.id, e)}
-                className="additional-filter-btn"
-              >
-                {tab.label}
-              </button>
-            ))}
+              />
+              {(
+                [
+                  { id: 'all', label: `All (${tierCounts.all})` },
+                  { id: 'primary', label: `Primary (${tierCounts.primary})` },
+                  { id: 'foundation', label: `Foundation (${tierCounts.foundation})` },
+                  { id: 'supporting', label: `Supporting (${tierCounts.supporting})` },
+                ] as { id: TierFilter; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
+                  type="button"
+                  aria-pressed={tierFilter === tab.id}
+                  onClick={(e) => handleTierFilter(tab.id, e)}
+                  className="additional-filter-btn"
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

@@ -404,7 +404,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
             <span aria-hidden="true" className="exp-chamfer-slash" />
             <span aria-hidden="true" className="pearl-rim-top" />
 
-            <div className="relative z-10 p-6 sm:p-7">
+            <div className="relative z-10 p-4 sm:p-7">
               {/* Clickable Angled Card Header — Single Date Instance (Zero Repetition) */}
               <button
                 type="button"
@@ -453,7 +453,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
 
                   <span
                     aria-hidden="true"
-                    className={`exp-inspect-chip font-mono-num border-[1.5px] px-3.5 py-1 text-[11.5px] font-extrabold tracking-[0.1em] uppercase transition-all duration-200 ${
+                    className={`exp-inspect-chip font-mono-num border-[1.5px] px-3.5 py-1.5 text-[11.5px] font-extrabold tracking-[0.1em] uppercase transition-all duration-200 ${
                       isExpanded
                         ? 'border-[#1E1035] bg-[#1E1035] text-[#FFFDF8] shadow-[0_4px_14px_rgba(30,16,53,0.28)]'
                         : 'border-[#1E1035]/28 bg-white/82 text-[#191022] group-hover:border-[#8B1551] group-hover:text-[#8B1551]'
@@ -829,15 +829,15 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
           </div>
 
           {/* MOBILE & TABLET (< lg): Crisp Left Sakura Spine + Frosted Pearl-Ivory Story Cards */}
-          <div className="relative mt-10 pl-10 sm:pl-12 lg:hidden">
+          <div className="relative mt-9 pl-9 sm:mt-10 sm:pl-12 lg:hidden">
             <div
               aria-hidden="true"
-              className="torii-laser-spine pointer-events-none absolute top-4 bottom-4 left-[15px] w-[2.5px] sm:left-[19px]"
+              className="torii-laser-spine pointer-events-none absolute top-4 bottom-4 left-[13px] w-[2.5px] sm:left-[19px]"
             >
               <span className="torii-laser-pulse" />
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-5 sm:space-y-6">
               {experience.map((item, idx) => {
                 const isExpanded = expandedIds.includes(item.id);
                 const cfg = ROLE_CONFIG[item.id] ?? {
@@ -854,7 +854,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                         triggerNeuronWaveFromEvent(e, 'widget', cfg.waveHex);
                         toggleMilestone(item.id);
                       }}
-                      className={`absolute top-6 -left-[37px] z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 transition-all duration-300 sm:-left-[43px] ${
+                      className={`absolute top-5 -left-[35px] z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 transition-all duration-300 sm:top-6 sm:-left-[43px] ${
                         isExpanded
                           ? 'scale-110 border-[#FF8AD2] bg-[#161838] shadow-[0_0_20px_rgba(255,138,210,0.65)]'
                           : 'border-[var(--shoji-hairline-strong)] bg-[var(--surface-elevated)]'
@@ -894,7 +894,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mobile-snap-carousel -mx-4 gap-4 px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
               {certifications.map((cert, cIdx) => {
                 const ct = CERT_THEMES[cert.id] ?? { code: '01', sealKanji: '桜' };
                 const isLit = litLetterIds.includes(cert.id);
@@ -904,7 +904,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                   <div
                     key={cert.id}
                     data-rv="card-deal"
-                    className="h-full"
+                    className="mobile-snap-slide h-full w-[82vw] max-w-[312px] sm:w-auto sm:max-w-none"
                     style={
                       {
                         '--rv-i': cIdx + 3,
@@ -919,7 +919,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                     onMouseMove={(e) => handleSurfacePointerMove(e, true, 5)}
                     onMouseLeave={(e) => resetSurfacePointer(e, true)}
                     onClick={(e) => toggleWashiLetter(cert.id, e)}
-                    className="washi-letter-card group flex h-full cursor-pointer flex-col justify-between p-6 pt-8 text-left focus-visible:ring-2 focus-visible:ring-[var(--rose)] focus-visible:outline-none"
+                    className="washi-letter-card group flex h-full w-full cursor-pointer flex-col justify-between p-5 pt-7 text-left focus-visible:ring-2 focus-visible:ring-[var(--rose)] focus-visible:outline-none sm:p-6 sm:pt-8"
                   >
                     {/* Folded Parchment Envelope Top V-Flap Crease */}
                     <span aria-hidden="true" className="washi-envelope-flap" />

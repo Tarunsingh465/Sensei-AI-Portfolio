@@ -200,7 +200,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
           <div
             onMouseMove={(e) => handleCardMove(e, false)}
             onMouseLeave={(e) => resetCardMove(e, false)}
-            className="research-manuscript-spotlight mt-9 p-6 sm:p-8"
+            className="research-manuscript-spotlight mt-9 p-4 sm:p-8"
           >
             <span aria-hidden="true" className="research-folio-rim" />
 
@@ -297,7 +297,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                         triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
                         setPaperLens('continuous');
                       }}
-                      className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-bold transition-all ${
+                      className={`min-h-[44px] cursor-pointer rounded-lg px-4 py-2 text-sm font-bold transition-all sm:min-h-[40px] ${
                         paperLens === 'continuous'
                           ? 'bg-[#1E1035] text-[#FFFDF8] shadow-md'
                           : 'text-[#3B264C] hover:bg-white/60 hover:text-[#190E23]'
@@ -311,7 +311,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                         triggerNeuronWaveFromEvent(e, 'widget', '#60A5FA');
                         setPaperLens('discrete');
                       }}
-                      className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-bold transition-all ${
+                      className={`min-h-[44px] cursor-pointer rounded-lg px-4 py-2 text-sm font-bold transition-all sm:min-h-[40px] ${
                         paperLens === 'discrete'
                           ? 'bg-[#1E1035] text-[#FFFDF8] shadow-md'
                           : 'text-[#3B264C] hover:bg-white/60 hover:text-[#190E23]'
@@ -323,11 +323,11 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                 </div>
 
                 {/* Centered Full-Width Animated SVG Plot with Crisp Centered Labels */}
-                <div className="flex flex-1 items-center justify-center rounded-2xl border border-[#F5C76B]/35 bg-[#150E26] px-4 py-4 text-white shadow-[inset_0_0_28px_rgba(255,138,210,0.12)] sm:px-5 sm:py-5">
+                <div className="no-scrollbar flex flex-1 items-center justify-start overflow-x-auto rounded-2xl border border-[#F5C76B]/35 bg-[#150E26] px-3 py-3 text-white shadow-[inset_0_0_28px_rgba(255,138,210,0.12)] sm:justify-center sm:px-5 sm:py-5">
                   {paperLens === 'continuous' ? (
                     <svg
                       viewBox="0 0 560 206"
-                      className="block h-auto w-full max-h-[235px]"
+                      className="block h-auto w-full min-w-[440px] max-h-[235px] sm:min-w-0"
                       aria-hidden="true"
                     >
                       {/* Centered coordinate rules */}
@@ -383,7 +383,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                   ) : (
                     <svg
                       viewBox="0 0 560 206"
-                      className="block h-auto w-full max-h-[235px]"
+                      className="block h-auto w-full min-w-[440px] max-h-[235px] sm:min-w-0"
                       aria-hidden="true"
                     >
                       {/* Combinatorial lattice grid */}
@@ -482,7 +482,7 @@ export const ResearchInterestsSection: React.FC<ResearchInterestsSectionProps> =
                       triggerNeuronWaveFromEvent(e, 'widget', '#F5C76B');
                       setActiveTrack(tab.id);
                     }}
-                    className="research-filter-tab flex w-full items-center justify-center text-center"
+                    className="research-filter-tab flex min-h-[44px] w-full items-center justify-center text-center"
                   >
                     {tab.label} ({count})
                   </button>

@@ -241,6 +241,8 @@ export const AdditionalProjectsConstellation: React.FC<
   const [draggedNumber, setDraggedNumber] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [inspectedNumber, setInspectedNumber] = useState<string | null>(null);
+  const [mobileView, setMobileView] = useState<'deck' | 'grid'>('deck');
+  const modalSwipeYRef = useRef<number | null>(null);
 
   const inspectedIndex = inspectedNumber
     ? projects.findIndex((p) => p.number === inspectedNumber)
@@ -1005,7 +1007,47 @@ export const AdditionalProjectsConstellation: React.FC<
         <div aria-hidden="true" className="constellation-aurora-blob-a" />
         <div aria-hidden="true" className="constellation-aurora-blob-b" />
 
-        <div className="relative z-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="relative z-10 mb-3 flex items-center justify-between gap-2">
+          <span className="font-mono-num text-[11px] font-extrabold tracking-[0.12em] text-[var(--ink-muted)] uppercase">
+            {projects.length} {projects.length === 1 ? 'Project' : 'Projects'} · Tap to inspect
+          </span>
+          {projects.length > 1 && (
+            <div className="inline-flex rounded-lg border border-[var(--line-strong)]/25 bg-[var(--surface-elevated)]/85 p-0.5">
+              <button
+                type="button"
+                aria-pressed={mobileView === 'deck'}
+                onClick={() => setMobileView('deck')}
+                className={`min-h-[34px] rounded-md px-2.5 text-[11px] font-bold transition-colors ${
+                  mobileView === 'deck'
+                    ? 'bg-[var(--rose)] text-white'
+                    : 'text-[var(--ink-muted)]'
+                }`}
+              >
+                Swipe
+              </button>
+              <button
+                type="button"
+                aria-pressed={mobileView === 'grid'}
+                onClick={() => setMobileView('grid')}
+                className={`min-h-[34px] rounded-md px-2.5 text-[11px] font-bold transition-colors ${
+                  mobileView === 'grid'
+                    ? 'bg-[var(--rose)] text-white'
+                    : 'text-[var(--ink-muted)]'
+                }`}
+              >
+                Grid
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div
+          className={
+            mobileView === 'deck' && projects.length > 1
+              ? 'mobile-snap-carousel relative z-10 -mx-4 gap-3.5 px-4 pb-1 sm:-mx-5 sm:px-5'
+              : 'relative z-10 grid grid-cols-1 gap-4 sm:grid-cols-2'
+          }
+        >
           {projects.map((proj, idx) => {
             const shape = getPodShape(idx);
             const mobileBtn = (
@@ -1065,6 +1107,11 @@ export const AdditionalProjectsConstellation: React.FC<
               </button>
             );
 
+            const slideClass =
+              mobileView === 'deck' && projects.length > 1
+                ? 'mobile-snap-slide w-[84vw] max-w-[340px]'
+                : '';
+
             return shape === 'chamfer' ? (
               <div
                 key={proj.number}
@@ -1073,12 +1120,12 @@ export const AdditionalProjectsConstellation: React.FC<
                     '--float-delay': `${(idx % 5) * 0.45}s`,
                   } as React.CSSProperties
                 }
-                className={`constellation-mobile-pod pod-chamfer-shell pod-tone-${proj.groupId}`}
+                className={`constellation-mobile-pod pod-chamfer-shell pod-tone-${proj.groupId} ${slideClass}`}
               >
                 {mobileBtn}
               </div>
             ) : (
-              <div key={proj.number} className={`pod-tone-${proj.groupId}`}>
+              <div key={proj.number} className={`pod-tone-${proj.groupId} ${slideClass}`}>
                 {mobileBtn}
               </div>
             );
@@ -1086,7 +1133,7 @@ export const AdditionalProjectsConstellation: React.FC<
         </div>
       </div>
 
-      {/* Spotlight Detail Modal */}
+      {/* Spotlight Detail Modal (Renders as Bottom Sheet on Phones) */}
       {inspectedProject && (
         <div
           role="dialog"
@@ -1096,9 +1143,28 @@ export const AdditionalProjectsConstellation: React.FC<
           onClick={() => setInspectedNumber(null)}
         >
           <div
-            className={`spotlight-modal-card pod-tone-${inspectedProject.groupId} p-6 sm:p-8`}
+            className={`spotlight-modal-card pod-tone-${inspectedProject.groupId} p-5 sm:p-8`}
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Mobile Sheet Pull Handle + Swipe-Down Dismiss */}
+            <div
+              onTouchStart={(e) => {
+                modalSwipeYRef.current = e.touches[0]?.clientY ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const sy = modalSwipeYRef.current;
+                const ey = e.changedTouches[0]?.clientY ?? null;
+                modalSwipeYRef.current = null;
+                if (sy !== null && ey !== null && ey - sy > 60) {
+                  setInspectedNumber(null);
+                }
+              }}
+              className="flex justify-center pb-3 md:hidden"
+              aria-hidden="true"
+            >
+              <span className="h-1 w-10 rounded-full bg-[var(--ink-muted)]/35" />
+            </div>
+
             <div className="flex items-start justify-between gap-4 border-b shoji-rule pb-4">
               <div>
                 <p
@@ -1120,13 +1186,13 @@ export const AdditionalProjectsConstellation: React.FC<
                 type="button"
                 aria-label="Close project spotlight modal"
                 onClick={() => setInspectedNumber(null)}
-                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--line-strong)]/25 bg-[var(--surface-elevated)] font-mono-num text-base font-bold text-[var(--ink)] transition-colors hover:border-[var(--rose)] hover:text-[var(--rose)]"
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--line-strong)]/25 bg-[var(--surface-elevated)] font-mono-num text-base font-bold text-[var(--ink)] transition-colors hover:border-[var(--rose)] hover:text-[var(--rose)]"
               >
                 ✕
               </button>
             </div>
 
-            <p className="mt-4 text-base leading-relaxed text-[var(--ink-muted)]">
+            <p className="mt-4 text-[15.5px] leading-relaxed text-[var(--ink-muted)] sm:text-base">
               {inspectedProject.summary}
             </p>
 
@@ -1174,7 +1240,7 @@ export const AdditionalProjectsConstellation: React.FC<
                       (inspectedIndex - 1 + projects.length) % projects.length;
                     setInspectedNumber(projects[prevIdx].number);
                   }}
-                  className="additional-filter-btn min-h-[42px] border border-[var(--line-strong)]/20"
+                  className="additional-filter-btn min-h-[44px] border border-[var(--line-strong)]/20 px-4"
                 >
                   ← Previous
                 </button>
@@ -1189,7 +1255,7 @@ export const AdditionalProjectsConstellation: React.FC<
                     const nextIdx = (inspectedIndex + 1) % projects.length;
                     setInspectedNumber(projects[nextIdx].number);
                   }}
-                  className="additional-filter-btn min-h-[42px] border border-[var(--line-strong)]/20"
+                  className="additional-filter-btn min-h-[44px] border border-[var(--line-strong)]/20 px-4"
                 >
                   Next →
                 </button>

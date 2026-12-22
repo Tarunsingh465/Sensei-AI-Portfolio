@@ -120,10 +120,10 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
   const [thought, setThought] = useState<string>('');
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
     if (typeof window === 'undefined') return { x: 24, y: 24 };
-    const bottomClearance = window.innerWidth < 1024 ? 176 : 132;
+    const bottomClearance = window.innerWidth < 1024 ? 156 : 132;
     return {
-      x: Math.max(112, window.innerWidth - 96),
-      y: Math.max(96, window.innerHeight - bottomClearance),
+      x: Math.max(12, window.innerWidth - 82),
+      y: Math.max(88, window.innerHeight - bottomClearance),
     };
   });
 
@@ -227,10 +227,11 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
 
   useEffect(() => {
     const clampToViewport = () => {
-      const bottomClearance = window.innerWidth < 1024 ? 176 : 132;
+      const isShortLandscape = window.innerHeight <= 480 && window.innerWidth < 1024;
+      const bottomClearance = isShortLandscape ? 104 : window.innerWidth < 1024 ? 156 : 132;
       setPos((prev) => ({
-        x: Math.min(Math.max(12, prev.x), Math.max(12, window.innerWidth - 88)),
-        y: Math.min(Math.max(80, prev.y), Math.max(80, window.innerHeight - bottomClearance)),
+        x: Math.min(Math.max(12, prev.x), Math.max(12, window.innerWidth - 82)),
+        y: Math.min(Math.max(76, prev.y), Math.max(76, window.innerHeight - bottomClearance)),
       }));
     };
     clampToViewport();
@@ -925,7 +926,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               onClick={handleQuickCycleSound}
               aria-label={`Cycle Sensei-AI sound volume (currently ${soundLevel})`}
               title="Click to cycle sound: Mute / Low / Med / High"
-              className="mt-1.5 rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)] px-2 py-0.5 text-xs font-extrabold text-[#0B1020] shadow-[2px_2px_0_var(--shadow-ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[#FFE4F3] dark:shadow-[2px_2px_0_#3B1E4A]"
+              className="mt-1.5 min-h-[30px] touch-manipulation rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--sakura)] px-2.5 py-1 text-xs font-extrabold text-[#0B1020] shadow-[2px_2px_0_var(--shadow-ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--canvas)] dark:border-[#FFE4F3] dark:shadow-[2px_2px_0_#3B1E4A]"
             >
               {soundShortLabel}
             </button>

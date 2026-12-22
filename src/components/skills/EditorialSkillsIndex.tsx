@@ -86,7 +86,7 @@ const RightPreviewColumn: React.FC<RightPreviewColumnProps> = ({
     <aside
       aria-label={`Preview of ${category.title}`}
       data-rv="slide-right"
-      className="editorial-preview-col hidden lg:flex lg:h-full lg:flex-col lg:self-stretch"
+      className="editorial-preview-col hidden md:landscape:flex lg:flex md:landscape:h-full md:landscape:flex-col md:landscape:self-stretch lg:h-full lg:flex-col lg:self-stretch"
       style={
         {
           '--ed-accent-light': lightHex,
@@ -264,7 +264,7 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
   const anyHovered = hoveredId !== null && hoveredId !== expandedId;
 
   return (
-    <div className="editorial-split mt-10 grid grid-cols-1 gap-10 lg:mt-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,1fr)] lg:items-stretch lg:gap-12">
+    <div className="editorial-split mt-8 grid grid-cols-1 gap-8 md:landscape:grid-cols-[minmax(0,1.06fr)_minmax(290px,1fr)] md:landscape:items-stretch md:landscape:gap-8 lg:mt-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,1fr)] lg:items-stretch lg:gap-12">
       {/* Left Column: Monumental Full-Width Typographic Ledger */}
       <div
         ref={ledgerRef}
@@ -319,7 +319,7 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
                 onFocus={() => setHoveredId(cat.id)}
                 onBlur={() => setHoveredId((prev) => (prev === cat.id ? null : prev))}
                 onClick={(e) => onToggleExpand(cat.id, e)}
-                className="editorial-row-trigger relative z-10 grid w-full grid-cols-[44px_minmax(0,1fr)_30px] items-center gap-x-3 px-2 py-6 text-left focus-visible:outline-none sm:grid-cols-[48px_minmax(0,1fr)_auto_28px] sm:gap-x-5 sm:px-3 sm:py-7"
+                className="editorial-row-trigger relative z-10 grid w-full grid-cols-[40px_minmax(0,1fr)_28px] items-center gap-x-2.5 px-1.5 py-5 text-left focus-visible:outline-none sm:grid-cols-[48px_minmax(0,1fr)_auto_28px] sm:gap-x-5 sm:px-3 sm:py-7"
               >
                 {/* Vertical Slot Index Numeral */}
                 <span className="editorial-num-slot font-mono-num text-[15px] font-semibold sm:text-[16px]">
@@ -362,9 +362,9 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
                 className="editorial-accordion-wipe relative z-10"
               >
                 <div className="overflow-hidden">
-                  <div className="pt-1 pb-8 sm:pl-[74px] sm:pr-2">
+                  <div className="pt-1 pb-6 sm:pb-8 sm:pl-[74px] sm:pr-2">
                     {/* Honest Summary + Optional Show Lab Toggle */}
-                    <div className="flex flex-col justify-between gap-4 border-t border-[var(--ed-hairline)] pt-5 sm:flex-row sm:items-start">
+                    <div className="flex flex-col justify-between gap-4 border-t border-[var(--ed-hairline)] pt-4 sm:flex-row sm:items-start sm:pt-5">
                       <p className="max-w-xl text-[14.5px] leading-[1.68] text-[var(--ink)]/88">
                         {cat.summary}
                       </p>
@@ -375,7 +375,7 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
                         onClick={() =>
                           setLabOpenId((prev) => (prev === cat.id ? null : cat.id))
                         }
-                        className="editorial-lab-toggle shrink-0 self-start whitespace-nowrap"
+                        className="editorial-lab-toggle min-h-[44px] shrink-0 self-start whitespace-nowrap sm:min-h-0"
                       >
                         <span>
                           {isLabOpen ? 'Hide Interactive Lab' : 'Show Interactive Lab'}

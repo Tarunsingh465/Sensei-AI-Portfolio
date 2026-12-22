@@ -165,16 +165,47 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     };
   }, [selectedGroup, archiveGroups]);
 
-  // Active expanded panel index in the Horizontal Kinetic Photo Gallery
+  // Active slide index synced with the mobile horizontal snap carousel
   const projectCount = featuredProjects.length;
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const safeActiveIdx = Math.min(Math.max(0, activeIndex), Math.max(0, projectCount - 1));
+  const carouselRef = useRef<HTMLDivElement | null>(null);
 
-  const activatePanel = (idx: number, waveHex: string, fireWave: boolean, e?: React.MouseEvent<HTMLElement>) => {
-    if (fireWave && e) {
+  const scrollToMobileSlide = (idx: number, waveHex?: string, e?: React.MouseEvent<HTMLElement>) => {
+    const clamped = Math.min(Math.max(0, idx), Math.max(0, projectCount - 1));
+    if (waveHex && e) {
       triggerNeuronWaveFromEvent(e, 'widget', waveHex);
     }
-    setActiveIndex(idx);
+    setActiveIndex(clamped);
+    const track = carouselRef.current;
+    if (!track) return;
+    const card = track.children[clamped] as HTMLElement | undefined;
+    if (card) {
+      track.scrollTo({
+        left: card.offsetLeft - track.offsetLeft,
+        behavior: motionOn ? 'smooth' : 'auto',
+      });
+    }
+  };
+
+  const handleMobileCarouselScroll = () => {
+    const track = carouselRef.current;
+    if (!track || track.children.length === 0) return;
+    const center = track.scrollLeft + track.clientWidth * 0.5;
+    let closest = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < track.children.length; i++) {
+      const child = track.children[i] as HTMLElement;
+      const childCenter = child.offsetLeft + child.offsetWidth * 0.5;
+      const dist = Math.abs(childCenter - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        closest = i;
+      }
+    }
+    if (closest !== activeIndex) {
+      setActiveIndex(closest);
+    }
   };
 
   const totalArchiveCount = useMemo(
@@ -276,124 +307,72 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               />
             </div>
 
-            {/* Mobile & Tablet Clean Expandable Photo Gallery (< lg screens) */}
-            <div className="mt-7 flex flex-col gap-3 lg:hidden">
-              {featuredProjects.map((proj, idx) => {
-                const isSelected = idx === safeActiveIdx;
-                const vis = PROJECT_VISUALS[proj.id];
-                const meta = GALLERY_META[proj.id] ?? {
-                  accentClass: 'proj-accent-tyrion',
-                  shortTitle: proj.title,
-                  domainTag: proj.category,
-                  punchValue: proj.status,
-                  punchLine: proj.summary.slice(0, 120),
-                  waveHex: '#FF8AD2',
-                };
+            {/* Mobile & Portrait-Tablet Sharp Horizontal Snap Carousel (< lg screens) */}
+            <div className="mt-7 lg:hidden">
+              <div
+                ref={carouselRef}
+                onScroll={handleMobileCarouselScroll}
+                role="region"
+                aria-label="Featured projects carousel"
+                className="mobile-snap-carousel -mx-4 gap-3.5 px-4 pb-2 sm:-mx-6 sm:gap-4 sm:px-6"
+              >
+                {featuredProjects.map((proj, idx) => {
+                  const isSelected = idx === safeActiveIdx;
+                  const vis = PROJECT_VISUALS[proj.id];
+                  const meta = GALLERY_META[proj.id] ?? {
+                    accentClass: 'proj-accent-tyrion',
+                    shortTitle: proj.title,
+                    domainTag: proj.category,
+                    punchValue: proj.status,
+                    punchLine: proj.summary.slice(0, 120),
+                    waveHex: '#FF8AD2',
+                  };
 
-                return (
-                  <div
-                    key={proj.id}
-                    data-rv={idx % 2 === 0 ? 'slide-left' : 'slide-right'}
-                    style={{ '--rv-i': Math.min(idx + 1, 6) } as React.CSSProperties}
-                  >
-                  <article
-                    data-active={isSelected ? 'true' : 'false'}
-                    className={`gallery-mobile-card ${meta.accentClass}`}
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={isSelected}
-                      onClick={(e) => activatePanel(idx, meta.waveHex, true, e)}
-                      className="relative flex min-h-[76px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                  return (
+                    <article
+                      key={proj.id}
+                      data-active={isSelected ? 'true' : 'false'}
+                      className={`gallery-mobile-card mobile-snap-slide ${meta.accentClass} flex w-[86vw] max-w-[390px] flex-col overflow-hidden sm:w-[47%] sm:max-w-[440px]`}
                     >
                       {vis && (
-                        <img
-                          src={vis.src}
-                          alt={vis.alt}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-35 blur-[2.5px]"
-                        />
+                        <div className="relative h-48 w-full shrink-0 overflow-hidden bg-[#060913] sm:h-52">
+                          <img
+                            src={vis.src}
+                            alt={vis.alt}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover object-center"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050811] via-[#050811]/25 to-transparent"
+                          />
+                          <span
+                            className="font-mono-num absolute top-3 left-3 rounded-lg bg-[#050811]/82 px-2.5 py-1 text-[11px] font-extrabold tracking-[0.14em] uppercase"
+                            style={{ color: 'var(--gal-accent)' }}
+                          >
+                            {proj.number} · {meta.punchValue}
+                          </span>
+                        </div>
                       )}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060913]/92 via-[#060913]/82 to-[#060913]/72"
-                      />
 
-                      <div className="relative z-10 min-w-0">
-                        <p
-                          className="font-mono-num text-[11px] font-bold tracking-[0.14em] uppercase"
-                          style={{ color: 'var(--gal-accent)' }}
-                        >
-                          {proj.number} · {meta.domainTag}
-                        </p>
-                        <h3 className="font-display mt-0.5 truncate text-lg font-semibold text-[#FFFFFF]">
-                          {meta.shortTitle}
-                        </h3>
-                      </div>
-
-                      <div className="relative z-10 flex shrink-0 items-center gap-2.5">
-                        <span
-                          className="font-mono-num hidden text-xs font-extrabold sm:inline"
-                          style={{ color: 'var(--gal-accent)' }}
-                        >
-                          {meta.punchValue}
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className={`font-mono-num inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 text-xs font-extrabold text-[#FFFFFF] transition-transform duration-300 ${
-                            isSelected ? 'rotate-90 bg-white/15' : ''
-                          }`}
-                        >
-                          →
-                        </span>
-                      </div>
-                    </button>
-
-                    {isSelected && (
-                      <div className="relative border-t border-white/15">
-                        {vis && (
-                          <div className="relative h-52 w-full overflow-hidden sm:h-64">
-                            <img
-                              src={vis.src}
-                              alt={vis.alt}
-                              loading="lazy"
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                              className="h-full w-full scale-105 object-cover object-center blur-[1.5px] brightness-[0.82]"
-                            />
-                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050811] via-transparent to-transparent"
-                            />
-                          </div>
-                        )}
-
-                        <div className="bg-[#050811] px-4 pt-2 pb-5 sm:px-5">
-                          <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <span
-                              className="font-mono-num text-xs font-extrabold tracking-[0.14em] uppercase"
-                              style={{ color: 'var(--gal-accent)' }}
-                            >
-                              {proj.category}
-                            </span>
-                            <span
-                              className="font-mono-num text-xs font-extrabold"
-                              style={{ color: 'var(--gal-accent)' }}
-                            >
-                              {meta.punchValue}
-                            </span>
-                          </div>
-
-                          <h4 className="font-display mt-1.5 text-xl font-semibold text-[#FFFFFF]">
+                      <div className="flex flex-1 flex-col justify-between bg-[#050811] p-4 sm:p-5">
+                        <div>
+                          <p
+                            className="font-mono-num text-[11px] font-bold tracking-[0.14em] uppercase"
+                            style={{ color: 'var(--gal-accent)' }}
+                          >
+                            {meta.domainTag}
+                          </p>
+                          <h3 className="font-display mt-1.5 text-[1.28rem] leading-snug font-semibold text-[#FFFFFF]">
                             {proj.title}
-                          </h4>
-                          <p className="mt-2 text-sm leading-relaxed text-[#E2E8F0]">
+                          </h3>
+                          <p className="mt-2 line-clamp-3 text-[13.5px] leading-relaxed text-[#E2E8F0]">
                             {meta.punchLine}
                           </p>
 
-                          <div className="font-mono-num mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#CBD5E1]">
+                          <div className="font-mono-num mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-semibold text-[#CBD5E1]">
                             {proj.stack.slice(0, 4).map((tech, tIdx) => (
                               <React.Fragment key={tech}>
                                 {tIdx > 0 && <span aria-hidden="true">·</span>}
@@ -401,37 +380,103 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                               </React.Fragment>
                             ))}
                           </div>
+                        </div>
 
-                          <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                            <button
-                              type="button"
-                              onClick={(e) => handleOpenProject(proj, e)}
-                              className="btn-magnetic-fill btn-magnetic-gallery-primary"
-                            >
-                              <span>Open Case Study</span>
-                              <span aria-hidden="true" className="magnetic-arrow">
-                                →
-                              </span>
-                            </button>
-                            <a
-                              href={proj.githubUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn-magnetic-fill btn-magnetic-gallery-ghost"
-                            >
-                              <span>GitHub</span>
-                              <span aria-hidden="true" className="magnetic-arrow">
-                                ↗
-                              </span>
-                            </a>
-                          </div>
+                        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenProject(proj, e)}
+                            className="btn-magnetic-fill btn-magnetic-gallery-primary flex-1 px-4 text-xs sm:text-[13px]"
+                          >
+                            <span>Case Study</span>
+                            <span aria-hidden="true" className="magnetic-arrow">
+                              →
+                            </span>
+                          </button>
+                          <a
+                            href={proj.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-magnetic-fill btn-magnetic-gallery-ghost px-4 text-xs sm:text-[13px]"
+                          >
+                            <span>GitHub</span>
+                            <span aria-hidden="true" className="magnetic-arrow">
+                              ↗
+                            </span>
+                          </a>
                         </div>
                       </div>
-                    )}
-                  </article>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Clean Thumb Controls + Slide Dot Indicator */}
+              {projectCount > 1 && (
+                <div className="mt-3.5 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    aria-label="Previous featured project"
+                    disabled={safeActiveIdx === 0}
+                    onClick={(e) =>
+                      scrollToMobileSlide(
+                        safeActiveIdx - 1,
+                        GALLERY_META[featuredProjects[safeActiveIdx]?.id]?.waveHex,
+                        e
+                      )
+                    }
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line-strong)]/40 bg-[var(--surface-elevated)] font-mono-num text-sm font-bold text-[var(--ink)] transition-opacity disabled:opacity-35"
+                  >
+                    ←
+                  </button>
+
+                  <div className="flex items-center gap-2" role="tablist" aria-label="Choose featured project">
+                    {featuredProjects.map((proj, idx) => {
+                      const active = idx === safeActiveIdx;
+                      return (
+                        <button
+                          key={proj.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          aria-label={`View ${proj.title}`}
+                          onClick={(e) =>
+                            scrollToMobileSlide(idx, GALLERY_META[proj.id]?.waveHex, e)
+                          }
+                          className="flex h-8 items-center justify-center px-1"
+                        >
+                          <span
+                            className={`block h-2 rounded-full transition-all duration-300 ${
+                              active
+                                ? 'w-6 bg-[var(--rose)]'
+                                : 'w-2 bg-[var(--ink-muted)]/35'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                    <span className="font-mono-num ml-1 text-xs font-bold text-[var(--ink-muted)]">
+                      0{safeActiveIdx + 1}/0{projectCount}
+                    </span>
                   </div>
-                );
-              })}
+
+                  <button
+                    type="button"
+                    aria-label="Next featured project"
+                    disabled={safeActiveIdx >= projectCount - 1}
+                    onClick={(e) =>
+                      scrollToMobileSlide(
+                        safeActiveIdx + 1,
+                        GALLERY_META[featuredProjects[safeActiveIdx]?.id]?.waveHex,
+                        e
+                      )
+                    }
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line-strong)]/40 bg-[var(--surface-elevated)] font-mono-num text-sm font-bold text-[var(--ink)] transition-opacity disabled:opacity-35"
+                  >
+                    →
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -471,9 +516,12 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             {/* Enlarged 15px Sliding Frosted Filter Tabs (Left) + Inline 15px Search Input (Right) */}
             <div className="mt-6 flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
               <div
-                ref={dockRef}
                 data-rv="slide-left"
                 style={{ '--rv-i': 2 } as React.CSSProperties}
+                className="filter-rail-fade w-full min-w-0 xl:w-auto"
+              >
+              <div
+                ref={dockRef}
                 className="additional-filter-dock"
                 role="group"
                 aria-label="Filter additional projects"
@@ -524,6 +572,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   </button>
                 ))}
               </div>
+              </div>
 
               <div
                 data-rv="slide-right"
@@ -565,7 +614,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search FastAPI, BERT, Power BI..."
-                    className="h-full w-full bg-transparent py-2.5 pr-4 pl-2.5 font-ui text-[15px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+                    className="h-full w-full bg-transparent py-2.5 pr-4 pl-2.5 font-ui text-[16px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none md:text-[15px]"
                   />
                 </div>
               </div>
