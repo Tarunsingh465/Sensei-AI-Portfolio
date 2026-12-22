@@ -319,7 +319,7 @@ export const EditorialSkillsIndex: React.FC<EditorialSkillsIndexProps> = ({
                 onFocus={() => setHoveredId(cat.id)}
                 onBlur={() => setHoveredId((prev) => (prev === cat.id ? null : prev))}
                 onClick={(e) => onToggleExpand(cat.id, e)}
-                className="editorial-row-trigger relative z-10 grid w-full grid-cols-[44px_minmax(0,1fr)_30px] items-center gap-x-3 py-6 text-left focus-visible:outline-none sm:grid-cols-[58px_minmax(0,1fr)_184px_30px] sm:gap-x-5 sm:py-7"
+                className="editorial-row-trigger relative z-10 grid w-full grid-cols-[44px_minmax(0,1fr)_30px] items-center gap-x-3 px-2 py-6 text-left focus-visible:outline-none sm:grid-cols-[48px_minmax(0,1fr)_auto_28px] sm:gap-x-5 sm:px-3 sm:py-7"
               >
                 {/* Vertical Slot Index Numeral */}
                 <span className="editorial-num-slot font-mono-num text-[15px] font-semibold sm:text-[16px]">
