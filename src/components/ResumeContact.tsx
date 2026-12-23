@@ -477,7 +477,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
           triggerNeuronWaveFromEvent(e, 'widget', '#FF8AD2');
           setTopic(opt);
         }}
-        className="connect-topic-chip min-h-[44px] px-4 text-center"
+        className="connect-topic-chip min-h-[42px] px-4 text-center"
       >
         {opt}
       </button>
@@ -615,7 +615,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                 <CursorGlow
                   radius={520}
                   glowColor="rgba(255, 138, 210, 0.16)"
-                  className="jp-washi-letter p-4 pl-5 sm:p-9 sm:pl-12"
+                  className="jp-washi-letter p-6 pl-9 sm:p-9 sm:pl-12"
                 >
                   {/* Top Vermilion-Sakura Hairline */}
                   <span
@@ -649,7 +649,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                       <button
                         type="button"
                         onClick={handleFoldEnvelope}
-                        className="jp-fold-btn min-h-[44px] sm:min-h-0"
+                        className="jp-fold-btn"
                       >
                         Fold Envelope
                       </button>
@@ -686,7 +686,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Alex Rivera"
-                            className="connect-input h-12 px-4 text-[16px] sm:text-[15px]"
+                            className="connect-input h-12 px-4"
                           />
                         </div>
 
@@ -705,7 +705,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="alex@company.com"
-                            className="connect-input h-12 px-4 text-[16px] sm:text-[15px]"
+                            className="connect-input h-12 px-4"
                           />
                         </div>
                       </div>
@@ -754,7 +754,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                               if (polishError) setPolishError('');
                             }}
                             placeholder={`Write your message for ${meta.shortName}...`}
-                            className="jp-ruled-textarea px-4 pt-3 pb-2 text-[16px] sm:text-[15px]"
+                            className="jp-ruled-textarea px-4 pt-3 pb-2"
                           />
 
                           {/* Bottom bar inside message box: char count left, Undo + Polish right */}
@@ -769,7 +769,7 @@ export const ResumeContact: React.FC<ResumeContactProps> = ({
                                   type="button"
                                   onClick={handleUndoPolish}
                                   disabled={polishing || submitting}
-                                  className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-[#9D1763]/30 bg-white/85 px-3 text-xs font-bold text-[#6A1647] transition-colors hover:border-[#9D1763] hover:bg-white sm:min-h-[36px] dark:border-[#FF9AD5]/36 dark:bg-[#231233] dark:text-[#FCE7F3] dark:hover:border-[#F5C76B]"
+                                  className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-[#9D1763]/30 bg-white/85 px-3 text-xs font-bold text-[#6A1647] transition-colors hover:border-[#9D1763] hover:bg-white dark:border-[#FF9AD5]/36 dark:bg-[#231233] dark:text-[#FCE7F3] dark:hover:border-[#F5C76B]"
                                 >
                                   Undo
                                 </button>

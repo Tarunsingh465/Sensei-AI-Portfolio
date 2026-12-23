@@ -42,7 +42,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
   return (
     <article
       key={project.id}
-      className="pixel-dot-bg pixel-reveal relative overflow-hidden bg-[var(--canvas)] pb-[calc(68px+env(safe-area-inset-bottom,0px))] lg:pb-16"
+      className="pixel-dot-bg pixel-reveal relative overflow-hidden bg-[var(--canvas)] pb-16"
     >
       {sakuraMode === 'all-pages' && (
         <>
@@ -66,7 +66,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
               triggerNeuronWaveFromEvent(e, 'page', '#FF9AD5');
               onBack();
             }}
-            className="btn-secondary btn-sm min-h-[44px]"
+            className="btn-secondary btn-sm"
           >
             ← Back to Projects
           </button>
@@ -89,7 +89,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
                   sakuraMode === 'all-pages' ? 'hero-footer' : 'all-pages'
                 )
               }
-              className="min-h-[44px] rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 font-ui text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)] sm:min-h-0 sm:px-3 sm:py-1"
+              className="rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 font-ui text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--sodium-soft)]"
             >
               {isDark ? 'Sakura & Snow' : 'Sakura'}:{' '}
               {sakuraMode === 'all-pages' ? 'All Pages' : 'Hero & Footer'}
@@ -163,7 +163,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
 
         {/* Highlights + Stack Grid */}
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="bento-card p-5 sm:p-7 lg:col-span-8">
+          <div className="bento-card p-7 lg:col-span-8">
             <div className="flex items-center gap-2">
               <span
                 aria-hidden="true"
@@ -206,7 +206,7 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
             )}
           </div>
 
-          <div className="bento-card-ink p-5 sm:p-7 lg:col-span-4">
+          <div className="bento-card-ink p-7 lg:col-span-4">
             <div className="flex items-center justify-between gap-2">
               <p className="t-micro font-bold text-[var(--sakura)]">
                 Tools &amp; Stack

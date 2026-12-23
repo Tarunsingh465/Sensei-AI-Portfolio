@@ -600,7 +600,7 @@ export const App: React.FC = () => {
             window.scrollTo({ top: 0, behavior: motionOn ? 'smooth' : 'auto' });
           }}
           aria-label="Scroll back to top"
-          className="btn-top-sakura mobile-bottom-bar-offset fixed left-3 bottom-[calc(62px+env(safe-area-inset-bottom,0px))] z-[68] min-h-[44px] touch-manipulation lg:right-6 lg:left-auto lg:bottom-6"
+          className="btn-top-sakura fixed right-4 bottom-20 z-[68] lg:right-6 lg:bottom-6"
         >
           <svg
             width="14"

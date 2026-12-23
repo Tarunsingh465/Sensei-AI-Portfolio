@@ -314,7 +314,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 onScroll={handleMobileCarouselScroll}
                 role="region"
                 aria-label="Featured projects carousel"
-                className="mobile-snap-carousel -mx-4 gap-3.5 px-4 pb-2 sm:-mx-6 sm:gap-4 sm:px-6"
+                className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:gap-4 sm:px-6 [&::-webkit-scrollbar]:hidden"
               >
                 {featuredProjects.map((proj, idx) => {
                   const isSelected = idx === safeActiveIdx;
@@ -332,7 +332,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     <article
                       key={proj.id}
                       data-active={isSelected ? 'true' : 'false'}
-                      className={`gallery-mobile-card mobile-snap-slide ${meta.accentClass} flex w-[86vw] max-w-[390px] flex-col overflow-hidden sm:w-[47%] sm:max-w-[440px]`}
+                      className={`gallery-mobile-card ${meta.accentClass} flex w-[86vw] max-w-[390px] shrink-0 snap-center flex-col overflow-hidden sm:w-[47%] sm:max-w-[440px]`}
                     >
                       {vis && (
                         <div className="relative h-48 w-full shrink-0 overflow-hidden bg-[#060913] sm:h-52">
@@ -516,12 +516,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             {/* Enlarged 15px Sliding Frosted Filter Tabs (Left) + Inline 15px Search Input (Right) */}
             <div className="mt-6 flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
               <div
+                ref={dockRef}
                 data-rv="slide-left"
                 style={{ '--rv-i': 2 } as React.CSSProperties}
-                className="filter-rail-fade w-full min-w-0 xl:w-auto"
-              >
-              <div
-                ref={dockRef}
                 className="additional-filter-dock"
                 role="group"
                 aria-label="Filter additional projects"
@@ -572,7 +569,6 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   </button>
                 ))}
               </div>
-              </div>
 
               <div
                 data-rv="slide-right"
@@ -614,7 +610,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search FastAPI, BERT, Power BI..."
-                    className="h-full w-full bg-transparent py-2.5 pr-4 pl-2.5 font-ui text-[16px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none md:text-[15px]"
+                    className="h-full w-full bg-transparent py-2.5 pr-4 pl-2.5 font-ui text-[15px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
                   />
                 </div>
               </div>

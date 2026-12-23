@@ -77,11 +77,11 @@ export const ResearchObservatoryPage: React.FC<ResearchObservatoryPageProps> = (
   };
 
   return (
-    <article className="observatory-page-shell relative flex min-h-[100dvh] flex-col overflow-hidden pt-[calc(var(--header-h)+env(safe-area-inset-top,0px)+14px)] pb-[calc(64px+env(safe-area-inset-bottom,0px))] text-[#F5F2EB] lg:pb-10">
+    <article className="observatory-page-shell relative flex min-h-[calc(100vh-4rem)] flex-col overflow-hidden pb-10 pt-24 text-[#F5F2EB] sm:pt-24">
       {/* Subtle twilight starfield matching outer Section 05 mood */}
       <DeepSpaceBackdrop tintHex="#FF8AD2" dense={false} animated={plotPlaying} />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1220px] flex-1 flex-col justify-between gap-4 px-4 sm:px-8">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1220px] flex-1 flex-col justify-between gap-4 px-5 sm:px-8">
         {/* Top Utility Strip — Deep-Plum Gold-Trimmed Pills Matching Outer Section 05 */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F5C76B]/20 pb-3.5">
           <button
@@ -90,16 +90,13 @@ export const ResearchObservatoryPage: React.FC<ResearchObservatoryPageProps> = (
               triggerNeuronWaveFromEvent(e, 'page', '#F5C76B');
               onBack();
             }}
-            className="observatory-ghost-btn min-h-[44px] sm:min-h-0"
+            className="observatory-ghost-btn"
           >
             <span aria-hidden="true">←</span>
             <span>Back to Orbit</span>
           </button>
 
-          <nav
-            aria-label="Switch research planet"
-            className="no-scrollbar flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0"
-          >
+          <nav aria-label="Switch research planet" className="flex flex-wrap items-center gap-1.5">
             {allTopics.map((item) => {
               const im = CELESTIAL_META[item.id] ?? FALLBACK_CELESTIAL_META;
               const active = item.id === topic.id;
@@ -114,7 +111,7 @@ export const ResearchObservatoryPage: React.FC<ResearchObservatoryPageProps> = (
                     triggerNeuronWaveFromEvent(e, 'widget', im.waveHex);
                     onSelectTopic(item);
                   }}
-                  className={`observatory-jump-dot min-h-[38px] shrink-0 sm:min-h-0 ${active ? 'is-active' : ''}`}
+                  className={`observatory-jump-dot ${active ? 'is-active' : ''}`}
                   style={{ '--jump-accent': im.waveHex } as React.CSSProperties}
                 >
                   <span
@@ -198,7 +195,7 @@ export const ResearchObservatoryPage: React.FC<ResearchObservatoryPageProps> = (
                       type="button"
                       aria-pressed={!plotPlaying}
                       onClick={() => setPlotPlaying((p) => !p)}
-                      className="observatory-ctrl-btn min-h-[40px] sm:min-h-0"
+                      className="observatory-ctrl-btn"
                     >
                       {plotPlaying ? '⏸ Pause' : '▶ Play'}
                     </button>
@@ -207,7 +204,7 @@ export const ResearchObservatoryPage: React.FC<ResearchObservatoryPageProps> = (
                       type="button"
                       aria-pressed={altMode}
                       onClick={() => setAltMode((a) => !a)}
-                      className="observatory-ctrl-btn min-h-[40px] sm:min-h-0"
+                      className="observatory-ctrl-btn"
                     >
                       {altMode ? 'Standard' : 'Overlay'}
                     </button>

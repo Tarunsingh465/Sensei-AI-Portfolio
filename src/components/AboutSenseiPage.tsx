@@ -61,7 +61,7 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
   };
 
   return (
-    <article className="pixel-dot-bg pixel-reveal relative overflow-hidden bg-[var(--canvas)] pb-[calc(68px+env(safe-area-inset-bottom,0px))] lg:pb-20">
+    <article className="pixel-dot-bg pixel-reveal relative overflow-hidden bg-[var(--canvas)] pb-20">
       {sakuraMode !== 'off' && (
         <>
           <PixelSakuraBranch
@@ -212,7 +212,7 @@ export const AboutSenseiPage: React.FC<AboutSenseiPageProps> = ({
                         setPortraitTheme(id);
                         setPortraitLocked(false);
                       }}
-                      className={`min-h-[44px] rounded-xl border-[1.5px] border-[var(--border-strong)] px-2 py-1 text-xs font-extrabold whitespace-nowrap transition-colors sm:min-h-[40px] ${
+                      className={`min-h-[40px] rounded-xl border-[1.5px] border-[var(--border-strong)] px-2 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-[var(--tab-active-bg)] text-[var(--tab-active-fg)]'
                           : 'bg-[var(--sodium-soft)] text-[var(--ink)] hover:bg-[var(--sakura-light)]'

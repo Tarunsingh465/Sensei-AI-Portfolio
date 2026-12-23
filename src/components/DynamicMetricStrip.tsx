@@ -161,7 +161,7 @@ export const DynamicMetricStrip: React.FC<DynamicMetricStripProps> = ({
         className="rv-stage-hairline pointer-events-none absolute top-0 right-0 left-0 z-10 h-[1px] origin-left bg-gradient-to-r from-[var(--rose)] via-[var(--sakura)] to-transparent"
       />
       <div className="studio-wrap">
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
           {topStats.map((st, idx) => {
             const shadeClass = `kpi-shade-${idx + 1}`;
             const waveHex = isDark
@@ -190,7 +190,7 @@ export const DynamicMetricStrip: React.FC<DynamicMetricStripProps> = ({
                     <button
                       type="button"
                       onClick={(e) => triggerNeuronWaveFromEvent(e, 'widget', waveHex)}
-                      className="relative z-10 flex h-full w-full flex-col justify-between px-3.5 py-4 text-left sm:px-6 sm:py-6"
+                      className="relative z-10 flex h-full w-full flex-col justify-between px-5 py-5 text-left sm:px-6 sm:py-6"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
@@ -207,7 +207,7 @@ export const DynamicMetricStrip: React.FC<DynamicMetricStripProps> = ({
                       </div>
 
                       <p
-                        className="font-mono-num mt-2.5 text-[1.6rem] leading-tight font-extrabold tracking-tight min-[380px]:text-3xl sm:mt-3.5 sm:text-4xl xl:text-[2.65rem]"
+                        className="font-mono-num mt-3.5 text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl xl:text-[2.65rem]"
                         style={{ color: 'var(--kpi-num)' }}
                       >
                         <AnimatedScrollMetricValue
@@ -219,7 +219,7 @@ export const DynamicMetricStrip: React.FC<DynamicMetricStripProps> = ({
                       </p>
 
                       <p
-                        className="t-small mt-1.5 text-[12.5px] font-semibold leading-snug min-[380px]:text-[13.5px] sm:mt-2 sm:text-sm"
+                        className="t-small mt-2 text-sm font-semibold leading-snug"
                         style={{ color: 'var(--kpi-label)' }}
                       >
                         {st.label}

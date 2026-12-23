@@ -284,7 +284,7 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
       <h1 className="sr-only">{wordmark}</h1>
       <canvas
         ref={canvasRef}
-        className="block w-full cursor-pointer touch-pan-y select-none"
+        className="block w-full cursor-pointer select-none"
         style={{ aspectRatio: `${layout.cols} / ${layout.rows + 1.8}` }}
         role="img"
         aria-label={`${wordmark} interactive pixelated heading. Click to trigger a pixel neural wave.`}

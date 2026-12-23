@@ -181,11 +181,11 @@ export const TieredSkillsSection: React.FC<TieredSkillsSectionProps> = ({
           <div
             data-rv="slide-right"
             style={{ '--rv-i': 2 } as React.CSSProperties}
-            className="filter-rail-fade w-full min-w-0 lg:w-auto lg:shrink-0"
+            className="shrink-0 self-start lg:self-auto"
           >
             <div
               ref={dockRef}
-              className="additional-filter-dock shrink-0 self-start sm:flex-nowrap lg:self-auto"
+              className="additional-filter-dock shrink-0 sm:flex-nowrap"
               role="group"
               aria-label="Filter skill tiers"
             >

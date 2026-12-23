@@ -353,16 +353,6 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
   const [resetToast, setResetToast] = useState<string>('');
   const [booping, setBooping] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [isMobileSheet, setIsMobileSheet] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
-  const [mobileViewportStyle, setMobileViewportStyle] = useState<{
-    height: string;
-    top: string;
-  }>({ height: '100dvh', top: '0px' });
-  const sheetSwipeYRef = useRef<number | null>(null);
-  const isMobileSheetRef = useRef(isMobileSheet);
-  isMobileSheetRef.current = isMobileSheet;
 
   const [dims, setDims] = useState<{ width: number; height: number }>(() =>
     getWindowDimensions(initialPrefs.expanded)
@@ -434,11 +424,6 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
   const applyTransform = useCallback((x: number, y: number, active: boolean) => {
     const el = windowRef.current;
     if (!el) return;
-    if (isMobileSheetRef.current) {
-      el.style.transform = '';
-      el.style.willChange = 'auto';
-      return;
-    }
     el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
     el.style.willChange = active ? 'transform' : 'auto';
   }, []);
@@ -619,38 +604,9 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
     };
   }, [stopPhysicsLoop]);
 
-  // Lock background page scroll while full-screen mobile sheet is active
+  // Re-clamp window dimensions & position on viewport resize
   useEffect(() => {
-    if (!isMobileSheet) return;
-    const prevOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
-    return () => {
-      document.documentElement.style.overflow = prevOverflow;
-    };
-  }, [isMobileSheet]);
-
-  // Re-clamp desktop window dimensions & sync mobile sheet height with visualViewport (iOS/Android software keyboard)
-  useEffect(() => {
-    const syncViewport = () => {
-      const mobile = window.innerWidth < 768;
-      isMobileSheetRef.current = mobile;
-      setIsMobileSheet(mobile);
-
-      if (mobile) {
-        stopPhysicsLoop();
-        const vv = window.visualViewport;
-        if (vv) {
-          setMobileViewportStyle({
-            height: `${Math.round(vv.height)}px`,
-            top: `${Math.max(0, Math.round(vv.offsetTop))}px`,
-          });
-        } else {
-          setMobileViewportStyle({ height: '100dvh', top: '0px' });
-        }
-        applyTransform(0, 0, false);
-        return;
-      }
-
+    const onResize = () => {
       const nextDims = getWindowDimensions(expandedRef.current);
       dimsRef.current = nextDims;
       setDims(nextDims);
@@ -669,16 +625,9 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
       moveToTarget(clamped.x, clamped.y, nextDims.width, nextDims.height, false);
     };
 
-    syncViewport();
-    window.addEventListener('resize', syncViewport, { passive: true });
-    window.visualViewport?.addEventListener('resize', syncViewport, { passive: true });
-    window.visualViewport?.addEventListener('scroll', syncViewport, { passive: true });
-    return () => {
-      window.removeEventListener('resize', syncViewport);
-      window.visualViewport?.removeEventListener('resize', syncViewport);
-      window.visualViewport?.removeEventListener('scroll', syncViewport);
-    };
-  }, [applyTransform, moveToTarget, stopPhysicsLoop]);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, [applyTransform, moveToTarget]);
 
   // Keep chat scrolled to newest reply
   useEffect(() => {
@@ -735,7 +684,6 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
   }, [onResetChat, showToast]);
 
   const handleHeaderPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isMobileSheetRef.current) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     // Do not hijack clicks on interactive header controls
     if ((e.target as HTMLElement).closest('button, input, a')) return;
@@ -944,80 +892,40 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
     <aside
       ref={windowRef}
       role="dialog"
-      aria-modal={isMobileSheet ? 'true' : undefined}
       aria-label={`${config.name} studio dashboard`}
       data-dragging={isDragging ? 'true' : 'false'}
-      data-mobile-sheet={isMobileSheet ? 'true' : 'false'}
-      className={
-        isMobileSheet
-          ? 'sensei-studio-window sensei-mobile-sheet flex flex-col overflow-hidden'
-          : 'sensei-studio-window fixed top-0 left-0 z-[85] flex flex-col overflow-hidden rounded-2xl'
-      }
-      style={
-        isMobileSheet
-          ? {
-              height: mobileViewportStyle.height,
-              top: mobileViewportStyle.top,
-              bottom: 'auto',
-            }
-          : {
-              width: `${dims.width}px`,
-              height: `${dims.height}px`,
-            }
-      }
+      className="sensei-studio-window fixed top-0 left-0 z-[85] flex flex-col overflow-hidden rounded-2xl"
+      style={{
+        width: `${dims.width}px`,
+        height: `${dims.height}px`,
+      }}
     >
       <div className="sensei-studio-deck-inner flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Subtle pull-down dismiss bar on full-screen mobile sheet */}
-      {isMobileSheet && (
-        <div
-          aria-hidden="true"
-          className="flex shrink-0 justify-center bg-[#181411] pt-2 pb-0.5"
-        >
-          <span className="h-1 w-10 rounded-full bg-[#E5B362]/45" />
-        </div>
-      )}
-
       {/* Top machined amber-brass hairline edge */}
       <div aria-hidden="true" className="sensei-studio-brass-line h-[1.5px] w-full shrink-0" />
 
-      {/* Draggable Obsidian Header Bar (swipe down to close on mobile sheet) */}
+      {/* Draggable Obsidian Header Bar */}
       <div
         onPointerDown={handleHeaderPointerDown}
-        onDoubleClick={isMobileSheet ? undefined : handleHeaderDoubleClick}
-        onTouchStart={(e) => {
-          if (!isMobileSheet) return;
-          if ((e.target as HTMLElement).closest('button, input, a')) return;
-          sheetSwipeYRef.current = e.touches[0]?.clientY ?? null;
-        }}
-        onTouchEnd={(e) => {
-          if (!isMobileSheet) return;
-          const startY = sheetSwipeYRef.current;
-          const endY = e.changedTouches[0]?.clientY ?? null;
-          sheetSwipeYRef.current = null;
-          if (startY !== null && endY !== null && endY - startY > 68) {
-            onClose();
-          }
-        }}
-        title={isMobileSheet ? 'Swipe down to close' : 'Drag to move · Double-click to resize'}
+        onDoubleClick={handleHeaderDoubleClick}
+        title="Drag to move · Double-click to resize"
         className={`sensei-studio-header flex shrink-0 touch-none items-center justify-between gap-2 px-3.5 py-2.5 select-none ${
-          isMobileSheet ? '' : isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
         <div className="relative z-10 flex min-w-0 items-center gap-2.5">
-          {/* Subtle 6-dot tactile brass drag grip (desktop/tablet floating mode) */}
-          {!isMobileSheet && (
-            <span
-              aria-hidden="true"
-              className="grid shrink-0 grid-cols-2 gap-[3px] opacity-55"
-            >
-              {[0, 1, 2, 3, 4, 5].map((d) => (
-                <span
-                  key={d}
-                  className="h-[3px] w-[3px] rounded-full bg-[#E5B362]"
-                />
-              ))}
-            </span>
-          )}
+          {/* Subtle 6-dot tactile brass drag grip */}
+          <span
+            aria-hidden="true"
+            className="grid shrink-0 grid-cols-2 gap-[3px] opacity-55"
+          >
+            {[0, 1, 2, 3, 4, 5].map((d) => (
+              <span
+                key={d}
+                className="h-[3px] w-[3px] rounded-full bg-[#E5B362]"
+              />
+            ))}
+          </span>
 
           {/* Boopable Obsidian-Framed Sensei-AI Pixel Avatar */}
           <button
@@ -1056,42 +964,38 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
               {resetToast}
             </span>
           )}
-          {!isMobileSheet && (
-            <button
-              type="button"
-              onClick={handleToggleExpand}
-              aria-label={expanded ? 'Compact Sensei-AI window' : 'Expand Sensei-AI window'}
-              title={expanded ? 'Compact view' : 'Expand view'}
-              className="sensei-studio-btn-ghost inline-flex h-8 w-8 items-center justify-center rounded-lg"
-            >
-              {expanded ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polyline points="4 14 10 14 10 20" />
-                  <polyline points="20 10 14 10 14 4" />
-                  <line x1="14" y1="10" x2="21" y2="3" />
-                  <line x1="3" y1="21" x2="10" y2="14" />
-                </svg>
-              ) : (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polyline points="15 3 21 3 21 9" />
-                  <polyline points="9 21 3 21 3 15" />
-                  <line x1="21" y1="3" x2="14" y2="10" />
-                  <line x1="3" y1="21" x2="10" y2="14" />
-                </svg>
-              )}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleToggleExpand}
+            aria-label={expanded ? 'Compact Sensei-AI window' : 'Expand Sensei-AI window'}
+            title={expanded ? 'Compact view' : 'Expand view'}
+            className="sensei-studio-btn-ghost inline-flex h-8 w-8 items-center justify-center rounded-lg"
+          >
+            {expanded ? (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="4 14 10 14 10 20" />
+                <polyline points="20 10 14 10 14 4" />
+                <line x1="14" y1="10" x2="21" y2="3" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9" />
+                <polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+            )}
+          </button>
 
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${config.name} studio`}
             title="Close (Esc)"
-            className={`sensei-studio-btn-ghost inline-flex items-center justify-center rounded-lg ${
-              isMobileSheet ? 'h-11 w-11' : 'h-8 w-8'
-            }`}
+            className="sensei-studio-btn-ghost inline-flex h-8 w-8 items-center justify-center rounded-lg"
           >
-            <svg width={isMobileSheet ? '18' : '14'} height={isMobileSheet ? '18' : '14'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -1120,9 +1024,7 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center justify-center gap-1.5 text-[12.5px] font-semibold tracking-[0.015em] whitespace-nowrap transition-colors ${
-                isMobileSheet ? 'h-11' : 'h-10'
-              } ${
+              className={`flex h-10 items-center justify-center gap-1.5 text-[12.5px] font-semibold tracking-[0.015em] whitespace-nowrap transition-colors ${
                 active ? 'text-[#F4D292]' : 'text-[#A69A87] hover:text-[#F6F0E4]'
               }`}
             >
@@ -1292,13 +1194,13 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
                 disabled={isLoading}
                 maxLength={600}
                 placeholder="Ask about projects, AI/ML, or Japan…"
-                className="sensei-studio-bare-input min-h-[40px] min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-[16px] text-[#F6F0E4] placeholder:text-[#8D806E] focus:outline-none disabled:opacity-60 md:h-9 md:min-h-0 md:text-[13.5px]"
+                className="sensei-studio-bare-input h-9 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-[13.5px] text-[#F6F0E4] placeholder:text-[#8D806E] focus:outline-none disabled:opacity-60"
               />
               {isLoading ? (
                 <button
                   type="button"
                   onClick={onAbortStream}
-                  className="min-h-[40px] shrink-0 rounded-lg border border-[#E06B6B]/55 bg-[#341B1B] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-[#FCA5A5] transition-colors hover:bg-[#E06B6B] hover:text-[#15110C] md:min-h-0"
+                  className="shrink-0 rounded-lg border border-[#E06B6B]/55 bg-[#341B1B] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-[#FCA5A5] transition-colors hover:bg-[#E06B6B] hover:text-[#15110C]"
                 >
                   Stop
                 </button>
@@ -1306,7 +1208,7 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
                 <button
                   type="submit"
                   disabled={!input.trim()}
-                  className="sensei-studio-btn-brass min-h-[40px] shrink-0 rounded-lg px-4 py-1.5 text-xs font-bold whitespace-nowrap md:min-h-0"
+                  className="sensei-studio-btn-brass shrink-0 rounded-lg px-4 py-1.5 text-xs font-bold whitespace-nowrap"
                 >
                   Send
                 </button>
@@ -1335,7 +1237,7 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
                 onChange={(e) => setTopicQuery(e.target.value)}
                 placeholder="Filter topics (RAG, internship, Japan…)"
                 aria-label="Filter Sensei-AI topics"
-                className="sensei-studio-bare-input min-w-0 flex-1 bg-transparent text-[16px] text-[#F6F0E4] placeholder:text-[#8D806E] focus:outline-none md:text-[13px]"
+                className="sensei-studio-bare-input min-w-0 flex-1 bg-transparent text-[13px] text-[#F6F0E4] placeholder:text-[#8D806E] focus:outline-none"
               />
               {topicQuery && (
                 <button
@@ -1497,41 +1399,37 @@ export const SenseiStudioDashboard: React.FC<SenseiStudioDashboardProps> = ({
               </button>
             </div>
 
-            {!isMobileSheet && (
-              <>
-                <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-                  <div>
-                    <p className="text-[13.5px] font-semibold text-[#F6F0E4]">Window Size</p>
-                    <p className="text-[12px] text-[#A69A87]">
-                      Switch between compact card and wide studio
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleToggleExpand}
-                    className="sensei-studio-btn-ghost min-w-[84px] rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
-                  >
-                    {expanded ? 'Compact' : 'Expand'}
-                  </button>
-                </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+              <div>
+                <p className="text-[13.5px] font-semibold text-[#F6F0E4]">Window Size</p>
+                <p className="text-[12px] text-[#A69A87]">
+                  Switch between compact card and wide studio
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleExpand}
+                className="sensei-studio-btn-ghost min-w-[84px] rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
+              >
+                {expanded ? 'Compact' : 'Expand'}
+              </button>
+            </div>
 
-                <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-                  <div>
-                    <p className="text-[13.5px] font-semibold text-[#F6F0E4]">Window Position</p>
-                    <p className="text-[12px] text-[#A69A87]">
-                      Snap back to the bottom-right corner
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleResetPosition}
-                    className="sensei-studio-btn-ghost min-w-[84px] rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
-                  >
-                    Snap Back
-                  </button>
-                </div>
-              </>
-            )}
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+              <div>
+                <p className="text-[13.5px] font-semibold text-[#F6F0E4]">Window Position</p>
+                <p className="text-[12px] text-[#A69A87]">
+                  Snap back to the bottom-right corner
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleResetPosition}
+                className="sensei-studio-btn-ghost min-w-[84px] rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
+              >
+                Snap Back
+              </button>
+            </div>
           </div>
 
           {/* Conversation Maintenance */}
