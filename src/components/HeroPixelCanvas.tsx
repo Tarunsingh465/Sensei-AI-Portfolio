@@ -198,8 +198,9 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
       }
     };
 
+    let inView = true;
     const kick = () => {
-      if (!rafId) {
+      if (!rafId && inView && !document.hidden) {
         rafId = window.requestAnimationFrame(draw);
       }
     };
@@ -250,6 +251,33 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
       });
     }
 
+    const obs =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              inView = entries.some((entry) => entry.isIntersecting);
+              if (inView && !document.hidden) {
+                kick();
+              } else if (rafId) {
+                window.cancelAnimationFrame(rafId);
+                rafId = 0;
+              }
+            },
+            { rootMargin: '120px 0px' }
+          )
+        : null;
+    obs?.observe(canvas);
+
+    const onVisibility = () => {
+      if (document.hidden && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!document.hidden && inView) {
+        kick();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
     kick();
     const ro = new ResizeObserver(() => {
       if (resizeRafId) return;
@@ -271,6 +299,8 @@ export const HeroPixelCanvas: React.FC<HeroPixelCanvasProps> = ({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       if (resizeRafId) window.cancelAnimationFrame(resizeRafId);
+      obs?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       unsubTier();
       ro.disconnect();
       canvas.removeEventListener('pointermove', onMove);

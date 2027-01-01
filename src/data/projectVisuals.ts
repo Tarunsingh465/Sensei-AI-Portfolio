@@ -1,8 +1,8 @@
-import tyrionImg from '../assets/images/photo_tyrion_rag_1797418539054.jpg';
-import turbofanImg from '../assets/images/photo_turbofan_rul_1797418539275.jpg';
-import guardianImg from '../assets/images/photo_guardian_ids_1797418539272.jpg';
-import barracudaImg from '../assets/images/photo_barracuda_ops_1797418539856.jpg';
-import thoraxlensImg from '../assets/images/photo_thoraxlens_xai_1797418539267.jpg';
+import tyrionImg from '../assets/images/photo_tyrion_rag_1797418539054.webp';
+import turbofanImg from '../assets/images/photo_turbofan_rul_1797418539275.webp';
+import guardianImg from '../assets/images/photo_guardian_ids_1797418539272.webp';
+import barracudaImg from '../assets/images/photo_barracuda_ops_1797418539856.webp';
+import thoraxlensImg from '../assets/images/photo_thoraxlens_xai_1797418539267.webp';
 
 export interface ProjectVisualMeta {
   src: string;

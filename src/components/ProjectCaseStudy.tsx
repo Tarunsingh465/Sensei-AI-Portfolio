@@ -108,6 +108,8 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({
                 <img
                   src={vis.src}
                   alt={vis.alt}
+                  decoding="async"
+                  fetchPriority="high"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover object-center"
                 />

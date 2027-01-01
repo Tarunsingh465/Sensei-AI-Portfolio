@@ -2558,7 +2558,6 @@ html.motion-on .constellation-stage {
     transparent 72%
   );
   filter: blur(36px);
-  will-change: transform;
 }
 
 .constellation-aurora-blob-b {
@@ -2576,7 +2575,6 @@ html.motion-on .constellation-stage {
     transparent 74%
   );
   filter: blur(38px);
-  will-change: transform;
 }
 
 html.motion-on .constellation-aurora-blob-a {
@@ -6219,9 +6217,18 @@ html[data-perf-tier='balanced'] .research-manuscript-spotlight,
 html[data-perf-tier='balanced'] .research-filter-dock,
 html[data-perf-tier='balanced'] .footer-bento-card,
 html[data-perf-tier='balanced'] .jp-envelope-closed,
+html[data-perf-tier='balanced'] .skill-card-glass,
+html[data-perf-tier='balanced'] .constellation-hud-dock,
+html[data-perf-tier='balanced'] .constellation-pod,
+html[data-perf-tier='balanced'] .research-orbital-ctrl,
 html[data-perf-tier='balanced'] header {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+}
+
+html[data-perf-tier='balanced'] .constellation-aurora-blob-a,
+html[data-perf-tier='balanced'] .constellation-aurora-blob-b {
+  filter: none;
 }
 
 html[data-perf-tier='lite'] .editorial-preview-col,
@@ -6233,12 +6240,67 @@ html[data-perf-tier='lite'] .research-manuscript-spotlight,
 html[data-perf-tier='lite'] .research-filter-dock,
 html[data-perf-tier='lite'] .footer-bento-card,
 html[data-perf-tier='lite'] .jp-envelope-closed,
+html[data-perf-tier='lite'] .skill-card-glass,
+html[data-perf-tier='lite'] .constellation-hud-dock,
+html[data-perf-tier='lite'] .constellation-pod,
+html[data-perf-tier='lite'] .spotlight-modal-backdrop,
+html[data-perf-tier='lite'] .research-orbital-ctrl,
+html[data-perf-tier='lite'] .btn-magnetic-gallery-ghost,
+html[data-perf-tier='lite'] .btn-magnetic-surface,
+html[data-perf-tier='lite'] .btn-glass,
+html[data-perf-tier='lite'] .btn-top-sakura,
 html[data-perf-tier='lite'] header,
 html[data-perf-tier='lite'] .backdrop-blur-md,
 html[data-perf-tier='lite'] .backdrop-blur-sm,
-html[data-perf-tier='lite'] .backdrop-blur-lg {
+html[data-perf-tier='lite'] .backdrop-blur-lg,
+html[data-perf-tier='lite'] .backdrop-blur-xl {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+/* Remove redundant 36px/38px GPU blur passes over soft radial aurora gradients on lite devices */
+html[data-perf-tier='lite'] .constellation-aurora-blob-a,
+html[data-perf-tier='lite'] .constellation-aurora-blob-b {
+  filter: none !important;
+  animation: none !important;
+}
+
+/* High-opacity crisp surface matching on lite tier so zero visual polish is lost without blur */
+html[data-perf-tier='lite'] .constellation-pod {
+  background: rgba(255, 252, 254, 0.96);
+}
+
+html.dark[data-perf-tier='lite'] .constellation-pod {
+  background: rgba(16, 22, 42, 0.96);
+}
+
+html[data-perf-tier='lite'] .constellation-hud-dock {
+  background: rgba(255, 252, 254, 0.96);
+}
+
+html.dark[data-perf-tier='lite'] .constellation-hud-dock {
+  background: rgba(11, 16, 32, 0.96);
+}
+
+html[data-perf-tier='lite'] .spotlight-modal-backdrop {
+  background: rgba(5, 8, 18, 0.86);
+}
+
+/* Sticky-safe off-screen section skipping: drastically cuts initial layout & scroll paint work */
+#experience,
+#research,
+#contact,
+footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+#contact {
+  contain-intrinsic-size: auto 620px;
+}
+
+footer {
+  contain-intrinsic-size: auto 420px;
 }
 
 html[data-perf-tier='lite'] .editorial-preview-col {

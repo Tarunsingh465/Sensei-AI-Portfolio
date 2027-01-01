@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import senseiCleanPortraitUrl from '../assets/images/sensei_clean_portrait_1796842402329.jpg';
+import senseiCleanPortraitUrl from '../assets/images/sensei_clean_portrait_1796842402329.webp';
 import {
   PORTRAIT_THEMES,
   TARUN_PIXEL_PORTRAIT,
@@ -177,6 +177,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                   <img
                     src={senseiCleanPortraitUrl}
                     alt="Clean-shaven studio portrait of Tarun Singh"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setImgError(true)}
                     className={`absolute inset-0 h-full w-full object-cover object-top transition-all duration-300 ${

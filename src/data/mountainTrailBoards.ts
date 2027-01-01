@@ -2,7 +2,7 @@ import boardSakuraImg from '../assets/images/board_scenery_sakura_1796972362401.
 import boardBambooImg from '../assets/images/board_scenery_bamboo_1796972359949.jpg';
 import boardFujiImg from '../assets/images/board_scenery_fuji_1796972361481.jpg';
 import boardPagodaImg from '../assets/images/board_scenery_pagoda_1796972361516.jpg';
-import senseiStudioPortrait from '../assets/images/sensei_clean_portrait_1796842402329.jpg';
+import senseiStudioPortrait from '../assets/images/sensei_clean_portrait_1796842402329.webp';
 
 export interface MountainWoodenBoard {
   id: string;

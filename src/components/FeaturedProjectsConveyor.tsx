@@ -450,7 +450,8 @@ export const FeaturedProjectsConveyor: React.FC<FeaturedProjectsConveyorProps> =
                   }}
                   src={vis.src}
                   alt={isPrimary ? vis.alt : ''}
-                  loading="lazy"
+                  loading={isPrimary ? 'eager' : 'lazy'}
+                  fetchPriority={isPrimary ? 'high' : 'auto'}
                   decoding="async"
                   referrerPolicy="no-referrer"
                   className="conveyor-card-photo"

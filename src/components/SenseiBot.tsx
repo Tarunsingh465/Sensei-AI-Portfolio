@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ROBOT_SPRITES, TOKENS } from '../data/glyphs';
 import {
   LONG_DRAG_TARUN_COMPLAINTS,
@@ -21,10 +21,12 @@ import {
   type SoundLevel,
 } from '../utils/chiptuneAudio';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from '../utils/neuronWave';
-import {
-  SenseiStudioDashboard,
-  type StudioChatMessage,
-} from './SenseiStudioDashboard';
+import { runOncePrefetch } from '../utils/prefetch';
+import type { StudioChatMessage } from './SenseiStudioDashboard';
+
+const loadSenseiStudioDashboard = () =>
+  import('./SenseiStudioDashboard').then((m) => ({ default: m.SenseiStudioDashboard }));
+const SenseiStudioDashboard = React.lazy(loadSenseiStudioDashboard);
 
 type ChatMessage = StudioChatMessage;
 
@@ -266,8 +268,9 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     }
 
     let rafId = 0;
+    let pauseTimer = 0;
+    let disposed = false;
     let walking = false;
-    let pauseUntil = performance.now() + 2100;
     let targetX = posRef.current.x;
     let targetY = posRef.current.y;
     let lastTime = performance.now();
@@ -292,47 +295,74 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
       }
     };
 
+    const scheduleNextWalk = (delayMs: number) => {
+      window.clearTimeout(pauseTimer);
+      if (disposed || document.hidden) return;
+      pauseTimer = window.setTimeout(() => {
+        if (disposed || document.hidden) return;
+        pickNextPerimeterTarget();
+        walking = true;
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(loop);
+      }, delayMs);
+    };
+
     const loop = (now: number) => {
+      rafId = 0;
+      if (disposed || document.hidden || !walking) return;
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      if (!walking) {
-        if (now >= pauseUntil) {
-          pickNextPerimeterTarget();
-          walking = true;
-        }
-      } else {
-        const cur = posRef.current;
-        const dx = targetX - cur.x;
-        const dy = targetY - cur.y;
-        const dist = Math.hypot(dx, dy);
+      const cur = posRef.current;
+      const dx = targetX - cur.x;
+      const dy = targetY - cur.y;
+      const dist = Math.hypot(dx, dy);
 
-        if (dist < 4) {
-          walking = false;
-          pauseUntil = now + 2600 + Math.random() * 2400;
-          setSpriteFrame('idle');
-        } else {
-          const speed = 78;
-          const step = Math.min(dist, speed * dt);
-          const nx = cur.x + (dx / dist) * step;
-          const ny = cur.y + (dy / dist) * step;
-          setFacingLeft(dx < -2);
-          posRef.current = { x: nx, y: ny };
-          setPos({ x: nx, y: ny });
+      if (dist < 4) {
+        walking = false;
+        setSpriteFrame('idle');
+        scheduleNextWalk(2600 + Math.random() * 2400);
+        return;
+      }
 
-          stepTick += dt;
-          if (stepTick > 0.22) {
-            stepTick = 0;
-            setSpriteFrame((prev) => (prev === 'walkA' ? 'walkB' : 'walkA'));
-          }
-        }
+      const speed = 78;
+      const step = Math.min(dist, speed * dt);
+      const nx = cur.x + (dx / dist) * step;
+      const ny = cur.y + (dy / dist) * step;
+      setFacingLeft(dx < -2);
+      posRef.current = { x: nx, y: ny };
+      setPos({ x: nx, y: ny });
+
+      stepTick += dt;
+      if (stepTick > 0.22) {
+        stepTick = 0;
+        setSpriteFrame((prev) => (prev === 'walkA' ? 'walkB' : 'walkA'));
       }
 
       rafId = window.requestAnimationFrame(loop);
     };
 
-    rafId = window.requestAnimationFrame(loop);
-    return () => window.cancelAnimationFrame(rafId);
+    const onVisibility = () => {
+      if (document.hidden) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+        window.clearTimeout(pauseTimer);
+      } else if (walking) {
+        lastTime = performance.now();
+        if (!rafId) rafId = window.requestAnimationFrame(loop);
+      } else {
+        scheduleNextWalk(1800);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    scheduleNextWalk(2100);
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(pauseTimer);
+    };
   }, [isActuallyRoaming, isHovered, isOpen, isDragging]);
 
   useEffect(() => {
@@ -346,6 +376,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     let thoughtClearTimeout = 0;
 
     const blinkInterval = window.setInterval(() => {
+      if (document.hidden) return;
       if (!isHoveredRef.current && !isDraggingRef.current) {
         setSpriteFrame((cur) => (cur === 'idle' ? 'blink' : cur));
         blinkResetTimeout = window.setTimeout(() => {
@@ -355,6 +386,7 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
     }, 4200);
 
     const thoughtInterval = window.setInterval(() => {
+      if (document.hidden) return;
       if (!isHoveredRef.current && !isDraggingRef.current && config.idleThoughts.length > 0) {
         const nextLine = config.idleThoughts[thoughtIdx % config.idleThoughts.length];
         thoughtIdx += 1;
@@ -888,7 +920,11 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
               onPointerUp={finishDrag}
               onPointerCancel={finishDrag}
               onClick={handleBotClick}
-              onMouseEnter={handleBotHover}
+              onMouseEnter={() => {
+                runOncePrefetch('sensei-studio', loadSenseiStudioDashboard);
+                handleBotHover();
+              }}
+              onFocus={() => runOncePrefetch('sensei-studio', loadSenseiStudioDashboard)}
               onMouseLeave={() => setIsHovered(false)}
               aria-label={`Open or drag ${config.name}, Tarun's AI portfolio guide`}
               title="Click to chat, or drag me anywhere!"
@@ -935,37 +971,39 @@ export const SenseiBot: React.FC<SenseiBotProps> = ({
 
       {/* Warm Obsidian & Amber Brass Studio Dashboard — Draggable, Expandable & FX-Independent */}
       {isOpen && (
-        <SenseiStudioDashboard
-          config={config}
-          messages={messages}
-          input={input}
-          onInputChange={setInput}
-          isLoading={isLoading}
-          streamingId={streamingId}
-          errorMsg={errorMsg}
-          lastFailedPrompt={lastFailedPrompt}
-          soundLevel={soundLevel}
-          roamingEnabled={roamingEnabled}
-          onSubmit={handleSubmit}
-          onSendMessage={(prompt) => {
-            playHoverChirp(soundLevel);
-            void sendMessage(prompt);
-          }}
-          onAbortStream={handleAbortStream}
-          onResetChat={handleResetChat}
-          onSelectSoundLevel={handleSelectSoundLevel}
-          onTestSound={() => playVolumePreview(soundLevel)}
-          onToggleRoaming={() => setRoamingEnabled((r) => !r)}
-          onClose={() => onSetOpen(false)}
-          onBoop={(e) => {
-            playHappyClick(soundLevel);
-            triggerNeuronWaveFromEvent(e, 'widget', '#E5B362');
-          }}
-          onAvatarHover={() => playHoverChirp(soundLevel)}
-          renderSprite={(frame, size) => (
-            <PixelRobotSprite frame={frame} size={size} />
-          )}
-        />
+        <Suspense fallback={null}>
+          <SenseiStudioDashboard
+            config={config}
+            messages={messages}
+            input={input}
+            onInputChange={setInput}
+            isLoading={isLoading}
+            streamingId={streamingId}
+            errorMsg={errorMsg}
+            lastFailedPrompt={lastFailedPrompt}
+            soundLevel={soundLevel}
+            roamingEnabled={roamingEnabled}
+            onSubmit={handleSubmit}
+            onSendMessage={(prompt) => {
+              playHoverChirp(soundLevel);
+              void sendMessage(prompt);
+            }}
+            onAbortStream={handleAbortStream}
+            onResetChat={handleResetChat}
+            onSelectSoundLevel={handleSelectSoundLevel}
+            onTestSound={() => playVolumePreview(soundLevel)}
+            onToggleRoaming={() => setRoamingEnabled((r) => !r)}
+            onClose={() => onSetOpen(false)}
+            onBoop={(e) => {
+              playHappyClick(soundLevel);
+              triggerNeuronWaveFromEvent(e, 'widget', '#E5B362');
+            }}
+            onAvatarHover={() => playHoverChirp(soundLevel)}
+            renderSprite={(frame, size) => (
+              <PixelRobotSprite frame={frame} size={size} />
+            )}
+          />
+        </Suspense>
       )}
     </div>
   );

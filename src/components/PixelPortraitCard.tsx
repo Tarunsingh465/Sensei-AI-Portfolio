@@ -117,13 +117,24 @@ export const PixelPortraitCard: React.FC<PixelPortraitCardProps> = ({
     };
 
     const kick = () => {
-      if (!rafId) {
+      if (!rafId && !document.hidden) {
         rafId = window.requestAnimationFrame(render);
       }
     };
 
+    const onVisibility = () => {
+      if (document.hidden && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!document.hidden && pulseRef.current) {
+        kick();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
     kick();
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [activeTheme, motionOn, pulseCount]);

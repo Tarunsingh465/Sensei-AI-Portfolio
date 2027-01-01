@@ -1,23 +1,20 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import bundledProfile from '../profile_report.json';
-import { AboutSenseiPage } from './components/AboutSenseiPage';
-import { CommandPalette } from './components/CommandPalette';
 import { DynamicMetricStrip } from './components/DynamicMetricStrip';
 import { ExperienceSection } from './components/ExperienceSection';
 import { Footer } from './components/Footer';
 import { Header, type ThemeMode } from './components/Header';
 import { HeroAndAbout } from './components/HeroAndAbout';
 import { PixelOverlays, type SakuraMode } from './components/PixelOverlays';
-import { ProjectCaseStudy } from './components/ProjectCaseStudy';
 import { ProjectsSection } from './components/ProjectsSection';
 import { OfflineIndicator } from './components/PWAControls';
 import { ResearchInterestsSection } from './components/ResearchInterestsSection';
-import { ResearchObservatoryPage } from './components/ResearchObservatoryPage';
 import { ResumeContact } from './components/ResumeContact';
 import { ScrollReveal } from './components/ScrollReveal';
 import { SenseiBot } from './components/SenseiBot';
 import { TieredSkillsSection } from './components/TieredSkillsSection';
 import { ToriiGateIntro3D } from './components/ToriiGateIntro3D';
+import { PROJECT_VISUALS } from './data/projectVisuals';
 import type {
   ExperienceItem,
   FeaturedProject,
@@ -27,6 +24,24 @@ import type {
 import { japaneseAmbientAudio } from './utils/japaneseAmbientAudio';
 import { triggerNeuronWave, triggerNeuronWaveFromEvent } from './utils/neuronWave';
 import { initPerformanceTier } from './utils/performanceTier';
+import { predecodeImageList, prefetchChunksOnIdle, runOncePrefetch } from './utils/prefetch';
+
+const loadAboutSenseiPage = () =>
+  import('./components/AboutSenseiPage').then((m) => ({ default: m.AboutSenseiPage }));
+const loadProjectCaseStudy = () =>
+  import('./components/ProjectCaseStudy').then((m) => ({ default: m.ProjectCaseStudy }));
+const loadResearchObservatoryPage = () =>
+  import('./components/ResearchObservatoryPage').then((m) => ({
+    default: m.ResearchObservatoryPage,
+  }));
+const loadCommandPalette = () =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }));
+const loadSenseiStudio = () => import('./components/SenseiStudioDashboard');
+
+const AboutSenseiPage = React.lazy(loadAboutSenseiPage);
+const ProjectCaseStudy = React.lazy(loadProjectCaseStudy);
+const ResearchObservatoryPage = React.lazy(loadResearchObservatoryPage);
+const CommandPalette = React.lazy(loadCommandPalette);
 
 const INTRO_SESSION_KEY = 'tarun_torii_kyoto_theme_v11';
 const SAKURA_STORAGE_KEY = 'tarun_sakura_mode_v2';
@@ -184,6 +199,24 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     return initPerformanceTier();
+  }, []);
+
+  // Quietly prefetch split chunks & decode project WebP imagery once main UI settles
+  useEffect(() => {
+    const cancelChunks = prefetchChunksOnIdle([
+      ['sensei-studio', loadSenseiStudio],
+      ['case-study', loadProjectCaseStudy],
+      ['command-palette', loadCommandPalette],
+      ['research-observatory', loadResearchObservatoryPage],
+      ['about-sensei', loadAboutSenseiPage],
+    ]);
+    const cancelImages = predecodeImageList(
+      Object.values(PROJECT_VISUALS).map((item) => item.src)
+    );
+    return () => {
+      cancelChunks();
+      cancelImages();
+    };
   }, []);
 
   const handleChangeSakuraMode = useCallback((next: SakuraMode) => {
@@ -477,45 +510,54 @@ export const App: React.FC = () => {
         onToggleMotion={() => setFxOn((f) => !f)}
         onOpenAboutPage={handleOpenAboutPage}
         onReplayIntro={handleReplayIntro}
-        onOpenCommandPalette={() => setPaletteOpen(true)}
+        onOpenCommandPalette={() => {
+          runOncePrefetch('command-palette', loadCommandPalette);
+          setPaletteOpen(true);
+        }}
         onNavigate={handleNavigate}
       />
 
       <main id="main-content" tabIndex={-1}>
         {aboutPageOpen ? (
-          <AboutSenseiPage
-            profile={profile}
-            isDark={isDark}
-            motionOn={motionOn}
-            fxOn={fxOn}
-            sakuraMode={sakuraMode}
-            onChangeSakuraMode={handleChangeSakuraMode}
-            onBack={handleBackFromAboutPage}
-            onReplayIntro={handleReplayIntro}
-            onOpenBot={() => setBotOpen(true)}
-          />
+          <Suspense fallback={<div className="min-h-screen bg-[var(--canvas)]" aria-busy="true" />}>
+            <AboutSenseiPage
+              profile={profile}
+              isDark={isDark}
+              motionOn={motionOn}
+              fxOn={fxOn}
+              sakuraMode={sakuraMode}
+              onChangeSakuraMode={handleChangeSakuraMode}
+              onBack={handleBackFromAboutPage}
+              onReplayIntro={handleReplayIntro}
+              onOpenBot={() => setBotOpen(true)}
+            />
+          </Suspense>
         ) : selectedProject ? (
-          <ProjectCaseStudy
-            project={selectedProject}
-            allProjects={profile.featuredProjects}
-            botName={profile.bot.name}
-            sakuraMode={sakuraMode}
-            isDark={isDark}
-            onChangeSakuraMode={handleChangeSakuraMode}
-            onBack={handleBackFromCaseStudy}
-            onSelectProject={handleSelectProject}
-            onAskBotAboutProject={handleAskBotAboutProject}
-            onAskBotPrompt={handleAskBotPrompt}
-          />
+          <Suspense fallback={<div className="min-h-screen bg-[var(--canvas)]" aria-busy="true" />}>
+            <ProjectCaseStudy
+              project={selectedProject}
+              allProjects={profile.featuredProjects}
+              botName={profile.bot.name}
+              sakuraMode={sakuraMode}
+              isDark={isDark}
+              onChangeSakuraMode={handleChangeSakuraMode}
+              onBack={handleBackFromCaseStudy}
+              onSelectProject={handleSelectProject}
+              onAskBotAboutProject={handleAskBotAboutProject}
+              onAskBotPrompt={handleAskBotPrompt}
+            />
+          </Suspense>
         ) : selectedResearch ? (
-          <ResearchObservatoryPage
-            topic={selectedResearch}
-            allTopics={profile.researchInterests}
-            botName={profile.bot.name}
-            onBack={handleBackFromResearch}
-            onSelectTopic={handleSelectResearch}
-            onAskBotAboutResearch={handleAskBotAboutResearch}
-          />
+          <Suspense fallback={<div className="min-h-screen bg-[var(--canvas)]" aria-busy="true" />}>
+            <ResearchObservatoryPage
+              topic={selectedResearch}
+              allTopics={profile.researchInterests}
+              botName={profile.bot.name}
+              onBack={handleBackFromResearch}
+              onSelectTopic={handleSelectResearch}
+              onAskBotAboutResearch={handleAskBotAboutResearch}
+            />
+          </Suspense>
         ) : (
           <div>
             <HeroAndAbout
@@ -622,18 +664,22 @@ export const App: React.FC = () => {
 
       <OfflineIndicator />
 
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        profile={profile}
-        isDark={isDark}
-        onSelectProject={handleSelectProject}
-        onNavigate={handleNavigate}
-        onOpenAboutPage={handleOpenAboutPage}
-        onToggleTheme={handleToggleTheme}
-        onReplayIntro={handleReplayIntro}
-        onAskBot={handleAskBotPrompt}
-      />
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            profile={profile}
+            isDark={isDark}
+            onSelectProject={handleSelectProject}
+            onNavigate={handleNavigate}
+            onOpenAboutPage={handleOpenAboutPage}
+            onToggleTheme={handleToggleTheme}
+            onReplayIntro={handleReplayIntro}
+            onAskBot={handleAskBotPrompt}
+          />
+        </Suspense>
+      )}
 
       <SenseiBot
         config={profile.bot}

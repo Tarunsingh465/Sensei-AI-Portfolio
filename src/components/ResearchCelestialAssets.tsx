@@ -829,7 +829,14 @@ export const SolarSystemGlobe: React.FC<{
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(
+      window.devicePixelRatio || 1,
+      document.documentElement.dataset.perfTier === 'lite'
+        ? 1
+        : document.documentElement.dataset.perfTier === 'balanced'
+          ? 1.25
+          : 2
+    );
     canvas.width = Math.ceil(boxW * dpr);
     canvas.height = Math.ceil(boxH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -839,6 +846,8 @@ export const SolarSystemGlobe: React.FC<{
     const radius = size * 0.5;
     const lightRad = (lightAngleDeg * Math.PI) / 180;
     let rafId = 0;
+    let disposed = false;
+    let inView = true;
     let phase = meta.orbitIndex * 0.17;
     let lastTime = performance.now();
 
@@ -849,17 +858,66 @@ export const SolarSystemGlobe: React.FC<{
     };
 
     draw(0);
-    if (spin) {
-      const tick = (now: number) => {
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-        lastTime = now;
-        draw(dt);
-        rafId = requestAnimationFrame(tick);
-      };
-      rafId = requestAnimationFrame(tick);
-    }
+    if (!spin) return;
 
-    return () => cancelAnimationFrame(rafId);
+    const minFrameGap =
+      document.documentElement.dataset.perfTier === 'lite'
+        ? 45
+        : document.documentElement.dataset.perfTier === 'balanced'
+          ? 24
+          : 0;
+
+    const shouldRun = () => inView && !document.hidden && !disposed;
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+    const tick = (now: number) => {
+      rafId = 0;
+      if (!shouldRun()) return;
+      if (minFrameGap > 0 && now - lastTime < minFrameGap) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      draw(dt);
+      rafId = requestAnimationFrame(tick);
+    };
+    const startLoop = () => {
+      if (rafId || !shouldRun()) return;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const obs =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              inView = entries.some((entry) => entry.isIntersecting);
+              if (shouldRun()) startLoop();
+              else stopLoop();
+            },
+            { rootMargin: '120px 0px' }
+          )
+        : null;
+    obs?.observe(canvas);
+
+    const onVisibility = () => {
+      if (shouldRun()) startLoop();
+      else stopLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    startLoop();
+
+    return () => {
+      disposed = true;
+      stopLoop();
+      obs?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [meta, size, lightAngleDeg, spin, boxW, boxH]);
 
   return (
